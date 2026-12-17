@@ -117,6 +117,7 @@ export default function Dashboard() {
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6">
         {[
           { to: '/search', label: 'Add Food', icon: Plus },
+          { to: '/stats', label: 'Stats & Charts', icon: BarChart3 },
           { to: '/scan', label: 'Scan Food', icon: ScanLine },
           { to: '/barcode', label: 'Barcode', icon: LayoutIcon },
           { to: '/workout', label: 'Workout', icon: Dumbbell },

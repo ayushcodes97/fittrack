@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import {
+  BarChart3,
   CalendarCheck,
   ChartPie,
   Dumbbell,
@@ -32,7 +33,7 @@ import { axisTick, chartTooltipStyle, gridStroke } from '../components/chartThem
 import { useApp } from '../store/AppContext'
 import { dailyPoints, fmtNum, macroTargets } from '../utils/nutrition'
 import { fmtWeekday } from '../utils/date'
-import type { WorkoutSession, WorkoutSet } from '../types'
+import { computePRs } from '../utils/stats'
 
 const MUSCLE_ICONS: Record<string, LucideIcon> = {
   chest: Dumbbell,
@@ -44,32 +45,6 @@ const MUSCLE_ICONS: Record<string, LucideIcon> = {
   abs: Dumbbell,
   glutes: Dumbbell,
   cardio: Flame,
-}
-
-/** Compute personal records (max weight × reps) per exercise from stored workout sessions */
-function computePRs(sessions: WorkoutSession[]) {
-  const prs = new Map<string, { exerciseId: string; exerciseName: string; weightKg: number; reps: number; date: string }>()
-  for (const s of sessions) {
-    for (const ex of s.exercises) {
-      for (const set of ex.sets) {
-        if (!set.completed) continue
-        const key = ex.exerciseId
-        const existing = prs.get(key)
-        const volume = set.weightKg * set.reps
-        const existingVolume = existing ? existing.weightKg * existing.reps : 0
-        if (volume > existingVolume) {
-          prs.set(key, {
-            exerciseId: key,
-            exerciseName: ex.exerciseName,
-            weightKg: set.weightKg,
-            reps: set.reps,
-            date: s.date,
-          })
-        }
-      }
-    }
-  }
-  return Array.from(prs.values())
 }
 
 export default function Progress() {
@@ -121,7 +96,17 @@ export default function Progress() {
 
   return (
     <div>
-      <PageHeader title="Progress" subtitle="Your weekly performance at a glance" />
+      <PageHeader
+        title="Progress"
+        subtitle="Your weekly performance at a glance"
+        right={
+          <Link to="/stats">
+            <Button size="sm" variant="outline">
+              <BarChart3 size={14} /> All stats &amp; charts
+            </Button>
+          </Link>
+        }
+      />
 
       {/* Summary cards */}
       <div className="mb-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -199,7 +184,7 @@ export default function Progress() {
                       </td>
                       <td className="py-3 font-bold text-text">{fmtNum(p.weightKg, 1)} kg</td>
                       <td className="py-3 font-bold text-text">{p.reps}</td>
-                      <td className="py-3 font-bold text-text">{fmtNum(Math.round(p.weightKg * p.reps))} kg</td>
+                      <td className="py-3 font-bold text-text">{fmtNum(Math.round(p.volume))} kg</td>
                       <td className="py-3 text-xs text-muted">{p.date}</td>
                     </tr>
                   )

@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import type {
+  BodyMeasurement,
   ExerciseEntry,
   ExerciseType,
   Food,
@@ -49,6 +50,8 @@ interface PersistedState {
   /** Daily step counts — date (ISO) → steps. Filled manually on web, from
    *  Health Connect / HealthKit once wrapped as a mobile app. */
   steps: Record<string, number>
+  /** Body measurements (chest/waist/hips/biceps/thighs in cm) */
+  measurements: BodyMeasurement[]
 }
 
 function defaultState(): PersistedState {
@@ -64,6 +67,7 @@ function defaultState(): PersistedState {
     customFoods: [],
     myDietIds: [],
     steps: {},
+    measurements: [],
   }
 }
 
@@ -129,6 +133,7 @@ function loadState(): PersistedState {
       customFoods: Array.isArray(parsed.customFoods) ? parsed.customFoods : [],
       myDietIds: Array.isArray(parsed.myDietIds) ? parsed.myDietIds : [],
       steps: normalizeSteps(parsed.steps),
+      measurements: Array.isArray(parsed.measurements) ? parsed.measurements : [],
     }
   } catch {
     return defaultState()
@@ -151,6 +156,7 @@ interface AppContextValue {
   customFoods: Food[]
   myDietIds: string[]
   steps: Record<string, number>
+  measurements: BodyMeasurement[]
   addMealEntry: (date: string, mealType: MealType, foodId: string, servings: number) => void
   updateMealEntry: (id: string, servings: number) => void
   deleteMealEntry: (id: string) => void
@@ -171,6 +177,8 @@ interface AppContextValue {
   deleteCustomFood: (id: string) => void
   toggleDiet: (id: string) => void
   setSteps: (date: string, count: number | ((prev: number) => number)) => void
+  addMeasurement: (m: Omit<BodyMeasurement, 'id'>) => void
+  deleteMeasurement: (id: string) => void
   resetAllData: () => void
 }
 
@@ -190,6 +198,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     customFoods,
     myDietIds,
     steps,
+    measurements,
   } = state
 
   // Persist on every change — this is the app's local database
@@ -383,6 +392,21 @@ export function AppProvider({ children }: { children: ReactNode }) {
     })
   }, [])
 
+  const addMeasurement = useCallback((m: Omit<BodyMeasurement, 'id'>) => {
+    setState((prev) => ({
+      ...prev,
+      measurements: [...prev.measurements, { ...m, id: uid() }],
+    }))
+    void tapSuccess()
+  }, [])
+
+  const deleteMeasurement = useCallback((id: string) => {
+    setState((prev) => ({
+      ...prev,
+      measurements: prev.measurements.filter((m) => m.id !== id),
+    }))
+  }, [])
+
   const resetAllData = useCallback(() => {
     resetDatabase()
     setState(defaultState())
@@ -401,6 +425,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       customFoods,
       myDietIds,
       steps,
+      measurements,
       addMealEntry,
       updateMealEntry,
       deleteMealEntry,
@@ -421,6 +446,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       deleteCustomFood,
       toggleDiet,
       setSteps,
+      addMeasurement,
+      deleteMeasurement,
       resetAllData,
     }),
     [
@@ -435,6 +462,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       customFoods,
       myDietIds,
       steps,
+      measurements,
       addMealEntry,
       updateMealEntry,
       deleteMealEntry,
@@ -455,6 +483,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       deleteCustomFood,
       toggleDiet,
       setSteps,
+      addMeasurement,
+      deleteMeasurement,
       resetAllData,
     ],
   )

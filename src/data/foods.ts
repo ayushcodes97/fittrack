@@ -1,4 +1,6 @@
 import type { Food } from '../types'
+import { EXTENDED_FOODS } from './foodsExtended'
+import { EXTENDED_FOODS_MASTER } from './foodsMaster'
 
 /**
  * FITTRACK food database.
@@ -142,6 +144,13 @@ function toFood(raw: FoodRaw): Food {
 
 export const FOODS: Food[] = RAW.map(toFood)
 
+/** Extended + master food catalogues (foods that can be logged from Food Search) */
+const extendedRegistry = new Map<string, Food>()
+for (const f of EXTENDED_FOODS) extendedRegistry.set(f.id, f)
+for (const f of EXTENDED_FOODS_MASTER) {
+  if (!extendedRegistry.has(f.id)) extendedRegistry.set(f.id, f)
+}
+
 /* ------------------------------------------------------------------ */
 /*  Custom foods (added from the Scan page, persisted in localStorage)  */
 /* ------------------------------------------------------------------ */
@@ -168,7 +177,7 @@ export function registerCustomFoods(foods: Food[]): void {
 }
 
 export function foodById(id: string): Food | undefined {
-  return FOODS.find((f) => f.id === id) ?? customRegistry.get(id)
+  return FOODS.find((f) => f.id === id) ?? extendedRegistry.get(id) ?? customRegistry.get(id)
 }
 
 /**

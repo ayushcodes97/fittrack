@@ -7,6 +7,7 @@ import Diets from './pages/Diets'
 import FoodSearch from './pages/FoodSearch'
 import Scan from './pages/Scan'
 import Progress from './pages/Progress'
+import Stats from './pages/Stats'
 import Water from './pages/Water'
 import Activity from './pages/Activity'
 import Weight from './pages/Weight'
@@ -56,6 +57,7 @@ export default function App() {
         <Route path="/meal-planner" element={<MealPlanner />} />
         <Route path="/diets" element={<Diets />} />
         <Route path="/progress" element={<Progress />} />
+        <Route path="/stats" element={<Stats />} />
         <Route path="/water" element={<Water />} />
         <Route path="/activity" element={<Activity />} />
         <Route path="/weight" element={<Weight />} />

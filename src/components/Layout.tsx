@@ -1,6 +1,7 @@
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useEffect } from 'react'
 import {
+  BarChart3,
   Dumbbell,
   GlassWater,
   Home,
@@ -41,6 +42,7 @@ const NAV_ITEMS: NavItem[] = [
   { to: '/meal-planner', label: 'Meal Planner', icon: Salad },
   { to: '/diets', label: 'Diets', icon: Salad },
   { to: '/progress', label: 'Progress', icon: TrendingUp },
+  { to: '/stats', label: 'Stats & Charts', icon: BarChart3 },
   { to: '/water', label: 'Water', icon: GlassWater },
   { to: '/activity', label: 'Activity', icon: Dumbbell },
   { to: '/weight', label: 'Weight', icon: Scale },
