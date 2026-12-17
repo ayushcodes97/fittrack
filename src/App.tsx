@@ -13,12 +13,17 @@ import Activity from './pages/Activity'
 import Weight from './pages/Weight'
 import Profile from './pages/Profile'
 import Settings from './pages/Settings'
+import SettingsNotifications from './pages/SettingsNotifications'
+import SettingsAppearance from './pages/SettingsAppearance'
+import SettingsPrivacy from './pages/SettingsPrivacy'
+import SettingsAbout from './pages/SettingsAbout'
 import Workout from './pages/Workout'
 import Barcode from './pages/Barcode'
 import BodyMeasurements from './pages/BodyMeasurements'
 import Recipes from './pages/Recipes'
 import MealPlanner from './pages/MealPlanner'
 import { useApp } from './store/AppContext'
+import { applyTheme, getThemeMode, onThemeChange } from './utils/theme'
 
 function hexToRgba(hex: string, alpha: number): string {
   const match = /^#?([0-9a-f]{6})$/i.exec((hex ?? '').trim())
@@ -40,10 +45,31 @@ function AccentSync() {
   return null
 }
 
+/**
+ * Applies the saved theme mode (light / dark / system) to <html>.
+ * Runs app-wide so the preference set in Settings > Appearance persists
+ * across every page, SPA navigation and reload.
+ */
+function ThemeSync() {
+  useEffect(() => {
+    const media = window.matchMedia('(prefers-color-scheme: dark)')
+    const apply = () => applyTheme(getThemeMode())
+    apply()
+    media.addEventListener('change', apply)
+    const unsubscribe = onThemeChange(apply)
+    return () => {
+      media.removeEventListener('change', apply)
+      unsubscribe()
+    }
+  }, [])
+  return null
+}
+
 export default function App() {
   return (
     <>
       <AccentSync />
+      <ThemeSync />
       <Routes>
       <Route element={<Layout />}>
         <Route path="/" element={<Dashboard />} />
@@ -64,6 +90,10 @@ export default function App() {
         <Route path="/weight" element={<Weight />} />
         <Route path="/profile" element={<Profile />} />
         <Route path="/settings" element={<Settings />} />
+        <Route path="/settings/notifications" element={<SettingsNotifications />} />
+        <Route path="/settings/appearance" element={<SettingsAppearance />} />
+        <Route path="/settings/privacy" element={<SettingsPrivacy />} />
+        <Route path="/settings/about" element={<SettingsAbout />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
       </Routes>

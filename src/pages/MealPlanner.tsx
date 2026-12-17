@@ -1,8 +1,7 @@
 import { useState } from 'react'
-import { Plus, Search, Edit3, Trash2, Clock, Utensils, Calendar, Flame } from 'lucide-react'
-import { useApp } from '../store/AppContext'
+import { Plus, Trash2, Calendar } from 'lucide-react'
 import { tapSoft } from '../utils/haptics'
-import { Button, Card, Input, EmptyState } from '../components/ui'
+import { Card, Input, EmptyState } from '../components/ui'
 
 type MealPlanEntry = {
   id: string

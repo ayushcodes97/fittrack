@@ -1,5 +1,5 @@
-import type { ButtonHTMLAttributes, HTMLAttributes, ReactNode } from 'react'
-import { useEffect } from 'react'
+import type { ButtonHTMLAttributes, HTMLAttributes, InputHTMLAttributes, ReactNode } from 'react'
+import { useEffect, useId } from 'react'
 import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
 import { tap, tapSoft } from '../utils/haptics'
@@ -43,12 +43,32 @@ const btnSizes: Record<ButtonSize, string> = {
 
 /* ----------------------------- Input ----------------------------- */
 
-export function Input({ className = '', ...rest }: HTMLAttributes<HTMLInputElement>) {
-  return (
+interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
+  /** Optional caption rendered above the field. */
+  label?: string
+}
+
+export function Input({ className = '', label, id, ...rest }: InputProps) {
+  const generatedId = useId()
+  const inputId = id ?? generatedId
+
+  const input = (
     <input
+      id={inputId}
       className={`h-11 w-full rounded-xl border border-border bg-tile px-3.5 text-sm text-text outline-none transition-colors focus:border-accent/60 ${className}`}
       {...rest}
     />
+  )
+
+  if (!label) return input
+
+  return (
+    <div className="flex flex-col gap-1.5">
+      <label htmlFor={inputId} className="text-xs font-medium text-muted">
+        {label}
+      </label>
+      {input}
+    </div>
   )
 }
 

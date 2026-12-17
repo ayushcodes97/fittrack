@@ -76,6 +76,14 @@ export function fmtTime(hhmm: string): string {
   return `${h12}:${String(m).padStart(2, '0')} ${suffix}`
 }
 
+/** Format a duration in seconds as mm:ss (hours are rolled into minutes). */
+export function fmtDuration(totalSeconds: number): string {
+  const safe = Number.isFinite(totalSeconds) && totalSeconds > 0 ? Math.floor(totalSeconds) : 0
+  const mins = Math.floor(safe / 60)
+  const secs = safe % 60
+  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`
+}
+
 export function greeting(): string {
   const h = new Date().getHours()
   if (h < 5) return 'Good night'

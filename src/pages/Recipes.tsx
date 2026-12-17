@@ -1,30 +1,20 @@
 import { useState } from 'react'
-import { Plus, Search, Edit3, Trash2, Utensils, Flame, Clock, Check } from 'lucide-react'
-import { useApp, uid } from '../store/AppContext'
+import { Plus, Edit3, Trash2, Utensils } from 'lucide-react'
+import { useApp } from '../store/AppContext'
 import { tapSoft } from '../utils/haptics'
-import { Button, Card, Input, EmptyState } from '../components/ui'
+import { Card, Input, EmptyState } from '../components/ui'
 import { type Recipe } from '../types'
 import { fmtNum } from '../utils/nutrition'
 
-type RecipeIngredient = {
-  foodId: string
-  foodName: string
-  grams: number
-  calories: number
-  protein: number
-  carbs: number
-  fat: number
-}
-
 export default function Recipes() {
-  const { recipes, addRecipe, deleteRecipe, addCustomFood, addMealEntry } = useApp()
+  const { recipes, addRecipe, deleteRecipe } = useApp()
   const [showForm, setShowForm] = useState(false)
   const [editingId, setEditingId] = useState<string | null>(null)
 
   const [newRecipe, setNewRecipe] = useState({
     name: '',
     description: '',
-    ingredients: '' as string[],
+    ingredients: [] as string[],
     servings: 1,
   })
 

@@ -7,6 +7,7 @@ import type { Profile } from '../types'
  */
 export const initialProfile: Profile = {
   name: '',
+  email: '',
   age: 0,
   gender: 'male',
   heightCm: 0,
@@ -15,8 +16,11 @@ export const initialProfile: Profile = {
   goal: 'lose',
   calorieTarget: 0,
   proteinTarget: 0,
+  carbsTarget: 0,
+  fatTarget: 0,
+  fiberTarget: 0,
   waterTarget: 0,
   units: 'metric',
   accent: '#17795c',
-  notifications: { meals: true, water: true, weekly: false },
+  notifications: { meals: true, water: true, weekly: false, calorieGoal: false, proteinGoal: false, workout: false },
 }

@@ -99,6 +99,9 @@ export function autoCalculateTargets(profile: Profile): Partial<Profile> {
   return {
     calorieTarget: targets.calories,
     proteinTarget: targets.protein,
+    carbsTarget: targets.carbs,
+    fatTarget: targets.fat,
+    fiberTarget: targets.fiber,
     waterTarget: Math.round(profile.weightKg * 35), // 35ml per kg
   }
 }

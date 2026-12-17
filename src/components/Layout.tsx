@@ -20,7 +20,6 @@ import {
   BookOpen,
 } from 'lucide-react'
 import { useApp } from '../store/AppContext'
-import { LogoMark } from './LogoMark'
 import { tapSoft } from '../utils/haptics'
 
 interface NavItem {

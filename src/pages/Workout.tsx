@@ -1,26 +1,19 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import {
-  Timer,
   CheckCircle2,
   Plus,
   Minus,
   Trash2,
-  Play,
-  Pause,
-  BarChart3,
   Dumbbell,
-  Flame,
-  Target,
   Timer as TimerIcon,
   ChevronLeft,
-  Edit3,
 } from 'lucide-react'
 import { useApp } from '../store/AppContext'
 import { tapSoft } from '../utils/haptics'
 import { EXERCISES, exerciseById } from '../data/exercises'
-import { todayISO, fmtTime } from '../utils/date'
-import type { WorkoutSession, WorkoutSet } from '../types'
+import { todayISO, fmtDuration } from '../utils/date'
+import type { WorkoutSession } from '../types'
 
 type SetEntry = {
   id: string
@@ -41,8 +34,7 @@ type ExerciseInWorkout = {
 }
 
 export default function Workout() {
-  const { workoutId } = useParams()
-  const { addWorkoutSession, updateWorkoutSet, completeWorkoutSet, deleteWorkoutSession, workoutSessions } = useApp()
+  const { addWorkoutSession, updateWorkoutSet, completeWorkoutSet, workoutSessions } = useApp()
   const navigate = useNavigate()
 
   const [workoutExercises, setWorkoutExercises] = useState<ExerciseInWorkout[]>([])
@@ -371,7 +363,7 @@ export default function Workout() {
               <TimerIcon size={48} className="mx-auto mb-4 text-accent" />
               <h2 className="text-2xl font-bold text-text">Rest Time</h2>
               <div className="text-6xl font-bold text-accent mt-2">
-                {fmtTime(restSecondsLeft)}
+                {fmtDuration(restSecondsLeft)}
               </div>
               <button
                 onClick={() => {
@@ -529,7 +521,13 @@ export default function Workout() {
                     <div className="mt-3 flex items-center justify-between rounded-xl bg-accent/10 px-4 py-3 text-sm">
                       <span className="text-muted">Exercise complete!</span>
                       <button
-                        onClick={() => setActiveExerciseIndex((prev) => (prev === exIndex ? null : prev + 1 < workoutExercises.length ? prev + 1 : null))}
+                        onClick={() =>
+                          setActiveExerciseIndex((prev) => {
+                            if (prev === exIndex) return null
+                            const next = (prev ?? exIndex) + 1
+                            return next < workoutExercises.length ? next : null
+                          })
+                        }
                         className="text-accent font-medium press hover:underline"
                       >
                         Next Exercise →

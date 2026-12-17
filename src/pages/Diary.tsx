@@ -17,7 +17,7 @@ import { useApp } from '../store/AppContext'
 import { MEAL_TYPES, type MealEntry, type MealType } from '../types'
 import { foodById } from '../data/foods'
 import { addDaysISO, fmtDateLabel, isToday, todayISO } from '../utils/date'
-import { dayMacros, dayMacrosExtended, entryMacrosExtended, fmtNum, macroTargets, mealMacros } from '../utils/nutrition'
+import { dayMacrosExtended, entryMacrosExtended, fmtNum, macroTargets, mealMacros } from '../utils/nutrition'
 
 const mealIcon: Record<MealType, typeof UtensilsCrossed> = {
   breakfast: Salad,
@@ -65,7 +65,7 @@ export default function Diary() {
     }
   }
 
-  const editMacros = editEntry ? entryMacros({ ...editEntry, servings: editServings }) : null
+  const editMacros = editEntry ? entryMacrosExtended({ ...editEntry, servings: editServings }) : null
   const editFood = editEntry ? foodById(editEntry.foodId) : undefined
 
   return (
@@ -125,7 +125,7 @@ export default function Diary() {
                 { label: 'Protein', value: totals.protein, target: targets.protein, color: 'var(--color-protein)' },
                 { label: 'Carbs', value: totals.carbs, target: targets.carbs, color: 'var(--color-carbs)' },
                 { label: 'Fats', value: totals.fat, target: targets.fat, color: 'var(--color-fat)' },
-                { label: 'Fibre', value: totals.fiber, target: 25, color: 'var(--color-accent)' },
+                { label: 'Fibre', value: totals.fiber, target: targets.fiber > 0 ? targets.fiber : 25, color: 'var(--color-accent)' },
               ] as const
             ).map(({ label, value, target, color }) => (
               <div key={label}>

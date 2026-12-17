@@ -1,16 +1,13 @@
 import { useState } from 'react'
 import { useApp } from '../store/AppContext'
-import { useToday } from '../store/AppContext'
-import { MEAL_TYPES } from '../types'
 import { tapSoft } from '../utils/haptics'
-import { Button, Card, EmptyState } from '../components/ui'
+import { Card, EmptyState } from '../components/ui'
 
 export default function Barcode() {
   const [barcode, setBarcode] = useState('')
   const [scanning, setScanning] = useState(false)
   const [result, setResult] = useState<any>(null)
-  const { addCustomFood, profile, mealEntries } = useApp()
-  const today = useToday()
+  const { addCustomFood } = useApp()
 
   const handleScan = async () => {
     if (!barcode.trim()) return
@@ -58,8 +55,7 @@ export default function Barcode() {
       carbs: Math.round((result.carbs || 0) * 10) / 10,
       fat: Math.round((result.fat || 0) * 10) / 10,
     }
-    // Note: We can't call addCustomFood and addMealEntry without proper imports
-    // This is a placeholder - the actual food logging is handled via FoodSearch
+    addCustomFood(food)
     setResult(null)
     setBarcode('')
   }

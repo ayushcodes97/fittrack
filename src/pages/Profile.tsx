@@ -1,89 +1,187 @@
-import { useState } from 'react'
-import { Check, Droplets, Flame, Save, TrendingDown, TrendingUp, User } from 'lucide-react'
-import { Button, Card, PageHeader } from '../components/ui'
+import { useState, useEffect, useMemo } from 'react'
+import {
+  Camera,
+  Check,
+  Droplets,
+  Flame,
+  Save,
+  TrendingDown,
+  TrendingUp,
+  User,
+  X,
+} from 'lucide-react'
 import { useApp } from '../store/AppContext'
-import type { Goal } from '../types'
+import type { Goal, Gender } from '../types'
 import { fmtNum } from '../utils/nutrition'
 import { ACTIVITY_LEVELS, caloriePlan, type ActivityLevel } from '../utils/calories'
 import { autoCalculateTargets } from '../utils/nutritionEngine'
+import { Card, PageHeader, Button, Input } from '../components/ui'
 import { tapSoft } from '../utils/haptics'
 
 const inputCls =
   'h-11 w-full rounded-xl border border-border bg-tile px-3.5 text-sm text-text outline-none transition-colors focus:border-accent/60'
 const labelCls = 'mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted'
+const selectCls = `${inputCls} cursor-pointer appearance-none bg-no-repeat bg-right`
+const goalOptions: { value: Goal; label: string; desc: string; icon: React.ComponentType<{ size?: number }> }[] = [
+  { value: 'lose', label: 'Lose Weight', desc: 'Calorie deficit for fat loss', icon: TrendingDown },
+  { value: 'maintain', label: 'Maintain Weight', desc: 'Stay at current weight', icon: Flame },
+  { value: 'gain', label: 'Gain Muscle', desc: 'Calorie surplus for muscle growth', icon: TrendingUp },
+]
 
 export default function Profile() {
   const { profile, updateProfile } = useApp()
   const [saved, setSaved] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
 
   const [name, setName] = useState(profile.name)
-  const [age, setAge] = useState(String(profile.age))
-  const [height, setHeight] = useState(String(profile.heightCm))
-  const [weight, setWeight] = useState(String(profile.weightKg))
-  const [target, setTarget] = useState(String(profile.targetWeightKg))
+  const [email, setEmail] = useState(profile.email ?? '')
+  // numeric fields stay empty (not "0") until the user enters a value
+  const [age, setAge] = useState(profile.age > 0 ? String(profile.age) : '')
+  const [gender, setGender] = useState<Gender>(profile.gender)
+  const [height, setHeight] = useState(profile.heightCm > 0 ? String(profile.heightCm) : '')
+  const [weight, setWeight] = useState(profile.weightKg > 0 ? String(profile.weightKg) : '')
+  const [target, setTarget] = useState(profile.targetWeightKg > 0 ? String(profile.targetWeightKg) : '')
   const [goal, setGoal] = useState<Goal>(profile.goal)
-  const [calorieTarget, setCalorieTarget] = useState(String(profile.calorieTarget))
-  const [proteinTarget, setProteinTarget] = useState(String(profile.proteinTarget))
-  const [waterTarget, setWaterTarget] = useState(String(profile.waterTarget))
 
-  /* ---- Calorie calculator (maintenance / cutting / bulking) ---- */
+  const [calorieTarget, setCalorieTarget] = useState(profile.calorieTarget > 0 ? String(profile.calorieTarget) : '')
+  const [proteinTarget, setProteinTarget] = useState(profile.proteinTarget > 0 ? String(profile.proteinTarget) : '')
+  const [carbsTarget, setCarbsTarget] = useState(profile.carbsTarget > 0 ? String(profile.carbsTarget) : '')
+  const [fatTarget, setFatTarget] = useState(profile.fatTarget > 0 ? String(profile.fatTarget) : '')
+  const [fiberTarget, setFiberTarget] = useState(profile.fiberTarget > 0 ? String(profile.fiberTarget) : '')
+  const [waterTarget, setWaterTarget] = useState(profile.waterTarget > 0 ? String(profile.waterTarget) : '')
+
   const [activityLevel, setActivityLevel] = useState<ActivityLevel>('moderate')
-  const [applied, setApplied] = useState<'cutting' | 'maintenance' | 'bulking' | null>(null)
+  const [showTargetsExpanded, setShowTargetsExpanded] = useState(true)
 
-  const plan = caloriePlan(
-    {
+  const plan = useMemo(() => {
+    if (Number(weight) <= 0 || Number(height) <= 0 || Number(age) <= 0) return null
+    return caloriePlan(
+      {
+        ...profile,
+        age: Number(age) || 0,
+        heightCm: Number(height) || 0,
+        weightKg: Number(weight) || 0,
+        goal,
+      },
+      activityLevel,
+    )
+  }, [profile, age, height, weight, goal, activityLevel])
+
+  const recommendedTargets = useMemo(() => {
+    if (Number(weight) <= 0 || Number(height) <= 0 || Number(age) <= 0) return null
+    return autoCalculateTargets({
       ...profile,
       age: Number(age) || 0,
       heightCm: Number(height) || 0,
       weightKg: Number(weight) || 0,
-    },
-    activityLevel,
-  )
+      goal,
+    })
+  }, [profile, age, height, weight, goal])
 
-  const bmi =
-    profile.weightKg > 0 && profile.heightCm > 0
-      ? profile.weightKg / Math.pow(profile.heightCm / 100, 2)
-      : 0
+  const bmi = Number(weight) > 0 && Number(height) > 0
+    ? Number(weight) / Math.pow(Number(height) / 100, 2)
+    : 0
   const bmiLabel =
     bmi <= 0 ? '—' : bmi < 18.5 ? 'Underweight' : bmi < 25 ? 'Healthy' : bmi < 30 ? 'Overweight' : 'Obese'
 
   const autoCalc = () => {
-    const updatedProfile = {
-      ...profile,
-      age: Number(age) || 0,
-      heightCm: Number(height) || 0,
-      weightKg: Number(weight) || 0,
-      goal,
-    }
-    const targets = autoCalculateTargets(updatedProfile)
-    setCalorieTarget(String(targets.calorieTarget || 0))
-    setProteinTarget(String(targets.proteinTarget || 0))
-    setWaterTarget(String(targets.waterTarget || 0))
+    if (!recommendedTargets) return
+    const put = (v: number | undefined, setter: (s: string) => void) =>
+      setter(v && v > 0 ? String(v) : '')
+    put(recommendedTargets.calorieTarget, setCalorieTarget)
+    put(recommendedTargets.proteinTarget, setProteinTarget)
+    put(recommendedTargets.waterTarget, setWaterTarget)
+    put(recommendedTargets.carbsTarget, setCarbsTarget)
+    put(recommendedTargets.fatTarget, setFatTarget)
+    put(recommendedTargets.fiberTarget, setFiberTarget)
     tapSoft()
   }
 
-  const saveInfo = () => {
-    const numOr = (value: string, current: number, min: number, max: number) => {
-      const n = Number(value)
-      if (!Number.isFinite(n) || n <= 0) return current
-      return Math.min(max, Math.max(min, n))
-    }
-    updateProfile({
-      name: name.trim() || profile.name,
-      age: numOr(age, profile.age, 10, 120),
-      heightCm: numOr(height, profile.heightCm, 100, 250),
-      weightKg: numOr(weight, profile.weightKg, 30, 350),
-      targetWeightKg: numOr(target, profile.targetWeightKg, 30, 350),
-      goal,
-      calorieTarget: numOr(calorieTarget, profile.calorieTarget, 1000, 6000),
-      proteinTarget: numOr(proteinTarget, profile.proteinTarget, 30, 400),
-      waterTarget: numOr(waterTarget, profile.waterTarget, 1000, 8000),
-    })
-    setSaved(true)
-    setTimeout(() => setSaved(false), 1600)
+  const resetToRecommended = () => {
+    autoCalc()
   }
 
-  const initials = profile.name
+  const validateAndSave = async () => {
+    setError('')
+    setSaving(true)
+
+    // Numeric helpers — empty means "not set" (0), a filled value must be in range
+    const numOr = (raw: string, min: number, max: number, label: string): number | null => {
+      if (raw.trim() === '') return 0
+      const n = Number(raw)
+      if (!Number.isFinite(n) || n < min || n > max) {
+        setError(`${label} must be between ${min} and ${max}`)
+        return null
+      }
+      return n
+    }
+
+    // Validation
+    if (!name.trim()) {
+      setError('Name is required')
+      setSaving(false)
+      return
+    }
+    const nextAge = numOr(age, 10, 120, 'Age')
+    if (nextAge === null) { setSaving(false); return }
+    const nextHeight = numOr(height, 100, 250, 'Height')
+    if (nextHeight === null) { setSaving(false); return }
+    const nextWeight = numOr(weight, 30, 350, 'Current weight')
+    if (nextWeight === null) { setSaving(false); return }
+    const nextTarget = numOr(target, 30, 350, 'Target weight')
+    if (nextTarget === null) { setSaving(false); return }
+    const nextCalories = numOr(calorieTarget, 1000, 6000, 'Calorie target')
+    if (nextCalories === null) { setSaving(false); return }
+    const nextProtein = numOr(proteinTarget, 30, 400, 'Protein target')
+    if (nextProtein === null) { setSaving(false); return }
+    const nextCarbs = numOr(carbsTarget, 0, 800, 'Carbs target')
+    if (nextCarbs === null) { setSaving(false); return }
+    const nextFat = numOr(fatTarget, 0, 200, 'Fat target')
+    if (nextFat === null) { setSaving(false); return }
+    const nextFiber = numOr(fiberTarget, 0, 100, 'Fiber target')
+    if (nextFiber === null) { setSaving(false); return }
+    const nextWater = numOr(waterTarget, 1000, 8000, 'Water target')
+    if (nextWater === null) { setSaving(false); return }
+
+    if (email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      setError('Please enter a valid email address')
+      setSaving(false)
+      return
+    }
+
+    // Save all profile data
+    updateProfile({
+      name: name.trim(),
+      email: email.trim(),
+      age: nextAge,
+      gender,
+      heightCm: nextHeight,
+      weightKg: nextWeight,
+      targetWeightKg: nextTarget,
+      goal,
+      calorieTarget: nextCalories,
+      proteinTarget: nextProtein,
+      carbsTarget: nextCarbs,
+      fatTarget: nextFat,
+      fiberTarget: nextFiber,
+      waterTarget: nextWater,
+    })
+
+    setSaving(false)
+    setSaved(true)
+    setTimeout(() => setSaved(false), 2000)
+    tapSoft()
+  }
+
+  // Initialize carb/fat/fiber from profile if available
+  useEffect(() => {
+    if (profile.carbsTarget > 0) setCarbsTarget(String(profile.carbsTarget))
+    if (profile.fatTarget > 0) setFatTarget(String(profile.fatTarget))
+    if (profile.fiberTarget > 0) setFiberTarget(String(profile.fiberTarget))
+  }, [profile])
+
+  const initials = name
     .trim()
     .split(' ')
     .filter(Boolean)
@@ -94,53 +192,87 @@ export default function Profile() {
 
   return (
     <div>
-      <PageHeader title="Profile" subtitle="Personal details, goals and daily targets" />
+      <PageHeader title="Profile" subtitle="Manage your personal details and fitness goals" />
 
-      {/* Identity card */}
-      <Card className="mb-5 flex flex-wrap items-center gap-5">
-        <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-accent-dim text-xl font-extrabold text-accent">
-          {initials || <User size={26} />}
-        </div>
-        <div className="min-w-0 flex-1">
-          <h2 className={`text-xl font-extrabold ${profile.name.trim() ? 'text-text' : 'text-muted'}`}>
-            {profile.name.trim() || 'Your profile'}
-          </h2>
-          <p className="text-sm text-muted">
-            {[profile.age > 0 ? `${profile.age} yrs` : null, profile.heightCm > 0 ? `${fmtNum(profile.heightCm)} cm` : null, profile.weightKg > 0 ? `${fmtNum(profile.weightKg, 1)} kg` : null]
-              .filter(Boolean)
-              .join(' · ') || 'Add your age, height and weight below'}
-          </p>
-        </div>
-        <div className="flex basis-full gap-3 lg:basis-auto">
-          <div className="rounded-2xl border border-border bg-tile px-4 py-3 text-center">
-            <p className="text-lg font-extrabold text-text">{bmi > 0 ? fmtNum(bmi, 1) : '—'}</p>
-            <p className="text-[11px] text-muted">BMI · {bmiLabel}</p>
+      {/* Profile Header Card */}
+      <Card className="mb-5">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6">
+          {/* Avatar */}
+          <div className="relative flex-shrink-0">
+            <div className="flex h-24 w-24 items-center justify-center rounded-2xl bg-accent-dim text-3xl font-extrabold text-accent">
+              {initials || <User size={36} />}
+            </div>
+            <button className="absolute bottom-0 right-0 flex h-8 w-8 items-center justify-center rounded-full bg-accent text-white hover:brightness-105 press">
+              <Camera size={16} />
+            </button>
           </div>
-          <div className="rounded-2xl border border-border bg-tile px-4 py-3 text-center">
-            <p className="text-lg font-extrabold capitalize text-accent">{profile.goal}</p>
-            <p className="text-[11px] text-muted">Fitness goal</p>
+
+          {/* Name & Goal */}
+          <div className="min-w-0 flex-1">
+            <h2 className={`text-2xl font-extrabold ${name.trim() ? 'text-text' : 'text-muted'}`}>
+              {name.trim() || 'Your Profile'}
+            </h2>
+            <p className="mt-1 text-sm text-muted">
+              {age && Number(age) > 0 ? `${age} yrs` : 'Age not set'} •
+              {height && Number(height) > 0 ? `${fmtNum(Number(height))} cm` : 'Height not set'} •
+              {weight && Number(weight) > 0 ? `${fmtNum(Number(weight), 1)} kg` : 'Weight not set'}
+            </p>
+            <div className="mt-2 inline-flex items-center gap-2 rounded-full bg-accent-dim px-3 py-1 text-sm font-semibold text-accent">
+              {(() => {
+                const g = goalOptions.find((opt) => opt.value === goal)
+                return g?.icon ? <g.icon size={14} /> : null
+              })()}
+              {goalOptions.find((g) => g.value === goal)?.label || goal}
+            </div>
+          </div>
+
+          {/* BMI & Weights */}
+          <div className="flex flex-wrap items-center gap-3 sm:ml-auto">
+            <div className="rounded-xl border border-border bg-tile px-5 py-3 text-center">
+              <p className="text-xl font-extrabold text-text">{bmi > 0 ? fmtNum(bmi, 1) : '—'}</p>
+              <p className="text-[11px] text-muted">BMI · {bmiLabel}</p>
+            </div>
+            <div className="rounded-xl border border-border bg-tile px-5 py-3 text-center">
+              <p className="text-xl font-extrabold text-text">{weight && Number(weight) > 0 ? `${fmtNum(Number(weight), 1)} kg` : '—'}</p>
+              <p className="text-[11px] text-muted">Current Weight</p>
+            </div>
+            <div className="rounded-xl border border-border bg-tile px-5 py-3 text-center">
+              <p className="text-xl font-extrabold text-text">{target && Number(target) > 0 ? `${fmtNum(Number(target), 1)} kg` : '—'}</p>
+              <p className="text-[11px] text-muted">Target Weight</p>
+            </div>
           </div>
         </div>
       </Card>
 
+      {error && (
+        <div className="mb-5 rounded-xl bg-danger/5 px-4 py-3 text-sm text-danger flex items-center justify-between">
+          <span>{error}</span>
+          <button onClick={() => setError('')} className="press text-danger hover:underline">Dismiss</button>
+        </div>
+      )}
+
       <div className="grid gap-5 lg:grid-cols-2">
-        {/* Personal info */}
+        {/* Personal Information */}
         <Card>
           <h3 className="mb-4 flex items-center gap-2 font-bold text-text">
             <User size={17} className="text-accent" /> Personal Information
           </h3>
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="sm:col-span-2">
-              <label className={labelCls}>Name</label>
-              <input className={inputCls} value={name} onChange={(e) => setName(e.target.value)} />
+              <label className={labelCls}>Full Name</label>
+              <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Enter your name" />
+            </div>
+            <div className="sm:col-span-2">
+              <label className={labelCls}>Email Address</label>
+              <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Enter your email" />
             </div>
             <div>
               <label className={labelCls}>Age</label>
-              <input className={inputCls} type="number" value={age} onChange={(e) => setAge(e.target.value)} />
+              <Input type="number" min={10} max={120} value={age} onChange={(e) => setAge(e.target.value)} placeholder="Age" />
             </div>
             <div>
               <label className={labelCls}>Gender</label>
-              <select className={`${inputCls} cursor-pointer`} value={profile.gender} onChange={(e) => updateProfile({ gender: e.target.value as typeof profile.gender })}>
+              <select className={selectCls} value={gender} onChange={(e) => setGender(e.target.value as Gender)}>
                 <option value="male">Male</option>
                 <option value="female">Female</option>
                 <option value="other">Other</option>
@@ -148,166 +280,223 @@ export default function Profile() {
             </div>
             <div>
               <label className={labelCls}>Height (cm)</label>
-              <input className={inputCls} type="number" value={height} onChange={(e) => setHeight(e.target.value)} />
+              <Input type="number" min={100} max={250} value={height} onChange={(e) => setHeight(e.target.value)} placeholder="Height in cm" />
             </div>
             <div>
-              <label className={labelCls}>Current weight (kg)</label>
-              <input className={inputCls} type="number" value={weight} onChange={(e) => setWeight(e.target.value)} />
+              <label className={labelCls}>Current Weight (kg)</label>
+              <Input type="number" min={30} max={350} step={0.1} value={weight} onChange={(e) => setWeight(e.target.value)} placeholder="Weight in kg" />
             </div>
             <div>
-              <label className={labelCls}>Target weight (kg)</label>
-              <input className={inputCls} type="number" value={target} onChange={(e) => setTarget(e.target.value)} />
-            </div>
-            <div>
-              <label className={labelCls}>Fitness goal</label>
-              <select className={`${inputCls} cursor-pointer`} value={goal} onChange={(e) => setGoal(e.target.value as Goal)}>
-                <option value="lose">Lose weight</option>
-                <option value="maintain">Maintain weight</option>
-                <option value="gain">Gain muscle</option>
-              </select>
+              <label className={labelCls}>Target Weight (kg)</label>
+              <Input type="number" min={30} max={350} step={0.1} value={target} onChange={(e) => setTarget(e.target.value)} placeholder="Target weight" />
             </div>
           </div>
         </Card>
 
-        {/* Daily Targets */}
+        {/* Fitness Goals */}
         <Card>
           <h3 className="mb-4 flex items-center gap-2 font-bold text-text">
-            <Flame size={17} className="text-accent" /> Daily Targets
+            <User size={17} className="text-accent" /> Fitness Goal
           </h3>
-          <div className="grid gap-4">
-            <div>
-              <label className={labelCls}>
-                <span className="flex items-center gap-1.5">
-                  <Flame size={12} className="text-accent" /> Calorie target (kcal)
-                </span>
-              </label>
-              <input className={inputCls} type="number" value={calorieTarget} onChange={(e) => setCalorieTarget(e.target.value)} />
-            </div>
-            <div>
-              <label className={labelCls}>
-                <span className="flex items-center gap-1.5">
-                  <Check size={12} className="text-accent" /> Protein target (g)
-                </span>
-              </label>
-              <input className={inputCls} type="number" value={proteinTarget} onChange={(e) => setProteinTarget(e.target.value)} />
-            </div>
-            <div>
-              <label className={labelCls}>
-                <span className="flex items-center gap-1.5">
-                  <Droplets size={12} className="text-[water]" /> Water target (ml)
-                </span>
-              </label>
-              <input className={inputCls} type="number" value={waterTarget} onChange={(e) => setWaterTarget(e.target.value)} />
-            </div>
-          </div>
-          <button onClick={autoCalc} className="w-full py-2.5 rounded-xl border border-dashed border-border bg-transparent text-accent text-sm font-medium press hover:bg-accent/10 transition-colors">
-            ↻ Auto-calculate from profile data
-          </button>
-        </Card>
-
-        {/* Maintenance Calorie Calculator (full width) */}
-        <Card className="lg:col-span-2">
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h3 className="flex items-center gap-2 font-bold text-text">
-                <Flame size={17} className="text-accent" /> Maintenance Calorie Calculator
-              </h3>
-              <p className="mt-0.5 text-xs text-muted">
-                Estimated daily calories based on Mifflin-St Jeor — adjust activity level below
-              </p>
-            </div>
-            {plan && (
-              <span className="rounded-full bg-accent-dim px-3 py-1 text-[11px] font-bold text-accent">
-                BMR {fmtNum(plan.bmr)} kcal
-              </span>
-            )}
-          </div>
-
-          {/* activity level */}
-          <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">Activity level</p>
-          <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-5">
-            {ACTIVITY_LEVELS.map((l) => (
+          <p className="mb-4 text-sm text-muted">Select your primary fitness objective</p>
+          <div className="grid gap-3">
+            {goalOptions.map((g) => (
               <button
-                key={l.key}
-                onClick={() => setActivityLevel(l.key)}
-                title={l.desc}
-                className={`press cursor-pointer rounded-xl border px-2 py-2.5 text-center text-xs font-semibold transition-all ${
-                  activityLevel === l.key ? 'border-accent bg-accent-dim text-accent' : 'border-border bg-tile text-muted hover:text-text'
+                key={g.value}
+                onClick={() => {
+                  setGoal(g.value)
+                  tapSoft()
+                }}
+                className={`press relative flex items-center gap-4 rounded-xl border p-4 text-left transition-all ${
+                  goal === g.value
+                    ? 'border-accent bg-accent-dim text-accent'
+                    : 'border-border bg-tile text-text hover:border-accent/50'
                 }`}
               >
-                {l.label}
-                <span className="mt-0.5 block text-[9px] font-medium opacity-70">{l.desc}</span>
+                <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
+                  goal === g.value ? 'bg-accent text-white' : 'bg-card text-muted'
+                }`}>
+                  <g.icon size={18} />
+                </div>
+                <div className="min-w-0 flex-1 text-left">
+                  <p className="font-semibold text-text">{g.label}</p>
+                  <p className="text-xs text-muted">{g.desc}</p>
+                </div>
+                {goal === g.value && (
+                  <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent text-white">
+                    <Check size={12} />
+                  </div>
+                )}
               </button>
             ))}
           </div>
-
-          {plan ? (
-            <div className="grid gap-3 sm:grid-cols-3">
-              {([
-                { key: 'cutting', label: 'Cutting', kcal: plan.cutting, protein: plan.protein.cutting, icon: TrendingDown, tone: 'text-carbs', bg: 'bg-carbs/10' },
-                { key: 'maintenance', label: 'Maintenance', kcal: plan.maintenance, protein: plan.protein.maintenance, icon: Flame, tone: 'text-accent', bg: 'bg-accent-dim' },
-                { key: 'bulking', label: 'Bulking', kcal: plan.bulking, protein: plan.protein.bulking, icon: TrendingUp, tone: 'text-protein', bg: 'bg-protein/10' },
-              ] as const).map((p) => {
-                const Icon = p.icon
-                const isApplied = applied === p.key
-                return (
-                  <div key={p.key} className="rounded-2xl border border-border p-4">
-                    <div className="mb-2 flex items-center justify-between">
-                      <span className="flex items-center gap-1.5 text-xs font-bold text-text">
-                        <span className={`flex h-6 w-6 items-center justify-center rounded-lg ${p.bg} ${p.tone}`}>
-                          <Icon size={13} />
-                        </span>
-                        {p.label}
-                      </span>
-                    </div>
-                    <p className="text-xl font-extrabold text-text">
-                      {fmtNum(p.kcal)} <span className="text-[10px] font-medium text-muted">kcal/day</span>
-                    </p>
-                    <p className="mt-0.5 text-xs text-muted">
-                      Protein <span className="font-bold text-text">{p.protein} g</span>
-                      <span className="opacity-70"> ({Math.round((p.protein / Math.max(1, Number(weight) || 1)) * 10) / 10} g/kg)</span>
-                    </p>
-                    <button
-                      onClick={() => {
-                        updateProfile({ calorieTarget: p.kcal, proteinTarget: p.protein })
-                        setCalorieTarget(String(p.kcal))
-                        setProteinTarget(String(p.protein))
-                        setApplied(p.key)
-                      }}
-                      className={`press mt-3 w-full cursor-pointer rounded-xl border px-3 py-2 text-xs font-bold transition-all ${
-                        isApplied ? 'border-accent bg-accent text-white' : 'border-border bg-tile text-muted hover:border-accent/50 hover:text-accent'
-                      }`}
-                    >
-                      {isApplied ? (
-                        <span className="flex items-center justify-center gap-1">
-                          <Check size={12} /> Applied as target
-                        </span>
-                      ) : (
-                        'Use as my target'
-                      )}
-                    </button>
-                  </div>
-                )
-              })}
-            </div>
-          ) : (
-            <p className="rounded-xl bg-tile px-3.5 py-3 text-xs text-muted">
-              Add your age, height and current weight above to calculate your calories.
-            </p>
-          )}
         </Card>
       </div>
 
-      {/* Save button */}
+      {/* Daily Nutrition Targets */}
+      <Card className="mb-5" id="targets">
+        <div className="mb-4 flex items-center justify-between">
+          <h3 className="flex items-center gap-2 font-bold text-text">
+            <Flame size={17} className="text-accent" /> Daily Nutrition Targets
+          </h3>
+          <button
+            type="button"
+            onClick={() => setShowTargetsExpanded(!showTargetsExpanded)}
+            className="press flex items-center gap-1.5 text-sm font-medium text-accent hover:underline"
+          >
+            {showTargetsExpanded ? <X size={16} /> : <Flame size={16} />}
+            {showTargetsExpanded ? 'Hide Calculator' : 'Show Calculator'}
+          </button>
+        </div>
+
+        <div className={`transition-all duration-300 ${!showTargetsExpanded ? 'h-0 overflow-hidden' : ''}`}>
+          {/* Activity Level */}
+          <div className="mb-4">
+            <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">Activity Level</p>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+              {ACTIVITY_LEVELS.map((l) => (
+                <button
+                  key={l.key}
+                  onClick={() => {
+                    setActivityLevel(l.key)
+                    tapSoft()
+                  }}
+                  title={l.desc}
+                  className={`press cursor-pointer rounded-xl border px-2 py-2.5 text-center text-xs font-semibold transition-all ${
+                    activityLevel === l.key
+                      ? 'border-accent bg-accent-dim text-accent'
+                      : 'border-border bg-tile text-muted hover:text-text'
+                  }`}
+                >
+                  {l.label}
+                  <span className="mt-0.5 block text-[9px] font-medium opacity-70">{l.desc}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Calculator Results */}
+          {(plan || recommendedTargets) && (
+            <div className="mb-4 rounded-xl bg-tile p-4">
+              <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted">
+                Recommended Targets (based on Mifflin-St Jeor + Activity Level)
+              </p>
+              <div className="grid gap-3 sm:grid-cols-3">
+                {plan && (
+                  <>
+                    <div className="rounded-xl border border-border p-3 text-center">
+                      <p className="text-xs text-muted">BMR</p>
+                      <p className="text-xl font-extrabold text-text">{fmtNum(plan.bmr)} kcal</p>
+                    </div>
+                    <div className="rounded-xl border border-border p-3 text-center">
+                      <p className="text-xs text-muted">Maintenance (TDEE)</p>
+                      <p className="text-xl font-extrabold text-text">{fmtNum(plan.maintenance)} kcal</p>
+                    </div>
+                    <div className="rounded-xl border border-border p-3 text-center">
+                      <p className="text-xs text-muted">Protein</p>
+                      <p className="text-xl font-extrabold text-text">{fmtNum(plan.protein.maintenance)} g</p>
+                    </div>
+                  </>
+                )}
+                {recommendedTargets && (
+                  <>
+                    <div className="rounded-xl border border-accent bg-accent-dim p-3 text-center">
+                      <p className="text-xs text-muted">Calories ({goalOptions.find((g) => g.value === goal)?.label})</p>
+                      <p className="text-xl font-extrabold text-accent">{fmtNum(recommendedTargets.calorieTarget || 0)} kcal</p>
+                    </div>
+                    <div className="rounded-xl border border-border p-3 text-center">
+                      <p className="text-xs text-muted">Protein</p>
+                      <p className="text-xl font-extrabold text-text">{fmtNum(recommendedTargets.proteinTarget || 0)} g</p>
+                    </div>
+                    <div className="rounded-xl border border-border p-3 text-center">
+                      <p className="text-xs text-muted">Water</p>
+                      <p className="text-xl font-extrabold text-text">{fmtNum(recommendedTargets.waterTarget || 0)} ml</p>
+                    </div>
+                  </>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Manual Targets Input */}
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div>
+              <label className={labelCls}>
+                <span className="flex items-center gap-1.5">
+                  <Flame size={12} className="text-accent" /> Calories (kcal)
+                </span>
+              </label>
+              <Input type="number" min={1000} max={6000} value={calorieTarget} onChange={(e) => setCalorieTarget(e.target.value)} placeholder="Calories" />
+            </div>
+            <div>
+              <label className={labelCls}>
+                <span className="flex items-center gap-1.5">
+                  <Check size={12} className="text-accent" /> Protein (g)
+                </span>
+              </label>
+              <Input type="number" min={30} max={400} value={proteinTarget} onChange={(e) => setProteinTarget(e.target.value)} placeholder="Protein" />
+            </div>
+            <div>
+              <label className={labelCls}>
+                <span className="flex items-center gap-1.5">
+                  <Droplets size={12} className="text-[water]" /> Carbs (g)
+                </span>
+              </label>
+              <Input type="number" min={0} max={800} value={carbsTarget} onChange={(e) => setCarbsTarget(e.target.value)} placeholder="Carbs" />
+            </div>
+            <div>
+              <label className={labelCls}>
+                <span className="flex items-center gap-1.5">
+                  <Droplets size={12} className="text-[fat]" /> Fat (g)
+                </span>
+              </label>
+              <Input type="number" min={0} max={200} value={fatTarget} onChange={(e) => setFatTarget(e.target.value)} placeholder="Fat" />
+            </div>
+            <div className="sm:col-span-2 lg:col-span-2">
+              <label className={labelCls}>
+                <span className="flex items-center gap-1.5">
+                  <Droplets size={12} className="text-[fat]" /> Fiber (g)
+                </span>
+              </label>
+              <Input type="number" min={0} max={100} value={fiberTarget} onChange={(e) => setFiberTarget(e.target.value)} placeholder="Fiber" />
+            </div>
+            <div>
+              <label className={labelCls}>
+                <span className="flex items-center gap-1.5">
+                  <Droplets size={12} className="text-water" /> Water (ml)
+                </span>
+              </label>
+              <Input type="number" min={1000} max={8000} value={waterTarget} onChange={(e) => setWaterTarget(e.target.value)} placeholder="Water" />
+            </div>
+          </div>
+
+          {/* Action Buttons */}
+          <div className="mt-4 flex flex-wrap gap-3">
+            <Button onClick={autoCalc} variant="outline" disabled={!recommendedTargets}>
+              <Flame size={16} /> Auto-Calculate from Profile
+            </Button>
+            <Button onClick={resetToRecommended} variant="outline" disabled={!recommendedTargets}>
+              <TrendingDown size={16} /> Reset to Recommended
+            </Button>
+          </div>
+        </div>
+      </Card>
+
+      {/* Save Button */}
       <div className="mt-5 flex justify-end">
-        <Button size="lg" onClick={saveInfo}>
-          {saved ? (
+        <Button size="lg" onClick={validateAndSave} disabled={saving}>
+          {saving ? (
+            <>
+              <svg className="animate-spin h-5 w-5" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" /><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" /></svg>
+              Saving...
+            </>
+          ) : saved ? (
             <>
               <Check size={17} /> Saved!
             </>
           ) : (
             <>
-              <Save size={16} /> Save changes
+              <Save size={16} /> Save Changes
             </>
           )}
         </Button>

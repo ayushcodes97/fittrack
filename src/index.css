@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* Dark mode is driven by a `.dark` class on <html> (set in Settings > Appearance) */
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
   /* Clean light theme — off-white canvas, white cards, forest-green accent */
   --color-bg: #f3f6f1;
@@ -29,6 +32,33 @@
   --color-food-c: #e8efe7;
   --font-sans: "Manrope", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Fraunces", ui-serif, Georgia, serif;
+}
+
+/* ------------------------------------------------------------------ */
+/*  Dark theme — same structure, inverted neutral ramp                */
+/* ------------------------------------------------------------------ */
+.dark {
+  --color-bg: #0e1512;
+  --color-surface: #16201c;
+  --color-card: #16201c;
+  --color-tile: #1d2924;
+  --color-tile-hover: #26332d;
+  --color-accent: #2fa37a;
+  --color-accent-dim: rgba(47, 163, 122, 0.16);
+  --color-text: #e8efea;
+  --color-muted: #93a49b;
+  --color-border: #273530;
+  --color-danger: #e27066;
+  --color-carbs: #9b8ae4;
+  --color-protein: #e58276;
+  --color-fat: #e2b85c;
+  --color-water: #63a4e0;
+  --color-fat-ink: #e2b85c;
+  --color-chart-neutral: #273530;
+  --color-food-a: #1a241f;
+  --color-food-b: #1f2a24;
+  --color-food-c: #243029;
+  color-scheme: dark;
 }
 
 html {
@@ -116,6 +146,13 @@ select {
   background: #c5cfc3;
 }
 
+.dark ::-webkit-scrollbar-thumb {
+  background: #33433c;
+}
+.dark ::-webkit-scrollbar-thumb:hover {
+  background: #43554d;
+}
+
 /* Hide number input spinners */
 input[type="number"]::-webkit-outer-spin-button,
 input[type="number"]::-webkit-inner-spin-button {
@@ -158,6 +195,12 @@ input[type="date"]::-webkit-calendar-picker-indicator {
     0 10px 30px -24px rgba(22, 33, 27, 0.22);
 }
 
+.dark .glass {
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.3),
+    0 10px 30px -24px rgba(0, 0, 0, 0.6);
+}
+
 /* Chrome (nav, header, sidebar, modals): frosted white, light blur only here */
 .glass-strong {
   background: rgba(255, 255, 255, 0.9);
@@ -181,12 +224,34 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   border-color: rgba(228, 233, 226, 0.7);
 }
 
+/* ---- Dark theme chrome ---- */
+.dark .glass-strong {
+  background: rgba(22, 32, 28, 0.88);
+  box-shadow: 0 10px 30px -26px rgba(0, 0, 0, 0.7);
+}
+
+.dark .chrome-edge {
+  border-color: rgba(39, 53, 48, 0.9);
+}
+
+.dark .nav-glass {
+  background: rgba(22, 32, 28, 0.78);
+  box-shadow: 0 24px 48px -24px rgba(0, 0, 0, 0.6);
+  border-color: rgba(39, 53, 48, 0.8);
+}
+
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .glass-strong {
     background: #ffffff;
   }
   .nav-glass {
     background: #ffffff;
+  }
+  .dark .glass-strong {
+    background: #16201c;
+  }
+  .dark .nav-glass {
+    background: #16201c;
   }
 }
 

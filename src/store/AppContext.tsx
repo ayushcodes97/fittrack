@@ -90,6 +90,11 @@ function loadState(): PersistedState {
     const profile = { ...base.profile, ...(parsed.profile ?? {}) }
     // nested settings may be missing or partial in older saves
     profile.notifications = { ...base.profile.notifications, ...(parsed.profile?.notifications ?? {}) }
+    // ensure new profile fields exist
+    if (typeof profile.email !== 'string') profile.email = ''
+    if (typeof profile.carbsTarget !== 'number') profile.carbsTarget = 0
+    if (typeof profile.fatTarget !== 'number') profile.fatTarget = 0
+    if (typeof profile.fiberTarget !== 'number') profile.fiberTarget = 0
     // any non-hex / unknown accent falls back to the default green
     if (!/^#[0-9a-f]{6}$/i.test(profile.accent)) profile.accent = base.profile.accent
     // numeric fields must never stay NaN/strings from a damaged save
@@ -170,7 +175,7 @@ interface AppContextValue {
   updateWorkoutSet: (setId: string, updates: Partial<WorkoutSet>) => void
   completeWorkoutSet: (setId: string) => void
   deleteWorkoutSession: (id: string) => void
-  addRecipe: (recipe: Omit<Recipe, 'id' | 'createdAt'>) => void
+  addRecipe: (recipe: Omit<Recipe, 'id' | 'createdAt' | 'updatedAt'>) => void
   deleteRecipe: (id: string) => void
   updateProfile: (patch: Partial<Profile>) => void
   addCustomFood: (food: Food) => void

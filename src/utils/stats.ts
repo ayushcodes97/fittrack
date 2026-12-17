@@ -164,13 +164,16 @@ export function buildDailyStats(days: number | 'all', src: StatsSource): StatsDa
 export function entryMacros(e: MealEntry, customFoods: Food[] = []) {
   const food = customFoods.find((f) => f.id === e.foodId) ?? foodById(e.foodId)
   const k = Number.isFinite(e.servings) && e.servings > 0 ? e.servings : 0
-  if (!food) return { calories: 0, protein: 0, carbs: 0, fat: 0 }
+  if (!food) return { calories: 0, protein: 0, carbs: 0, fat: 0, fiber: 0, sugar: 0 }
   const num = (v: unknown) => (Number.isFinite(v) ? (v as number) : 0)
+  const ext = food as Food & { fiber?: number; sugar?: number }
   return {
     calories: Math.round(num(food.calories) * k),
     protein: Math.round(num(food.protein) * k * 10) / 10,
     carbs: Math.round(num(food.carbs) * k * 10) / 10,
     fat: Math.round(num(food.fat) * k * 10) / 10,
+    fiber: Math.round(num(ext.fiber) * k * 10) / 10,
+    sugar: Math.round(num(ext.sugar) * k * 10) / 10,
   }
 }
 

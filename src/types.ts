@@ -63,10 +63,14 @@ export interface Notifications {
   meals: boolean
   water: boolean
   weekly: boolean
+  calorieGoal: boolean
+  proteinGoal: boolean
+  workout: boolean
 }
 
 export interface Profile {
   name: string
+  email: string
   age: number
   gender: Gender
   heightCm: number
@@ -75,6 +79,9 @@ export interface Profile {
   goal: Goal
   calorieTarget: number
   proteinTarget: number
+  carbsTarget: number
+  fatTarget: number
+  fiberTarget: number
   /** millilitres per day */
   waterTarget: number
   units: Units
@@ -238,6 +245,17 @@ export interface WorkoutExercise {
   sets: WorkoutSet[]
   currentSetIndex: number
   completed: boolean
+}
+
+/** Catalogue exercise (static reference data) */
+export interface Exercise {
+  id: string
+  name: string
+  /** Muscle group id — see MUSCLE_GROUPS in src/data/exercises.ts */
+  muscleGroup: string
+  equipment: string
+  difficulty: 'Beginner' | 'Intermediate' | 'Advanced'
+  instructions: string
 }
 
 /** Body measurement record */

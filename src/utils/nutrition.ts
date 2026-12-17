@@ -89,13 +89,24 @@ export function estimateBurn(met: number, weightKg: number, minutes: number): nu
   return Math.round(met * 3.5 * weightKg * (minutes / 200))
 }
 
-/** Macro targets derived from calorie target & protein goal */
+/**
+ * Macro targets for the day.
+ *
+ * Calories and protein come straight from the profile. Carbs and fat prefer the
+ * user's own saved target (set in Profile > Daily Nutrition Targets) and only
+ * fall back to a percentage split when they have not been set yet.
+ */
 export function macroTargets(profile: Profile) {
   return {
     calories: profile.calorieTarget,
     protein: profile.proteinTarget,
-    carbs: Math.round((profile.calorieTarget * 0.45) / 4),
-    fat: Math.round((profile.calorieTarget * 0.25) / 9),
+    carbs: profile.carbsTarget > 0
+      ? profile.carbsTarget
+      : Math.round((profile.calorieTarget * 0.45) / 4),
+    fat: profile.fatTarget > 0
+      ? profile.fatTarget
+      : Math.round((profile.calorieTarget * 0.25) / 9),
+    fiber: profile.fiberTarget > 0 ? profile.fiberTarget : 0,
   }
 }
 
