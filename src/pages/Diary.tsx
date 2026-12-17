@@ -280,7 +280,7 @@ export default function Diary() {
             <Button variant="ghost" onClick={() => setEditEntry(null)}>
               Cancel
             </Button>
-            <Button onClick={saveEdit}>Save changes</Button>
+            <Button onClick={saveEdit}>Save</Button>
           </div>
         </div>
       </Modal>

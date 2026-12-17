@@ -38,26 +38,27 @@
 /*  Dark theme — same structure, inverted neutral ramp                */
 /* ------------------------------------------------------------------ */
 .dark {
-  --color-bg: #0e1512;
-  --color-surface: #16201c;
-  --color-card: #16201c;
-  --color-tile: #1d2924;
-  --color-tile-hover: #26332d;
-  --color-accent: #2fa37a;
-  --color-accent-dim: rgba(47, 163, 122, 0.16);
-  --color-text: #e8efea;
-  --color-muted: #93a49b;
-  --color-border: #273530;
-  --color-danger: #e27066;
+  /* Instagram-style dark mode: pure black canvas with elevated neutral surfaces */
+  --color-bg: #000000;
+  --color-surface: #101010;
+  --color-card: #181818;
+  --color-tile: #1C1C1E;
+  --color-tile-hover: #2A2A2E;
+  --color-accent: #35C6A0;
+  --color-accent-dim: rgba(53, 198, 160, 0.16);
+  --color-text: #F5F5F5;
+  --color-muted: #A8A8A8;
+  --color-border: #262626;
+  --color-danger: #ED6464;
   --color-carbs: #9b8ae4;
   --color-protein: #e58276;
   --color-fat: #e2b85c;
   --color-water: #63a4e0;
   --color-fat-ink: #e2b85c;
-  --color-chart-neutral: #273530;
-  --color-food-a: #1a241f;
-  --color-food-b: #1f2a24;
-  --color-food-c: #243029;
+  --color-chart-neutral: #262626;
+  --color-food-a: #181818;
+  --color-food-b: #1C1C1E;
+  --color-food-c: #242424;
   color-scheme: dark;
 }
 
@@ -147,10 +148,10 @@ select {
 }
 
 .dark ::-webkit-scrollbar-thumb {
-  background: #33433c;
+  background: #333333;
 }
 .dark ::-webkit-scrollbar-thumb:hover {
-  background: #43554d;
+  background: #484848;
 }
 
 /* Hide number input spinners */
@@ -226,18 +227,18 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 
 /* ---- Dark theme chrome ---- */
 .dark .glass-strong {
-  background: rgba(22, 32, 28, 0.88);
-  box-shadow: 0 10px 30px -26px rgba(0, 0, 0, 0.7);
+  background: rgba(0, 0, 0, 0.94);
+  box-shadow: 0 10px 30px -26px rgba(0, 0, 0, 0.9);
 }
 
 .dark .chrome-edge {
-  border-color: rgba(39, 53, 48, 0.9);
+  border-color: rgba(38, 38, 38, 0.96);
 }
 
 .dark .nav-glass {
-  background: rgba(22, 32, 28, 0.78);
-  box-shadow: 0 24px 48px -24px rgba(0, 0, 0, 0.6);
-  border-color: rgba(39, 53, 48, 0.8);
+  background: rgba(18, 18, 18, 0.94);
+  box-shadow: 0 24px 48px -24px rgba(0, 0, 0, 0.9);
+  border-color: rgba(38, 38, 38, 0.95);
 }
 
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
@@ -248,16 +249,16 @@ input[type="date"]::-webkit-calendar-picker-indicator {
     background: #ffffff;
   }
   .dark .glass-strong {
-    background: #16201c;
+    background: #000000;
   }
   .dark .nav-glass {
-    background: #16201c;
+    background: #121212;
   }
 }
 
-/* Modal scrim — calm, low-contrast dim */
+/* Modal scrim — deep neutral dim over the pure black canvas */
 .modal-scrim {
-  background-color: rgba(22, 33, 27, 0.28);
+  background-color: rgba(0, 0, 0, 0.72);
   -webkit-backdrop-filter: blur(3px);
   backdrop-filter: blur(3px);
 }

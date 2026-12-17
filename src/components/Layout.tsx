@@ -15,7 +15,6 @@ import {
   UtensilsCrossed,
   type LucideIcon,
   Layout as LayoutIcon,
-  List,
   Scale as ScaleIcon,
   BookOpen,
 } from 'lucide-react'
@@ -36,7 +35,6 @@ const NAV_ITEMS: NavItem[] = [
   { to: '/scan', label: 'Scan Food', icon: ScanLine },
   { to: '/barcode', label: 'Barcode', icon: LayoutIcon },
   { to: '/workout', label: 'Workout', icon: Dumbbell },
-  { to: '/programs', label: 'Programs', icon: List },
   { to: '/measurements', label: 'Measurements', icon: ScaleIcon },
   { to: '/recipes', label: 'Recipes', icon: BookOpen },
   { to: '/meal-planner', label: 'Meal Planner', icon: Salad },
@@ -46,7 +44,6 @@ const NAV_ITEMS: NavItem[] = [
   { to: '/water', label: 'Water', icon: GlassWater },
   { to: '/activity', label: 'Activity', icon: Dumbbell },
   { to: '/weight', label: 'Weight', icon: Scale },
-  { to: '/settings', label: 'Settings', icon: Cog },
   { to: '/profile', label: 'Profile', icon: User },
 ]
 
@@ -109,7 +106,7 @@ export default function Layout() {
         <div className="px-1 py-2">
           <Logo />
         </div>
-        <nav className="mt-8 flex flex-1 flex-col gap-1">
+        <nav className="mt-8 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto pr-1">
           {NAV_ITEMS.map(({ to, label, icon: Icon, end }) => (
             <NavLink
               key={to}
@@ -129,12 +126,41 @@ export default function Layout() {
             </NavLink>
           ))}
         </nav>
+        <NavLink
+          to="/settings"
+          onClick={() => void tapSoft()}
+          className={({ isActive }) =>
+            `press mb-3 flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors duration-150 ${
+              isActive
+                ? 'bg-accent-dim text-accent'
+                : 'text-muted hover:bg-tile hover:text-text'
+            }`
+          }
+        >
+          <Cog size={18} />
+          Settings
+        </NavLink>
         <SidebarProfile />
       </aside>
 
       {/* ---------- Mobile top bar ---------- */}
       <header className="glass-strong chrome-edge sticky top-0 z-40 flex items-center justify-between border-b px-4 pb-3 pt-[calc(0.75rem+var(--safe-top))] lg:hidden">
         <Logo />
+        <NavLink
+          to="/settings"
+          onClick={() => void tapSoft()}
+          className={({ isActive }) =>
+            `press flex items-center gap-2 rounded-xl border px-3 py-2 text-sm font-semibold transition-colors ${
+              isActive
+                ? 'border-accent/50 bg-accent-dim text-accent'
+                : 'border-border bg-tile text-text hover:border-accent/40'
+            }`
+          }
+          aria-label="Open settings"
+        >
+          <Cog size={17} />
+          Settings
+        </NavLink>
       </header>
 
       {/* ---------- Main content ---------- */}

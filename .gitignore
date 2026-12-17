@@ -30,3 +30,6 @@ server/.env
 
 # Server lock file
 server/package-lock.json
+
+# Generated local food-database exports (too large for Git)
+server/data/

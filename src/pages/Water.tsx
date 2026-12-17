@@ -54,7 +54,7 @@ export default function Water() {
                 className="absolute inset-x-0 bottom-0 transition-all duration-700 ease-out"
                 style={{
                   height: `${pct}%`,
-                  background: 'linear-gradient(180deg, rgba(18,99,255,0.85), rgba(18,99,255,0.45))',
+                  background: 'linear-gradient(180deg, rgba(53,198,160,0.85), rgba(53,198,160,0.45))',
                 }}
               />
               <div className="absolute inset-x-0 top-0 h-4 rounded-t-[16px] border-b-2 border-border bg-tile" />

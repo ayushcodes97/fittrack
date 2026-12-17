@@ -2,6 +2,9 @@ export type MealType = 'breakfast' | 'lunch' | 'dinner' | 'snacks'
 
 export type ExerciseType = 'strength' | 'running' | 'walking' | 'cycling' | 'cardio'
 
+/** Training split used to organize exercises in the workout builder. */
+export type WorkoutSplit = 'push' | 'pull' | 'legs' | 'core-cardio'
+
 export type Goal = 'lose' | 'maintain' | 'gain'
 
 export type Units = 'metric' | 'imperial'
@@ -231,6 +234,8 @@ export interface WorkoutSession {
   id: string
   name: string
   date: string
+  /** Set when every exercise belongs to the same training split. */
+  split?: WorkoutSplit
   exercises: WorkoutExercise[]
   durationMinutes: number
   completed: boolean
@@ -242,6 +247,8 @@ export interface WorkoutExercise {
   exerciseId: string
   exerciseName: string
   muscleGroup: string
+  /** Training split used to group this exercise in the workout builder. */
+  split?: WorkoutSplit
   sets: WorkoutSet[]
   currentSetIndex: number
   completed: boolean

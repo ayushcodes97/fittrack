@@ -76,7 +76,7 @@ function clearWebTimers(): void {
 
 function showWebNotification(title: string, body: string): void {
   try {
-    new Notification(title, { body, icon: '/favicon.svg' })
+    new Notification(title, { body, icon: '/favicon.png' })
   } catch {
     // some browsers require a service worker — ignore
   }

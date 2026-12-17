@@ -11,9 +11,17 @@ import {
 } from 'lucide-react'
 import { useApp } from '../store/AppContext'
 import { tapSoft } from '../utils/haptics'
-import { EXERCISES, exerciseById } from '../data/exercises'
+import {
+  EXERCISES,
+  MUSCLE_GROUPS,
+  WORKOUT_SPLITS,
+  exerciseById,
+  exercisesBySplit,
+  workoutSplitById,
+  workoutSplitForMuscleGroup,
+} from '../data/exercises'
 import { todayISO, fmtDuration } from '../utils/date'
-import type { WorkoutSession } from '../types'
+import type { WorkoutSession, WorkoutSplit } from '../types'
 
 type SetEntry = {
   id: string
@@ -26,6 +34,7 @@ type SetEntry = {
 type ExerciseInWorkout = {
   exerciseId: string
   name: string
+  split: WorkoutSplit
   sets: SetEntry[]
   currentSetIndex: number
   isResting: boolean
@@ -42,6 +51,7 @@ export default function Workout() {
   const [isRestTimerActive, setIsRestTimerActive] = useState(false)
   const [restSecondsLeft, setRestSecondsLeft] = useState(90)
   const [showExerciseSelector, setShowExerciseSelector] = useState(false)
+  const [selectedSplit, setSelectedSplit] = useState<WorkoutSplit>('push')
 
   // Reload the exercises from the most recent saved session as a template
   const repeatLastWorkout = () => {
@@ -52,6 +62,11 @@ export default function Workout() {
       last.exercises.map((ex) => ({
         exerciseId: ex.exerciseId,
         name: ex.exerciseName,
+        split:
+          ex.split ??
+          workoutSplitForMuscleGroup(
+            exerciseById(ex.exerciseId)?.muscleGroup ?? 'strength',
+          ),
         sets: (ex.sets ?? []).map((s, i) => ({
           id: `${ex.exerciseId}-${i}-${Date.now()}`,
           weight: s.weightKg ?? 0,
@@ -94,9 +109,10 @@ export default function Workout() {
   const removeExercise = (index: number) => {
     tapSoft()
     setWorkoutExercises((prev) => prev.filter((_, i) => i !== index))
-    if (activeExerciseIndex === index) {
-      setActiveExerciseIndex(null)
-    }
+    setActiveExerciseIndex((prev) => {
+      if (prev === null || prev === index) return null
+      return prev > index ? prev - 1 : prev
+    })
   }
 
   const selectExercise = (exerciseId: string) => {
@@ -108,6 +124,7 @@ export default function Workout() {
       {
         exerciseId,
         name: ex.name,
+        split: workoutSplitForMuscleGroup(ex.muscleGroup),
         sets: [
           {
             id: '1',
@@ -123,6 +140,7 @@ export default function Workout() {
         completed: false,
       },
     ])
+    setActiveExerciseIndex(workoutExercises.length)
     setShowExerciseSelector(false)
   }
 
@@ -224,13 +242,17 @@ export default function Workout() {
   const finishWorkout = () => {
     tapSoft()
     if (workoutExercises.length > 0) {
+      const splits = new Set(workoutExercises.map((exercise) => exercise.split))
+      const split = splits.size === 1 ? [...splits][0] : undefined
       const session: Omit<WorkoutSession, 'id' | 'createdAt'> = {
-        name: 'Workout',
+        name: split ? `${workoutSplitById(split).label} Workout` : 'Mixed Workout',
         date: todayISO(),
+        split,
         exercises: workoutExercises.map((ex) => ({
           exerciseId: ex.exerciseId,
           exerciseName: ex.name,
           muscleGroup: EXERCISES.find((e) => e.id === ex.exerciseId)?.muscleGroup ?? 'strength',
+          split: ex.split,
           sets: ex.sets.map((s, i) => ({
             id: s.id,
             workoutId: '',
@@ -264,27 +286,81 @@ export default function Workout() {
   }, [workoutExercises])
 
   const progress = totalSets > 0 ? (completedSets / totalSets) * 100 : 0
+  const selectedSplitMeta = workoutSplitById(selectedSplit)
+  const splitExercises = exercisesBySplit(selectedSplit)
 
   if (showExerciseSelector) {
     return (
-      <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-        <div className="bg-surface rounded-2xl p-6 max-w-md w-full border border-border">
-          <h2 className="font-bold text-lg mb-4">Add Exercise</h2>
-          <div className="space-y-2">
-            {EXERCISES.map((ex) => (
-              <button
-                key={ex.id}
-                onClick={() => selectExercise(ex.id)}
-                className="w-full flex items-center justify-between px-4 py-3 rounded-xl border border-border bg-tile hover:bg-accent/10 hover:border-accent/50 press transition-colors"
-              >
-                <span className="text-sm font-medium text-text">{ex.name}</span>
-                <span className="text-xs text-muted">{ex.muscleGroup}</span>
-              </button>
-            ))}
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="exercise-picker-title"
+          className="max-h-[calc(100dvh-2rem)] w-full max-w-2xl overflow-y-auto rounded-3xl border border-border bg-surface p-5 shadow-2xl shadow-black/50 sm:p-6"
+        >
+          <div className="mb-5">
+            <h2 id="exercise-picker-title" className="text-xl font-bold text-text">Add Exercise</h2>
+            <p className="mt-1 text-sm text-muted">Choose a training split, then select your exercise.</p>
           </div>
+
+          <div className="mb-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {WORKOUT_SPLITS.map((split) => {
+              const isSelected = selectedSplit === split.id
+              return (
+                <button
+                  key={split.id}
+                  type="button"
+                  onClick={() => {
+                    void tapSoft()
+                    setSelectedSplit(split.id)
+                  }}
+                  aria-pressed={isSelected}
+                  className={`press flex min-h-20 flex-col items-start justify-center rounded-2xl border px-3 py-3 text-left transition-colors ${
+                    isSelected
+                      ? 'border-accent bg-accent-dim text-accent'
+                      : 'border-border bg-tile text-text hover:border-accent/40'
+                  }`}
+                >
+                  <span className="text-sm font-bold">{split.label}</span>
+                  <span className={`mt-1 text-[11px] leading-tight ${isSelected ? 'text-accent/80' : 'text-muted'}`}>
+                    {split.description}
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <h3 className="font-semibold text-text">{selectedSplitMeta.label}</h3>
+            <span className="shrink-0 text-xs text-muted">{splitExercises.length} exercises</span>
+          </div>
+
+          <div className="max-h-[min(55vh,28rem)] space-y-2 overflow-y-auto pr-1">
+            {splitExercises.map((ex) => {
+              const muscleGroup = MUSCLE_GROUPS.find((group) => group.id === ex.muscleGroup)
+              return (
+                <button
+                  key={ex.id}
+                  type="button"
+                  onClick={() => selectExercise(ex.id)}
+                  className="press flex w-full items-center justify-between gap-3 rounded-xl border border-border bg-tile px-4 py-3 text-left transition-colors hover:border-accent/50 hover:bg-accent/10"
+                >
+                  <span className="min-w-0">
+                    <span className="block truncate text-sm font-medium text-text">{ex.name}</span>
+                    <span className="mt-0.5 block text-xs text-muted">{ex.equipment}</span>
+                  </span>
+                  <span className="shrink-0 rounded-full bg-surface px-2.5 py-1 text-[11px] font-semibold text-muted">
+                    {muscleGroup?.label ?? ex.muscleGroup}
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+
           <button
+            type="button"
             onClick={() => setShowExerciseSelector(false)}
-            className="w-full mt-4 py-3 rounded-xl border border-border bg-tile text-text font-medium press hover:bg-tile/80 transition-colors"
+            className="press mt-5 w-full rounded-xl border border-border bg-tile py-3 font-medium text-text transition-colors hover:bg-tile/80"
           >
             Cancel
           </button>
@@ -312,7 +388,7 @@ export default function Workout() {
             </button>
             <button
               onClick={addExercise}
-              className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-accent text-white text-sm font-medium press hover:bg-green-700 transition-colors shadow-lg shadow-green-900/30"
+              className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-accent text-white text-sm font-medium press hover:bg-accent/90 transition-colors shadow-lg shadow-black/40"
             >
               <Plus size={18} /> Add Exercise
             </button>
@@ -370,7 +446,7 @@ export default function Workout() {
                   setIsRestTimerActive(false)
                   setRestSecondsLeft(0)
                 }}
-                className="mt-6 px-6 py-2.5 rounded-xl bg-accent text-white font-medium press hover:bg-green-700 transition-colors"
+                className="mt-6 px-6 py-2.5 rounded-xl bg-accent text-white font-medium press hover:bg-accent/90 transition-colors"
               >
                 Skip Rest
               </button>
@@ -387,7 +463,7 @@ export default function Workout() {
               <p className="text-muted">Tap "Add Exercise" to start your workout</p>
               <button
                 onClick={addExercise}
-                className="mt-6 inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-accent text-white font-medium press hover:bg-green-700 transition-colors shadow-lg shadow-green-900/30"
+                className="mt-6 inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-accent text-white font-medium press hover:bg-accent/90 transition-colors shadow-lg shadow-black/40"
               >
                 <Plus size={18} /> Add Exercise
               </button>
@@ -411,7 +487,7 @@ export default function Workout() {
                 <div
                   key={`${ex.exerciseId}-${exIndex}`}
                   className={`rounded-2xl border border-border bg-surface p-5 transition-all duration-200 ${
-                    isActive ? 'ring-2 ring-accent/50 bg-tile shadow-lg shadow-green-900/20' : ''
+                    isActive ? 'ring-2 ring-accent/50 bg-tile shadow-lg shadow-black/20' : ''
                   }`}
                 >
                   <div className="flex items-center justify-between mb-3">
@@ -419,7 +495,12 @@ export default function Workout() {
                       <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent-dim text-accent font-bold text-xs">
                         {exIndex + 1}
                       </span>
-                      <h3 className="font-semibold text-text">{ex.name}</h3>
+                      <div className="flex min-w-0 flex-wrap items-center gap-2">
+                        <h3 className="truncate font-semibold text-text">{ex.name}</h3>
+                        <span className="rounded-full bg-accent-dim px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-accent">
+                          {workoutSplitById(ex.split).label}
+                        </span>
+                      </div>
                     </div>
                     {allCompleted ? (
                       <CheckCircle2 size={20} className="text-accent" />
@@ -449,7 +530,7 @@ export default function Workout() {
                           }`}
                         >
                           <div className="flex items-center gap-3">
-                            <span className="text-sm font-medium {set.completed ? 'text-accent' : 'text-text'}">
+                            <span className={`text-sm font-medium ${set.completed ? 'text-accent' : 'text-text'}`}>
                               Set {setIndex + 1}
                             </span>
                             <span className="text-xs text-muted ml-auto">
@@ -498,7 +579,7 @@ export default function Workout() {
                                   completeSet()
                                   if (set.id) completeWorkoutSet(set.id)
                                 }}
-                                className="px-3 py-1.5 rounded-lg bg-accent text-white text-xs font-bold press hover:bg-green-700 transition-colors shadow-sm shadow-green-900/30"
+                                className="px-3 py-1.5 rounded-lg bg-accent text-white text-xs font-bold press hover:bg-accent/90 transition-colors shadow-sm shadow-black/40"
                               >
                                 Done
                               </button>
@@ -553,7 +634,7 @@ export default function Workout() {
               </button>
               <button
                 onClick={addSet}
-                className="flex items-center justify-center gap-2 py-3 rounded-xl bg-accent text-white font-medium press hover:bg-green-700 transition-colors shadow-lg shadow-green-900/30"
+                className="flex items-center justify-center gap-2 py-3 rounded-xl bg-accent text-white font-medium press hover:bg-accent/90 transition-colors shadow-lg shadow-black/40"
               >
                 <Plus size={16} className="mr-1" />
                 Add Set

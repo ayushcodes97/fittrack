@@ -55,7 +55,7 @@ export default function MealPlanner() {
         </div>
         <button
           onClick={() => setShowForm(true)}
-          className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-accent text-white font-medium press hover:bg-green-700 transition-colors shadow-lg shadow-green-900/30"
+          className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-accent text-white font-medium press hover:bg-accent/90 transition-colors shadow-lg shadow-black/40"
         >
           <Plus size={18} /> Add Meal
         </button>
@@ -128,7 +128,7 @@ export default function MealPlanner() {
           <div className="flex gap-3 mt-6">
             <button
               onClick={addPlan}
-              className="flex-1 py-3 rounded-xl bg-accent text-white font-medium press hover:bg-green-700 transition-colors"
+              className="flex-1 py-3 rounded-xl bg-accent text-white font-medium press hover:bg-accent/90 transition-colors"
             >
               Add to Plan
             </button>
@@ -151,7 +151,7 @@ export default function MealPlanner() {
             action={
               <button
                 onClick={() => setShowForm(true)}
-                className="px-6 py-2 rounded-xl bg-accent text-white font-medium press hover:bg-green-700 transition-colors"
+                className="px-6 py-2 rounded-xl bg-accent text-white font-medium press hover:bg-accent/90 transition-colors"
               >
                 Add Meal
               </button>

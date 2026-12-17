@@ -14,7 +14,6 @@ import {
   Flame,
   GlassWater,
   Layout as LayoutIcon,
-  List,
   Plus,
   Salad,
   Scale as ScaleIcon,
@@ -58,6 +57,9 @@ export default function Dashboard() {
   const burned = burnedOn(exercises, today)
   const water = waterOn(waterEntries, today)
   const remaining = Math.max(0, Math.round(targets.calories - consumed.calories))
+  const calorieProgress = targets.calories > 0
+    ? Math.min(100, Math.max(0, (consumed.calories / targets.calories) * 100))
+    : 0
 
   const weekChart = useMemo(
     () =>
@@ -121,7 +123,6 @@ export default function Dashboard() {
           { to: '/scan', label: 'Scan Food', icon: ScanLine },
           { to: '/barcode', label: 'Barcode', icon: LayoutIcon },
           { to: '/workout', label: 'Workout', icon: Dumbbell },
-          { to: '/programs', label: 'Programs', icon: List },
           { to: '/measurements', label: 'Measurements', icon: ScaleIcon },
           { to: '/recipes', label: 'Recipes', icon: BookOpen },
           { to: '/meal-planner', label: 'Meal Planner', icon: Salad },
@@ -154,8 +155,9 @@ export default function Dashboard() {
           </div>
           <div className="flex flex-col items-center gap-8 sm:flex-row sm:gap-10">
             <ProgressRing value={consumed.calories} max={targets.calories} size={210} stroke={17}>
-              <span className="text-4xl font-extrabold tracking-tight text-text">{fmtNum(Math.round(consumed.calories))}</span>
+              <span className="text-4xl font-extrabold tracking-tight text-text">{Math.round(calorieProgress)}%</span>
               <span className="text-xs font-medium text-muted">of {fmtNum(targets.calories)} kcal</span>
+              <span className="mt-1 text-xs font-semibold text-text">{fmtNum(Math.round(consumed.calories))} kcal eaten</span>
               <span className="mt-2 rounded-full bg-accent-dim px-3 py-1 text-xs font-semibold text-accent">
                 {targets.calories <= 0 ? 'Set your goal in Profile' : remaining > 0 ? `${fmtNum(remaining)} kcal left` : 'Goal reached!'}
               </span>
@@ -336,7 +338,7 @@ export default function Dashboard() {
                   <XAxis dataKey="label" tick={axisTick} axisLine={false} tickLine={false} />
                   <YAxis tick={axisTick} axisLine={false} tickLine={false} />
                   <Tooltip
-                    cursor={{ fill: 'rgba(255,81,72,0.08)' }}
+                    cursor={{ fill: 'rgba(53, 198, 160, 0.08)' }}
                     contentStyle={chartTooltipStyle}
                     formatter={(value) => [`${fmtNum(Number(value))} kcal`, 'Consumed']}
                   />

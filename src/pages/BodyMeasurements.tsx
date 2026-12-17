@@ -103,7 +103,7 @@ export default function BodyMeasurements() {
         </div>
         <div className="mt-4 flex justify-end">
           <Button onClick={save} disabled={!hasInput}>
-            Save measurement
+            Save
           </Button>
         </div>
       </Card>

@@ -551,7 +551,7 @@ export default function Stats() {
                     <XAxis dataKey="label" tick={axisTick} axisLine={false} tickLine={false} minTickGap={24} />
                     <YAxis tick={axisTick} axisLine={false} tickLine={false} />
                     <Tooltip
-                      cursor={{ fill: 'rgba(0,0,0,0.04)' }}
+                      cursor={{ fill: 'rgba(53, 198, 160, 0.08)' }}
                       contentStyle={chartTooltipStyle}
                       formatter={(value, name) => [
                         `${fmtNum(Number(value))} kcal`,
@@ -690,7 +690,7 @@ export default function Stats() {
                         <XAxis dataKey="label" tick={axisTick} axisLine={false} tickLine={false} minTickGap={24} />
                         <YAxis tick={axisTick} axisLine={false} tickLine={false} />
                         <Tooltip
-                          cursor={{ fill: 'rgba(0,0,0,0.04)' }}
+                          cursor={{ fill: 'rgba(53, 198, 160, 0.08)' }}
                           contentStyle={chartTooltipStyle}
                           formatter={(value) => [`${fmtNum(Number(value))} kcal`, 'Consumed']}
                         />
@@ -1165,7 +1165,7 @@ export default function Stats() {
                       <XAxis dataKey="label" tick={axisTick} axisLine={false} tickLine={false} minTickGap={24} />
                       <YAxis tick={axisTick} axisLine={false} tickLine={false} />
                       <Tooltip
-                        cursor={{ fill: 'rgba(0,0,0,0.04)' }}
+                        cursor={{ fill: 'rgba(53, 198, 160, 0.08)' }}
                         contentStyle={chartTooltipStyle}
                         formatter={(value) => [`${fmtNum(Number(value))} ml`, 'Water']}
                       />
@@ -1213,7 +1213,7 @@ export default function Stats() {
                         <XAxis dataKey="label" tick={axisTick} axisLine={false} tickLine={false} minTickGap={24} />
                         <YAxis tick={axisTick} axisLine={false} tickLine={false} />
                         <Tooltip
-                          cursor={{ fill: 'rgba(0,0,0,0.04)' }}
+                          cursor={{ fill: 'rgba(53, 198, 160, 0.08)' }}
                           contentStyle={chartTooltipStyle}
                           formatter={(value) => [`${fmtNum(Number(value))} steps`, 'Steps']}
                         />
@@ -1252,7 +1252,7 @@ export default function Stats() {
                     <XAxis dataKey="label" tick={axisTick} axisLine={false} tickLine={false} minTickGap={24} />
                     <YAxis tick={axisTick} axisLine={false} tickLine={false} />
                     <Tooltip
-                      cursor={{ fill: 'rgba(0,0,0,0.04)' }}
+                      cursor={{ fill: 'rgba(53, 198, 160, 0.08)' }}
                       contentStyle={chartTooltipStyle}
                       formatter={(value, name) => [
                         name === 'burned'
@@ -1381,7 +1381,7 @@ export default function Stats() {
                         <XAxis dataKey="label" tick={axisTick} axisLine={false} tickLine={false} minTickGap={16} />
                         <YAxis tick={axisTick} axisLine={false} tickLine={false} />
                         <Tooltip
-                          cursor={{ fill: 'rgba(0,0,0,0.04)' }}
+                          cursor={{ fill: 'rgba(53, 198, 160, 0.08)' }}
                           contentStyle={chartTooltipStyle}
                           formatter={(value) => [`${fmtNum(Number(value))} kg`, 'Volume']}
                           labelFormatter={(_, payload) => {

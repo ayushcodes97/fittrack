@@ -4,7 +4,6 @@ import {
   Camera,
   Check,
   ChefHat,
-  Database,
   Flame,
   Info,
   Loader2,
@@ -257,13 +256,9 @@ export default function Scan() {
             </Button>
             <Button variant="outline" onClick={saveToDatabase} disabled={saved}>
               {saved ? (
-                <>
-                  <Check size={16} /> Saved to database!
-                </>
+                <>Saved!</>
               ) : (
-                <>
-                  <Database size={16} /> Save to food database
-                </>
+                <>Save</>
               )}
             </Button>
           </div>

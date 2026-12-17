@@ -250,7 +250,7 @@ export default function SettingsPrivacy() {
               Cancel
             </button>
             <button onClick={handlePasswordSubmit} disabled={passwordLoading} className="press px-4 py-2 rounded-xl bg-accent text-white text-sm font-semibold hover:brightness-105 disabled:opacity-50">
-              {passwordLoading ? 'Saving...' : 'Save Changes'}
+              {passwordLoading ? 'Saving...' : 'Save'}
             </button>
           </div>
         </div>

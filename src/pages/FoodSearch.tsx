@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { Check, Loader2, Plus, Save, Search, Sparkles, X } from 'lucide-react'
+import { Check, Loader2, Plus, Search, Sparkles, X } from 'lucide-react'
 import { Button, Card, EmptyState, Modal, PageHeader, Stepper } from '../components/ui'
 import { FoodImage } from '../components/FoodImage'
 import { useApp, uid } from '../store/AppContext'
@@ -344,13 +344,9 @@ export default function FoodSearch() {
                 </Button>
                 <Button variant="outline" onClick={saveAiFood} disabled={aiSaved}>
                   {aiSaved ? (
-                    <>
-                      <Check size={16} /> Saved!
-                    </>
+                    <>Saved!</>
                   ) : (
-                    <>
-                      <Save size={16} /> Save to database
-                    </>
+                    <>Save</>
                   )}
                 </Button>
               </div>

@@ -1,4 +1,39 @@
-import type { Exercise } from '../types'
+import type { Exercise, WorkoutSplit } from '../types'
+
+export interface WorkoutSplitMeta {
+  id: WorkoutSplit
+  label: string
+  description: string
+  muscleGroups: readonly string[]
+}
+
+/** Push/Pull/Legs grouping used by the Add Exercise picker. */
+export const WORKOUT_SPLITS: readonly WorkoutSplitMeta[] = [
+  {
+    id: 'push',
+    label: 'Push Day',
+    description: 'Chest, shoulders & triceps',
+    muscleGroups: ['chest', 'shoulders', 'triceps'],
+  },
+  {
+    id: 'pull',
+    label: 'Pull Day',
+    description: 'Back & biceps',
+    muscleGroups: ['back', 'biceps'],
+  },
+  {
+    id: 'legs',
+    label: 'Leg Day',
+    description: 'Legs & glutes',
+    muscleGroups: ['legs', 'glutes'],
+  },
+  {
+    id: 'core-cardio',
+    label: 'Core & Cardio',
+    description: 'Abs & conditioning',
+    muscleGroups: ['abs', 'cardio'],
+  },
+]
 
 export const MUSCLE_GROUPS = [
   { id: 'chest', label: 'Chest', color: 'var(--color-chest)' },
@@ -318,4 +353,20 @@ export function exerciseById(id: string): Exercise | undefined {
 
 export function exercisesByMuscleGroup(muscleGroup: string): Exercise[] {
   return EXERCISES.filter((e) => e.muscleGroup === muscleGroup)
+}
+
+export function workoutSplitById(id: WorkoutSplit): WorkoutSplitMeta {
+  return WORKOUT_SPLITS.find((split) => split.id === id) ?? WORKOUT_SPLITS[0]
+}
+
+export function workoutSplitForMuscleGroup(muscleGroup: string): WorkoutSplit {
+  return (
+    WORKOUT_SPLITS.find((split) => split.muscleGroups.includes(muscleGroup))?.id ??
+    'core-cardio'
+  )
+}
+
+export function exercisesBySplit(split: WorkoutSplit): Exercise[] {
+  const meta = workoutSplitById(split)
+  return EXERCISES.filter((exercise) => meta.muscleGroups.includes(exercise.muscleGroup))
 }

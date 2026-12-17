@@ -27,7 +27,7 @@ import { applyTheme, getThemeMode, onThemeChange } from './utils/theme'
 
 function hexToRgba(hex: string, alpha: number): string {
   const match = /^#?([0-9a-f]{6})$/i.exec((hex ?? '').trim())
-  if (!match) return `rgba(23, 121, 92, ${alpha})` // safe forest-green fallback
+  if (!match) return `rgba(53, 198, 160, ${alpha})` // safe teal-accent fallback
   const h = match[1]
   const r = parseInt(h.slice(0, 2), 16)
   const g = parseInt(h.slice(2, 4), 16)
@@ -35,10 +35,25 @@ function hexToRgba(hex: string, alpha: number): string {
   return `rgba(${r}, ${g}, ${b}, ${alpha})`
 }
 
+/**
+ * The light theme's stock accent. While the user hasn't picked a custom
+ * accent, we leave `--color-accent` alone so each theme can use its own
+ * token (light = forest green, dark = teal). Any explicitly picked accent
+ * overrides both themes.
+ */
+const STOCK_ACCENT = '#17795c'
+
 function AccentSync() {
   const { profile } = useApp()
   useEffect(() => {
     const root = document.documentElement
+    const accent = (profile.accent ?? '').trim().toLowerCase()
+    if (!accent || accent === STOCK_ACCENT) {
+      // Theme default — let the active theme's own accent token apply.
+      root.style.removeProperty('--color-accent')
+      root.style.removeProperty('--color-accent-dim')
+      return
+    }
     root.style.setProperty('--color-accent', profile.accent)
     root.style.setProperty('--color-accent-dim', hexToRgba(profile.accent, 0.1))
   }, [profile.accent])
@@ -78,7 +93,7 @@ export default function App() {
         <Route path="/scan" element={<Scan />} />
         <Route path="/barcode" element={<Barcode />} />
         <Route path="/workout" element={<Workout />} />
-        <Route path="/programs" element={<Workout />} />
+        <Route path="/programs" element={<Navigate to="/workout" replace />} />
         <Route path="/measurements" element={<BodyMeasurements />} />
         <Route path="/recipes" element={<Recipes />} />
         <Route path="/meal-planner" element={<MealPlanner />} />

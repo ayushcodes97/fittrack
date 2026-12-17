@@ -78,7 +78,7 @@ export default function Barcode() {
           <button
             onClick={handleScan}
             disabled={scanning || !barcode.trim()}
-            className="px-6 py-3 rounded-xl bg-accent text-white font-medium press hover:bg-green-700 transition-colors disabled:opacity-50"
+            className="px-6 py-3 rounded-xl bg-accent text-white font-medium press hover:bg-accent/90 transition-colors disabled:opacity-50"
           >
             {scanning ? 'Searching...' : 'Search'}
           </button>
@@ -110,9 +110,9 @@ export default function Barcode() {
             </div>
             <button
               onClick={addToMeal}
-              className="w-full py-3 rounded-xl bg-accent text-white font-medium press hover:bg-green-700 transition-colors"
+              className="w-full py-3 rounded-xl bg-accent text-white font-medium press hover:bg-accent/90 transition-colors"
             >
-              Save to Food Database
+              Save
             </button>
           </div>
         )}

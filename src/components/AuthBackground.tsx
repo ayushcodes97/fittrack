@@ -13,11 +13,11 @@ export default function AuthBackground() {
   }, [])
 
   return (
-    <div className="fixed inset-0 -z-10 overflow-hidden bg-gradient-to-b from-[#0b3d2e] to-[#062a1f]">
+    <div className="fixed inset-0 -z-10 overflow-hidden bg-gradient-to-b from-[#050505] to-black">
       {particles.map((p, i) => (
         <div
           key={i}
-          className="absolute rounded-full bg-green-500/10 blur-[80px]"
+          className="absolute rounded-full bg-[#35C6A0]/8 blur-[80px]"
           style={{
             left: `${p.x}%`,
             top: `${p.y}%`,

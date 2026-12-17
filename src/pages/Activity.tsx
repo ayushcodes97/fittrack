@@ -240,7 +240,7 @@ export default function Activity() {
                     <XAxis dataKey="label" tick={axisTick} axisLine={false} tickLine={false} />
                     <YAxis tick={axisTick} axisLine={false} tickLine={false} />
                     <Tooltip
-                      cursor={{ fill: 'rgba(18,99,255,0.08)' }}
+                      cursor={{ fill: 'rgba(53, 198, 160, 0.08)' }}
                       contentStyle={chartTooltipStyle}
                       formatter={(value) => [`${fmtNum(Number(value))} steps`, 'Steps']}
                     />
@@ -269,7 +269,7 @@ export default function Activity() {
                   <XAxis dataKey="label" tick={axisTick} axisLine={false} tickLine={false} />
                   <YAxis tick={axisTick} axisLine={false} tickLine={false} />
                   <Tooltip
-                    cursor={{ fill: 'rgba(52,199,123,0.08)' }}
+                    cursor={{ fill: 'rgba(53, 198, 160, 0.08)' }}
                     contentStyle={chartTooltipStyle}
                     formatter={(value) => [`${fmtNum(Number(value))} kcal`, 'Burned']}
                   />
@@ -471,7 +471,7 @@ export default function Activity() {
                     <XAxis dataKey="label" tick={axisTick} axisLine={false} tickLine={false} />
                     <YAxis tick={axisTick} axisLine={false} tickLine={false} allowDecimals={false} />
                     <Tooltip
-                      cursor={{ fill: 'rgba(255,81,72,0.08)' }}
+                      cursor={{ fill: 'rgba(53, 198, 160, 0.08)' }}
                       contentStyle={chartTooltipStyle}
                       formatter={(value) => [`${fmtNum(Number(value))} min`, 'Time']}
                     />

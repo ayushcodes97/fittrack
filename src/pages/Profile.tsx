@@ -4,7 +4,6 @@ import {
   Check,
   Droplets,
   Flame,
-  Save,
   TrendingDown,
   TrendingUp,
   User,
@@ -334,7 +333,7 @@ export default function Profile() {
       </div>
 
       {/* Daily Nutrition Targets */}
-      <Card className="mb-5" id="targets">
+      <Card className="mb-5 mt-5" id="targets">
         <div className="mb-4 flex items-center justify-between">
           <h3 className="flex items-center gap-2 font-bold text-text">
             <Flame size={17} className="text-accent" /> Daily Nutrition Targets
@@ -491,13 +490,9 @@ export default function Profile() {
               Saving...
             </>
           ) : saved ? (
-            <>
-              <Check size={17} /> Saved!
-            </>
+            <>Saved!</>
           ) : (
-            <>
-              <Save size={16} /> Save Changes
-            </>
+            <>Save</>
           )}
         </Button>
       </div>

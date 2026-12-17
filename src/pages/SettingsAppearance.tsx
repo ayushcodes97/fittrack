@@ -7,9 +7,10 @@ import { tapSoft } from '../utils/haptics'
 import { getThemeMode, setThemeMode, type ThemeMode } from '../utils/theme'
 
 const ACCENTS = [
+  { name: 'Teal', value: '#35C6A0' },
   { name: 'Forest', value: '#17795c' },
   { name: 'Mint', value: '#2fa37a' },
-  { name: 'Teal', value: '#2a9d8f' },
+  { name: 'Ocean', value: '#2a9d8f' },
   { name: 'Sky', value: '#4a90c2' },
   { name: 'Indigo', value: '#5b6cc4' },
   { name: 'Plum', value: '#8a63c9' },
