@@ -12,6 +12,7 @@ import Water from './pages/Water'
 import Activity from './pages/Activity'
 import Weight from './pages/Weight'
 import Profile from './pages/Profile'
+import Settings from './pages/Settings'
 import Workout from './pages/Workout'
 import Barcode from './pages/Barcode'
 import BodyMeasurements from './pages/BodyMeasurements'
@@ -62,6 +63,7 @@ export default function App() {
         <Route path="/activity" element={<Activity />} />
         <Route path="/weight" element={<Weight />} />
         <Route path="/profile" element={<Profile />} />
+        <Route path="/settings" element={<Settings />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
       </Routes>

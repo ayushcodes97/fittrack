@@ -2,6 +2,7 @@ import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useEffect } from 'react'
 import {
   BarChart3,
+  Cog,
   Dumbbell,
   GlassWater,
   Home,
@@ -46,6 +47,7 @@ const NAV_ITEMS: NavItem[] = [
   { to: '/water', label: 'Water', icon: GlassWater },
   { to: '/activity', label: 'Activity', icon: Dumbbell },
   { to: '/weight', label: 'Weight', icon: Scale },
+  { to: '/settings', label: 'Settings', icon: Cog },
   { to: '/profile', label: 'Profile', icon: User },
 ]
 
@@ -59,14 +61,9 @@ const MOBILE_NAV: NavItem[] = [
 
 function Logo() {
   return (
-    <div className="flex items-center gap-2.5">
-      <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-accent">
-        <LogoMark size={21} />
-      </div>
-      <span className="font-display text-xl font-semibold tracking-tight text-text">
-        FIT<span className="text-accent">TRACK</span>
-      </span>
-    </div>
+    <span className="font-sans text-lg font-medium tracking-tight text-text">
+      FITTRACK
+    </span>
   )
 }
 
