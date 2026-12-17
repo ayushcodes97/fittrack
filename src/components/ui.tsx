@@ -41,6 +41,19 @@ const btnSizes: Record<ButtonSize, string> = {
   lg: 'h-12 px-6 text-base rounded-[14px] gap-2',
 }
 
+/* ----------------------------- Input ----------------------------- */
+
+export function Input({ className = '', ...rest }: HTMLAttributes<HTMLInputElement>) {
+  return (
+    <input
+      className={`h-11 w-full rounded-xl border border-border bg-tile px-3.5 text-sm text-text outline-none transition-colors focus:border-accent/60 ${className}`}
+      {...rest}
+    />
+  )
+}
+
+/* ----------------------------- Button ----------------------------- */
+
 export function Button({ variant = 'primary', size = 'md', className = '', children, onClick, ...rest }: ButtonProps) {
   return (
     <button

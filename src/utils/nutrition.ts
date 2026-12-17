@@ -1,6 +1,12 @@
-import type { ExerciseEntry, MacroTotals, MealEntry, Profile, WaterEntry } from '../types'
+import type { ExerciseEntry, ExtendedFood, MacroTotals, MealEntry, Profile, WaterEntry } from '../types'
 import { foodById, scaleMacros } from '../data/foods'
 import { lastNDays } from './date'
+
+/** Extended macro totals including fiber and sugar */
+export interface ExtendedMacroTotals extends MacroTotals {
+  fiber: number
+  sugar: number
+}
 
 /** Nutrition totals for one meal entry (scaled by servings) */
 export function entryMacros(entry: MealEntry): MacroTotals {
@@ -8,6 +14,41 @@ export function entryMacros(entry: MealEntry): MacroTotals {
   if (!food) return { calories: 0, protein: 0, carbs: 0, fat: 0 }
   const m = scaleMacros(food, entry.servings)
   return { calories: m.calories, protein: m.protein, carbs: m.carbs, fat: m.fat }
+}
+
+/** Extended nutrition totals for one meal entry including fiber/sugar */
+export function entryMacrosExtended(entry: MealEntry): ExtendedMacroTotals {
+  const food = foodById(entry.foodId)
+  if (!food) return { calories: 0, protein: 0, carbs: 0, fat: 0, fiber: 0, sugar: 0 }
+  const k = entry.servings
+  return {
+    calories: Math.round((food.calories || 0) * k),
+    protein: Math.round(((food as ExtendedFood).protein || 0) * k * 10) / 10,
+    carbs: Math.round(((food as ExtendedFood).carbs || 0) * k * 10) / 10,
+    fat: Math.round(((food as ExtendedFood).fat || 0) * k * 10) / 10,
+    fiber: Math.round(((food as ExtendedFood).fiber || 0) * k * 10) / 10,
+    sugar: Math.round(((food as ExtendedFood).sugar || 0) * k * 10) / 10,
+  }
+}
+
+/** Day totals including fiber/sugar */
+export function dayMacrosExtended(entries: MealEntry[], date: string): ExtendedMacroTotals {
+  return entries
+    .filter((e) => e.date === date)
+    .reduce<ExtendedMacroTotals>(
+      (acc, e) => {
+        const m = entryMacrosExtended(e)
+        return {
+          calories: acc.calories + m.calories,
+          protein: acc.protein + m.protein,
+          carbs: acc.carbs + m.carbs,
+          fat: acc.fat + m.fat,
+          fiber: acc.fiber + m.fiber,
+          sugar: acc.sugar + m.sugar,
+        }
+      },
+      { calories: 0, protein: 0, carbs: 0, fat: 0, fiber: 0, sugar: 0 },
+    )
 }
 
 export function dayMacros(entries: MealEntry[], date: string): MacroTotals {

@@ -7,6 +7,7 @@ import { useApp, uid } from '../store/AppContext'
 import { MEAL_TYPES, type Food, type MealType } from '../types'
 import { FOOD_CATEGORIES, FOODS, scaleMacros } from '../data/foods'
 import { EXTENDED_FOODS } from '../data/foodsExtended'
+import { EXTENDED_FOODS_MASTER, getMasterFoodCategories } from '../data/foodsMaster'
 import { fmtNum } from '../utils/nutrition'
 import { todayISO } from '../utils/date'
 import { getGeminiKey, getMacrosByName, hasGeminiKey, type AiFoodResult } from '../utils/scanFood'
@@ -38,10 +39,27 @@ export default function FoodSearch() {
   const [aiLogged, setAiLogged] = useState(false)
   const [aiSaved, setAiSaved] = useState(false)
 
-  const allFoods = useMemo(() => [...FOODS, ...EXTENDED_FOODS, ...customFoods], [customFoods])
+  const allFoods = useMemo(() => {
+    const merged = [...FOODS, ...EXTENDED_FOODS, ...EXTENDED_FOODS_MASTER, ...customFoods]
+    const seenIds = new Set<string>()
+    const seenNames = new Set<string>()
+    return merged.filter((f) => {
+      if (seenIds.has(f.id)) return false
+      const nameKey = `${f.name.toLowerCase()}|${f.servingLabel.toLowerCase()}`
+      if (seenNames.has(nameKey)) return false
+      seenIds.add(f.id)
+      seenNames.add(nameKey)
+      return true
+    })
+  }, [customFoods])
   const categories = useMemo(() => {
-    const extra = customFoods.map((f) => f.category).filter((c) => !FOOD_CATEGORIES.includes(c))
-    return [...FOOD_CATEGORIES, ...Array.from(new Set(extra))]
+    const all = [
+      ...FOOD_CATEGORIES,
+      ...getMasterFoodCategories(),
+      ...customFoods.map((f) => f.category),
+    ]
+    const unique = Array.from(new Set(all))
+    return ['All', ...unique.filter((c) => c !== 'All')]
   }, [customFoods])
 
   const results = useMemo(() => {

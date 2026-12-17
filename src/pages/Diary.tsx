@@ -17,7 +17,7 @@ import { useApp } from '../store/AppContext'
 import { MEAL_TYPES, type MealEntry, type MealType } from '../types'
 import { foodById } from '../data/foods'
 import { addDaysISO, fmtDateLabel, isToday, todayISO } from '../utils/date'
-import { dayMacros, entryMacros, fmtNum, macroTargets, mealMacros } from '../utils/nutrition'
+import { dayMacros, dayMacrosExtended, entryMacrosExtended, fmtNum, macroTargets, mealMacros } from '../utils/nutrition'
 
 const mealIcon: Record<MealType, typeof UtensilsCrossed> = {
   breakfast: Salad,
@@ -42,7 +42,7 @@ export default function Diary() {
   }
 
   const targets = macroTargets(profile)
-  const totals = dayMacros(mealEntries, date)
+  const totals = dayMacrosExtended(mealEntries, date)
   const remaining = Math.max(0, Math.round(targets.calories - totals.calories))
 
   const byMeal = useMemo(() => {
@@ -125,6 +125,7 @@ export default function Diary() {
                 { label: 'Protein', value: totals.protein, target: targets.protein, color: 'var(--color-protein)' },
                 { label: 'Carbs', value: totals.carbs, target: targets.carbs, color: 'var(--color-carbs)' },
                 { label: 'Fats', value: totals.fat, target: targets.fat, color: 'var(--color-fat)' },
+                { label: 'Fibre', value: totals.fiber, target: 25, color: 'var(--color-accent)' },
               ] as const
             ).map(({ label, value, target, color }) => (
               <div key={label}>
@@ -198,7 +199,7 @@ export default function Diary() {
                   {entries.map((entry) => {
                     const food = foodById(entry.foodId)
                     if (!food) return null
-                    const m = entryMacros(entry)
+                    const m = entryMacrosExtended(entry)
                     return (
                       <li key={entry.id} className="group flex items-center gap-3 py-3">
                         <FoodImage
@@ -210,8 +211,7 @@ export default function Diary() {
                         <div className="min-w-0 flex-1">
                           <p className="truncate text-sm font-semibold text-text">{food.name}</p>
                           <p className="truncate text-xs text-muted">
-                            {fmtNum(entry.servings, entry.servings % 1 === 0 ? 0 : 1)}× {food.servingLabel} · P {fmtNum(m.protein)} · C {fmtNum(m.carbs)} · F{' '}
-                            {fmtNum(m.fat)}
+                            {fmtNum(entry.servings, entry.servings % 1 === 0 ? 0 : 1)}× {food.servingLabel} · P {fmtNum(m.protein)} · C {fmtNum(m.carbs)} · F {fmtNum(m.fat)} · Fibre {fmtNum(m.fiber)}
                           </p>
                         </div>
                         <span className="shrink-0 text-sm font-bold tabular-nums text-text">{fmtNum(Math.round(m.calories))}</span>

@@ -164,3 +164,124 @@ export const EXERCISE_TYPES: ExerciseTypeMeta[] = [
   { key: 'cycling', label: 'Cycling', met: 8, tracksDistance: true, hint: 'Indoor or outdoor ride' },
   { key: 'cardio', label: 'Cardio', met: 7, tracksDistance: false, hint: 'HIIT, dance, circuits' },
 ]
+
+/* ------------------------------------------------------------------ */
+/*  Extended types for Phase 1-4                                      */
+/* ------------------------------------------------------------------ */
+
+/** Per-100g nutrition record with source tracking */
+export interface FoodNutrition100g {
+  calories: number
+  protein: number
+  carbs: number
+  fat: number
+  fiber?: number
+  sugar?: number
+}
+
+/** Extended food with metadata */
+export interface ExtendedFood extends Food {
+  fiber?: number
+  sugar?: number
+  preparationState: 'raw' | 'cooked'
+  dataSource: 'IFCT' | 'USDA' | 'OpenFoodFacts' | 'Manufacturer' | 'UserCreated' | 'AIEstimated'
+  verificationStatus: 'verified' | 'pending' | 'unverified'
+  keywords?: string[]
+}
+
+/** User-created recipe */
+export interface Recipe {
+  id: string
+  name: string
+  description: string
+  /** Array of "Food Name, grams" strings, e.g. ["Paneer,100", "Onion,50"] */
+  ingredients: string[]
+  servings: number
+  caloriesPerServing: number
+  proteinPerServing: number
+  carbsPerServing: number
+  fatPerServing: number
+  createdAt: string
+  updatedAt: string
+}
+
+/** Hevy-style workout set */
+export interface WorkoutSet {
+  id: string
+  workoutId: string
+  exerciseId: string
+  exerciseName: string
+  setNumber: number
+  weightKg: number
+  reps: number
+  rpe?: number
+  completed: boolean
+  restSeconds?: number
+}
+
+/** Workout session */
+export interface WorkoutSession {
+  id: string
+  name: string
+  date: string
+  exercises: WorkoutExercise[]
+  durationMinutes: number
+  completed: boolean
+  createdAt: string
+}
+
+/** Exercise within a workout */
+export interface WorkoutExercise {
+  exerciseId: string
+  exerciseName: string
+  muscleGroup: string
+  sets: WorkoutSet[]
+  currentSetIndex: number
+  completed: boolean
+}
+
+/** Body measurement record */
+export interface BodyMeasurement {
+  id: string
+  date: string
+  chestCm?: number
+  waistCm?: number
+  hipsCm?: number
+  bicepsCm?: number
+  thighsCm?: number
+  neckCm?: number
+}
+
+/** Personal record */
+export interface PersonalRecord {
+  exerciseId: string
+  exerciseName: string
+  weightKg: number
+  reps: number
+  date: string
+}
+
+/** Meal plan entry */
+export interface MealPlanEntry {
+  id: string
+  day: string // 'Monday' ... 'Sunday'
+  mealType: MealType
+  recipeId?: string
+  foodId?: string
+  recipeName?: string
+  foodName?: string
+  grams: number
+  calories: number
+  protein: number
+  carbs: number
+  fat: number
+}
+
+/** AI coach message */
+export interface AICoachMessage {
+  id: string
+  role: 'user' | 'assistant'
+  content: string
+  timestamp: string
+  contextUsed?: string[]
+}

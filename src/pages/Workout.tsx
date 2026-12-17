@@ -17,10 +17,10 @@ import {
   Edit3,
 } from 'lucide-react'
 import { useApp } from '../store/AppContext'
-import { formatTime } from '../utils/date'
 import { tapSoft } from '../utils/haptics'
 import { EXERCISES, exerciseById } from '../data/exercises'
-import { formatDistanceTopNow } from 'date-fns'
+import { todayISO, fmtTime } from '../utils/date'
+import type { WorkoutSession, WorkoutSet } from '../types'
 
 type SetEntry = {
   id: string
@@ -42,7 +42,7 @@ type ExerciseInWorkout = {
 
 export default function Workout() {
   const { workoutId } = useParams()
-  const { exercises: storedExercises, addWorkoutExercise, updateExercise, user } = useApp()
+  const { addWorkoutSession, updateWorkoutSet, completeWorkoutSet, deleteWorkoutSession, workoutSessions } = useApp()
   const navigate = useNavigate()
 
   const [workoutExercises, setWorkoutExercises] = useState<ExerciseInWorkout[]>([])
@@ -51,32 +51,30 @@ export default function Workout() {
   const [restSecondsLeft, setRestSecondsLeft] = useState(90)
   const [showExerciseSelector, setShowExerciseSelector] = useState(false)
 
-  // Initialize from stored data or start fresh
-  useEffect(() => {
-    if (workoutExercises.length === 0 && storedExercises.length > 0) {
-      // Load last workout's exercises as template
-      const lastWorkout = storedExercises[storedExercises.length - 1]
-      if (lastWorkout) {
-        setWorkoutExercises([
-          {
-            exerciseId: lastWorkout.exerciseId,
-            name: lastWorkout.name,
-            sets: lastWorkout.sets.map((s: any) => ({
-              id: s.id || Date.now().toString(),
-              weight: s.weight || 0,
-              reps: s.reps || 0,
-              completed: false,
-              restTimer: 90,
-            })),
-            currentSetIndex: 0,
-            isResting: false,
-            restTimeLeft: 90,
-            completed: false,
-          },
-        ])
-      }
-    }
-  }, [storedExercises, workoutExercises.length])
+  // Reload the exercises from the most recent saved session as a template
+  const repeatLastWorkout = () => {
+    const last = workoutSessions[workoutSessions.length - 1]
+    if (!last || !Array.isArray(last.exercises) || last.exercises.length === 0) return
+    tapSoft()
+    setWorkoutExercises(
+      last.exercises.map((ex) => ({
+        exerciseId: ex.exerciseId,
+        name: ex.exerciseName,
+        sets: (ex.sets ?? []).map((s, i) => ({
+          id: `${ex.exerciseId}-${i}-${Date.now()}`,
+          weight: s.weightKg ?? 0,
+          reps: s.reps ?? 0,
+          completed: false,
+          restTimer: s.restSeconds ?? 90,
+        })),
+        currentSetIndex: 0,
+        isResting: false,
+        restTimeLeft: 90,
+        completed: false,
+      }))
+    )
+    setActiveExerciseIndex(0)
+  }
 
   // Rest timer
   useEffect(() => {
@@ -139,6 +137,7 @@ export default function Workout() {
   const updateSet = (field: 'weight' | 'reps', value: number) => {
     if (!activeExercise || !currentSet) return
     tapSoft()
+    updateWorkoutSet(currentSet.id, { [field]: value })
     setWorkoutExercises((prev) =>
       prev.map((ex, idx) => {
         if (idx !== activeExerciseIndex) return ex
@@ -232,7 +231,33 @@ export default function Workout() {
 
   const finishWorkout = () => {
     tapSoft()
-    navigate('/dashboard')
+    if (workoutExercises.length > 0) {
+      const session: Omit<WorkoutSession, 'id' | 'createdAt'> = {
+        name: 'Workout',
+        date: todayISO(),
+        exercises: workoutExercises.map((ex) => ({
+          exerciseId: ex.exerciseId,
+          exerciseName: ex.name,
+          muscleGroup: EXERCISES.find((e) => e.id === ex.exerciseId)?.muscleGroup ?? 'strength',
+          sets: ex.sets.map((s, i) => ({
+            id: s.id,
+            workoutId: '',
+            exerciseId: ex.exerciseId,
+            exerciseName: ex.name,
+            setNumber: i + 1,
+            weightKg: s.weight,
+            reps: s.reps,
+            completed: s.completed,
+          })),
+          currentSetIndex: ex.currentSetIndex,
+          completed: ex.completed,
+        })),
+        durationMinutes: 0,
+        completed: true,
+      }
+      addWorkoutSession(session)
+    }
+    navigate('/')
   }
 
   const totalSets = useMemo(() => {
@@ -281,7 +306,7 @@ export default function Workout() {
       <nav className="glass-strong sticky top-0 z-40 border-b border-border px-6 py-4">
         <div className="flex items-center justify-between">
           <button
-            onClick={() => navigate('/dashboard')}
+            onClick={() => navigate('/')}
             className="flex items-center gap-2 text-accent font-medium press hover:bg-accent/10 rounded-lg px-3 py-1.5 transition-colors"
           >
             <ChevronLeft size={18} /> Workouts
@@ -346,7 +371,7 @@ export default function Workout() {
               <TimerIcon size={48} className="mx-auto mb-4 text-accent" />
               <h2 className="text-2xl font-bold text-text">Rest Time</h2>
               <div className="text-6xl font-bold text-accent mt-2">
-                {formatTime(restSecondsLeft)}
+                {fmtTime(restSecondsLeft)}
               </div>
               <button
                 onClick={() => {
@@ -374,6 +399,14 @@ export default function Workout() {
               >
                 <Plus size={18} /> Add Exercise
               </button>
+              {workoutSessions.length > 0 && (
+                <button
+                  onClick={repeatLastWorkout}
+                  className="mt-3 flex mx-auto items-center gap-2 px-5 py-2.5 rounded-xl border border-border bg-tile text-sm font-medium text-text press hover:bg-accent/10 transition-colors"
+                >
+                  Repeat last workout
+                </button>
+              )}
             </div>
           ) : (
             workoutExercises.map((ex, exIndex) => {
@@ -384,7 +417,7 @@ export default function Workout() {
 
               return (
                 <div
-                  key={ex.id}
+                  key={`${ex.exerciseId}-${exIndex}`}
                   className={`rounded-2xl border border-border bg-surface p-5 transition-all duration-200 ${
                     isActive ? 'ring-2 ring-accent/50 bg-tile shadow-lg shadow-green-900/20' : ''
                   }`}
@@ -469,7 +502,10 @@ export default function Workout() {
                               </button>
                               <span className="w-16 text-xs text-muted text-center">reps</span>
                               <button
-                                onClick={completeSet}
+                                onClick={() => {
+                                  completeSet()
+                                  if (set.id) completeWorkoutSet(set.id)
+                                }}
                                 className="px-3 py-1.5 rounded-lg bg-accent text-white text-xs font-bold press hover:bg-green-700 transition-colors shadow-sm shadow-green-900/30"
                               >
                                 Done

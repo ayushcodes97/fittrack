@@ -1,5 +1,15 @@
 import { useMemo } from 'react'
-import { CalendarCheck, ChartPie, Flame, Scale, Target, TrendingDown, TrendingUp } from 'lucide-react'
+import {
+  CalendarCheck,
+  ChartPie,
+  Dumbbell,
+  Flame,
+  Scale,
+  Target,
+  TrendingDown,
+  TrendingUp,
+  type LucideIcon,
+} from 'lucide-react'
 import {
   Area,
   AreaChart,
@@ -22,12 +32,53 @@ import { axisTick, chartTooltipStyle, gridStroke } from '../components/chartThem
 import { useApp } from '../store/AppContext'
 import { dailyPoints, fmtNum, macroTargets } from '../utils/nutrition'
 import { fmtWeekday } from '../utils/date'
+import type { WorkoutSession, WorkoutSet } from '../types'
+
+const MUSCLE_ICONS: Record<string, LucideIcon> = {
+  chest: Dumbbell,
+  back: Dumbbell,
+  legs: Dumbbell,
+  shoulders: Dumbbell,
+  biceps: Dumbbell,
+  triceps: Dumbbell,
+  abs: Dumbbell,
+  glutes: Dumbbell,
+  cardio: Flame,
+}
+
+/** Compute personal records (max weight × reps) per exercise from stored workout sessions */
+function computePRs(sessions: WorkoutSession[]) {
+  const prs = new Map<string, { exerciseId: string; exerciseName: string; weightKg: number; reps: number; date: string }>()
+  for (const s of sessions) {
+    for (const ex of s.exercises) {
+      for (const set of ex.sets) {
+        if (!set.completed) continue
+        const key = ex.exerciseId
+        const existing = prs.get(key)
+        const volume = set.weightKg * set.reps
+        const existingVolume = existing ? existing.weightKg * existing.reps : 0
+        if (volume > existingVolume) {
+          prs.set(key, {
+            exerciseId: key,
+            exerciseName: ex.exerciseName,
+            weightKg: set.weightKg,
+            reps: set.reps,
+            date: s.date,
+          })
+        }
+      }
+    }
+  }
+  return Array.from(prs.values())
+}
 
 export default function Progress() {
-  const { profile, mealEntries, waterEntries, exercises, weights } = useApp()
+  const { profile, mealEntries, waterEntries, exercises, weights, workoutSessions } = useApp()
   const targets = macroTargets(profile)
 
   const week = useMemo(() => dailyPoints(mealEntries, waterEntries, exercises, 7), [mealEntries, waterEntries, exercises])
+
+  const prs = useMemo(() => computePRs(workoutSessions), [workoutSessions])
 
   const weekChart = week.map((d) => ({
     label: fmtWeekday(d.date) + (d.date === week[week.length - 1].date ? '•' : ''),
@@ -99,6 +150,65 @@ export default function Progress() {
           sub={weights.length < 2 ? (weights.length === 1 ? `${fmtNum(latest, 1)} kg logged` : 'No weigh-ins yet') : `Now ${fmtNum(latest, 1)} kg`}
         />
       </div>
+
+      {/* Progressive Overload — Personal Records */}
+      <Card>
+        <h3 className="mb-4 flex items-center gap-2 font-bold text-text">
+          <Dumbbell size={17} className="text-accent" /> Progressive Overload — Personal Records
+        </h3>
+        <p className="mb-4 text-xs text-muted">Your best weight × reps per exercise. Higher volume = strength gains.</p>
+        {prs.length === 0 ? (
+          <div className="flex h-64 items-center justify-center">
+            <EmptyState
+              icon={<Dumbbell size={22} />}
+              title="No PRs yet"
+              desc="Log workouts with completed sets to see your personal records and strength progression here."
+              action={
+                <Link to="/workout">
+                  <Button size="sm" variant="outline">
+                    Log workout
+                  </Button>
+                </Link>
+              }
+            />
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm border-collapse">
+              <thead>
+                <tr className="border-b border-border text-xs uppercase tracking-wider text-muted">
+                  <th className="pb-3 font-semibold text-text">Exercise</th>
+                  <th className="pb-3 font-semibold text-text">Best Weight</th>
+                  <th className="pb-3 font-semibold text-text">Reps</th>
+                  <th className="pb-3 font-semibold text-text">Volume</th>
+                  <th className="pb-3 font-semibold text-text">Date</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border/50">
+                {prs.map((p) => {
+                  const Icon = MUSCLE_ICONS[p.exerciseName.toLowerCase()] ?? Dumbbell
+                  return (
+                    <tr key={p.exerciseId} className="group hover:bg-tile/50 transition-colors">
+                      <td className="py-3">
+                        <div className="flex items-center gap-2.5">
+                          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-accent-dim text-accent">
+                            <Icon size={13} />
+                          </div>
+                          <span className="font-medium text-text">{p.exerciseName}</span>
+                        </div>
+                      </td>
+                      <td className="py-3 font-bold text-text">{fmtNum(p.weightKg, 1)} kg</td>
+                      <td className="py-3 font-bold text-text">{p.reps}</td>
+                      <td className="py-3 font-bold text-text">{fmtNum(Math.round(p.weightKg * p.reps))} kg</td>
+                      <td className="py-3 text-xs text-muted">{p.date}</td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Card>
 
       <div className="grid gap-5 lg:grid-cols-2">
         {/* Weekly calories vs target */}

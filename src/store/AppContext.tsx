@@ -6,8 +6,11 @@ import type {
   MealEntry,
   MealType,
   Profile,
+  Recipe,
   WaterEntry,
   WeightEntry,
+  WorkoutSession,
+  WorkoutSet,
 } from '../types'
 import {
   initialProfile,
@@ -38,6 +41,9 @@ interface PersistedState {
   waterEntries: WaterEntry[]
   exercises: ExerciseEntry[]
   weights: WeightEntry[]
+  workoutSessions: WorkoutSession[]
+  workoutSets: WorkoutSet[]
+  recipes: Recipe[]
   customFoods: Food[]
   myDietIds: string[]
   /** Daily step counts — date (ISO) → steps. Filled manually on web, from
@@ -52,6 +58,9 @@ function defaultState(): PersistedState {
     waterEntries: [],
     exercises: [],
     weights: [],
+    workoutSessions: [],
+    workoutSets: [],
+    recipes: [],
     customFoods: [],
     myDietIds: [],
     steps: {},
@@ -114,6 +123,9 @@ function loadState(): PersistedState {
       waterEntries: Array.isArray(parsed.waterEntries) ? parsed.waterEntries : base.waterEntries,
       exercises: Array.isArray(parsed.exercises) ? parsed.exercises : base.exercises,
       weights: Array.isArray(parsed.weights) ? parsed.weights : base.weights,
+      workoutSessions: Array.isArray(parsed.workoutSessions) ? parsed.workoutSessions : base.workoutSessions,
+      workoutSets: Array.isArray(parsed.workoutSets) ? parsed.workoutSets : base.workoutSets,
+      recipes: Array.isArray(parsed.recipes) ? parsed.recipes : base.recipes,
       customFoods: Array.isArray(parsed.customFoods) ? parsed.customFoods : [],
       myDietIds: Array.isArray(parsed.myDietIds) ? parsed.myDietIds : [],
       steps: normalizeSteps(parsed.steps),
@@ -133,6 +145,9 @@ interface AppContextValue {
   waterEntries: WaterEntry[]
   exercises: ExerciseEntry[]
   weights: WeightEntry[]
+  workoutSessions: WorkoutSession[]
+  workoutSets: WorkoutSet[]
+  recipes: Recipe[]
   customFoods: Food[]
   myDietIds: string[]
   steps: Record<string, number>
@@ -145,6 +160,12 @@ interface AppContextValue {
   deleteExercise: (id: string) => void
   addWeight: (date: string, kg: number) => void
   deleteWeight: (id: string) => void
+  addWorkoutSession: (session: Omit<WorkoutSession, 'id' | 'createdAt'>) => void
+  updateWorkoutSet: (setId: string, updates: Partial<WorkoutSet>) => void
+  completeWorkoutSet: (setId: string) => void
+  deleteWorkoutSession: (id: string) => void
+  addRecipe: (recipe: Omit<Recipe, 'id' | 'createdAt'>) => void
+  deleteRecipe: (id: string) => void
   updateProfile: (patch: Partial<Profile>) => void
   addCustomFood: (food: Food) => void
   deleteCustomFood: (id: string) => void
@@ -163,6 +184,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
     waterEntries,
     exercises,
     weights,
+    workoutSessions,
+    workoutSets,
+    recipes,
     customFoods,
     myDietIds,
     steps,
@@ -256,6 +280,72 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setState((prev) => ({ ...prev, weights: prev.weights.filter((w) => w.id !== id) }))
   }, [])
 
+  const addWorkoutSession = useCallback((session: Omit<WorkoutSession, 'id' | 'createdAt'>) => {
+    setState((prev) => {
+      const newSession: WorkoutSession = {
+        ...session,
+        id: uid(),
+        createdAt: new Date().toISOString(),
+      }
+      return {
+        ...prev,
+        workoutSessions: [...prev.workoutSessions, newSession],
+      }
+    })
+    void tapSuccess()
+  }, [])
+
+  const updateWorkoutSet = useCallback((setId: string, updates: Partial<WorkoutSet>) => {
+    setState((prev) => ({
+      ...prev,
+      workoutSets: prev.workoutSets.map((s) => (s.id === setId ? { ...s, ...updates } : s)),
+    }))
+  }, [])
+
+  const completeWorkoutSet = useCallback((setId: string) => {
+    setState((prev) => ({
+      ...prev,
+      workoutSets: prev.workoutSets.map((s) =>
+        s.id === setId ? { ...s, completed: true } : s
+      ),
+    }))
+  }, [])
+
+  const deleteWorkoutSession = useCallback((id: string) => {
+    setState((prev) => {
+      const filteredSets = prev.workoutSets.filter((s) => s.workoutId !== id)
+      return {
+        ...prev,
+        workoutSessions: prev.workoutSessions.filter((s) => s.id !== id),
+        workoutSets: filteredSets,
+      }
+    })
+  }, [])
+
+  const addRecipe = useCallback((recipe: Omit<Recipe, 'id' | 'createdAt' | 'updatedAt'>) => {
+    setState((prev) => {
+      const now = new Date().toISOString()
+      const newRecipe: Recipe = {
+        ...recipe,
+        id: uid(),
+        createdAt: now,
+        updatedAt: now,
+      }
+      return {
+        ...prev,
+        recipes: [...prev.recipes, newRecipe],
+      }
+    })
+    void tapSuccess()
+  }, [])
+
+  const deleteRecipe = useCallback((id: string) => {
+    setState((prev) => ({
+      ...prev,
+      recipes: prev.recipes.filter((r) => r.id !== id),
+    }))
+  }, [])
+
   const updateProfile = useCallback((p: Partial<Profile>) => {
     setState((prev) => ({ ...prev, profile: { ...prev.profile, ...p } }))
   }, [])
@@ -305,6 +395,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
       waterEntries,
       exercises,
       weights,
+      workoutSessions,
+      workoutSets,
+      recipes,
       customFoods,
       myDietIds,
       steps,
@@ -317,6 +410,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
       deleteExercise,
       addWeight,
       deleteWeight,
+      addWorkoutSession,
+      updateWorkoutSet,
+      completeWorkoutSet,
+      deleteWorkoutSession,
+      addRecipe,
+      deleteRecipe,
       updateProfile,
       addCustomFood,
       deleteCustomFood,
@@ -330,6 +429,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
       waterEntries,
       exercises,
       weights,
+      workoutSessions,
+      workoutSets,
+      recipes,
       customFoods,
       myDietIds,
       steps,
@@ -342,10 +444,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
       deleteExercise,
       addWeight,
       deleteWeight,
+      addWorkoutSession,
+      updateWorkoutSet,
+      completeWorkoutSet,
+      deleteWorkoutSession,
+      addRecipe,
+      deleteRecipe,
       updateProfile,
       addCustomFood,
       deleteCustomFood,
       toggleDiet,
+      setSteps,
       resetAllData,
     ],
   )

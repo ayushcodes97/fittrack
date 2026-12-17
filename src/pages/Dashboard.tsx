@@ -125,7 +125,7 @@ export default function Dashboard() {
           { to: '/recipes', label: 'Recipes', icon: BookOpen },
           { to: '/meal-planner', label: 'Meal Planner', icon: Salad },
           { to: '/water', label: 'Log Water', icon: GlassWater },
-          { to: '/weight', label: 'Log Weight', icon: Scale },
+          { to: '/weight', label: 'Log Weight', icon: ScaleIcon },
         ].map(({ to, label, icon: Icon }) => (
           <Link
             key={to}
@@ -357,7 +357,7 @@ export default function Dashboard() {
       {/* Weight snapshot */}
       <div className="grid gap-5 sm:grid-cols-3">
         <StatCard
-          icon={<Scale size={20} />}
+          icon={<ScaleIcon size={20} />}
           label="Current weight"
           value={latestWeight > 0 ? `${fmtNum(latestWeight, 1)} kg` : '—'}
           sub={profile.targetWeightKg > 0 ? `Target ${fmtNum(profile.targetWeightKg, 1)} kg` : 'No target set'}

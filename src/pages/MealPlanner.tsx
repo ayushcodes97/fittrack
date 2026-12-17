@@ -198,7 +198,7 @@ export default function MealPlanner() {
                 </div>
               </Card>
             )
-          })}
+          })
         )}
       </div>
     </div>
