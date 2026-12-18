@@ -21,7 +21,6 @@ export const initialProfile: Profile = {
   fiberTarget: 0,
   waterTarget: 0,
   units: 'metric',
-  accent: '#17795c',
   notifications: { meals: true, water: true, weekly: false, calorieGoal: false, proteinGoal: false, workout: false },
   avatar: '',
 }

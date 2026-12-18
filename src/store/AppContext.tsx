@@ -87,7 +87,11 @@ function loadState(): PersistedState {
     if (!raw) return defaultState()
     const parsed = JSON.parse(raw) as Partial<PersistedState>
     const base = defaultState()
-    const profile = { ...base.profile, ...(parsed.profile ?? {}) }
+    // Custom accent presets are no longer supported. Drop only that legacy
+    // field while preserving every other saved profile setting.
+    const savedProfile = { ...(parsed.profile ?? {}) } as Partial<Profile> & { accent?: string }
+    delete savedProfile.accent
+    const profile = { ...base.profile, ...savedProfile }
     // nested settings may be missing or partial in older saves
     profile.notifications = { ...base.profile.notifications, ...(parsed.profile?.notifications ?? {}) }
     // ensure new profile fields exist
@@ -96,8 +100,6 @@ function loadState(): PersistedState {
     if (typeof profile.carbsTarget !== 'number') profile.carbsTarget = 0
     if (typeof profile.fatTarget !== 'number') profile.fatTarget = 0
     if (typeof profile.fiberTarget !== 'number') profile.fiberTarget = 0
-    // any non-hex / unknown accent falls back to the default green
-    if (!/^#[0-9a-f]{6}$/i.test(profile.accent)) profile.accent = base.profile.accent
     // numeric fields must never stay NaN/strings from a damaged save
     const numericProfileKeys = [
       'age',
@@ -114,21 +116,6 @@ function loadState(): PersistedState {
     }
     // A missing/negative goal means "not set" (0) — never invent a goal here.
     if (profile.waterTarget < 0) profile.waterTarget = 0
-    // Migrate older accent palettes to the clean green-neutral palette
-    const accentMap: Record<string, string> = {
-      '#ff5148': '#17795c',
-      '#ec6bb4': '#8a63c9',
-      '#b266f5': '#8a63c9',
-      '#4ec3e0': '#4a90c2',
-      '#1263ff': '#4a90c2',
-      '#2ec4a6': '#2a9d8f',
-      '#34c77b': '#2fa37a',
-      '#f0a04b': '#d99a3e',
-      '#f8758a': '#d97757',
-      '#8b7cf6': '#8a63c9',
-      '#5b8def': '#4a90c2',
-    }
-    if (profile.accent && accentMap[profile.accent]) profile.accent = accentMap[profile.accent]
     return {
       profile,
       mealEntries: Array.isArray(parsed.mealEntries) ? parsed.mealEntries : base.mealEntries,

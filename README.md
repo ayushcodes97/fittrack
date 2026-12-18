@@ -29,7 +29,7 @@
 
 ## Overview
 
-**FITTRACK** is a responsive, local-first fitness and nutrition tracker for food, hydration, workouts, body measurements, and progress. It pairs a clean dark interface (with light mode and accent colors) with browser storage, so the core app works without an account.
+**FITTRACK** is a responsive, local-first fitness and nutrition tracker for food, hydration, workouts, body measurements, and progress. It pairs a clean dark interface with a mint/teal light theme, a lime dark theme, and browser storage, so the core app works without an account.
 
 Built with React, TypeScript, and Vite, it runs as a modern web app and includes a Capacitor project for Android packaging. Optional food scanning and barcode lookup are handled by the bundled Express API.
 
@@ -52,7 +52,7 @@ Built with React, TypeScript, and Vite, it runs as a modern web app and includes
 
 - **Dashboard** with a daily calorie ring, macro progress, hydration, meals, and activity.
 - **Progress and stats** — weekly calories vs. target, protein intake, macro distribution, weight trend, calories in vs. out, and personal-record trends.
-- **Personalization** — profile goals, light/dark/system theme, custom accent color, and measurement units.
+- **Personalization** — profile goals, automatic light/dark/system theme, and measurement units.
 - **Local-first** — records persist in `localStorage` under `fittrack-database-v2`; no account is required.
 - **Mobile ready** — Capacitor Android project with native haptics and local notifications.
 - **Responsive and accessible** — desktop, tablet, and mobile layouts with labeled controls, visible focus states, and reduced-motion support.

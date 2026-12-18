@@ -105,7 +105,7 @@ export default function Weight() {
                   key={key}
                   onClick={() => setRange(key)}
                   className={`press cursor-pointer rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-all ${
-                    range === key ? 'bg-accent text-white' : 'text-muted hover:text-text'
+                    range === key ? 'bg-accent text-accent-ink' : 'text-muted hover:text-text'
                   }`}
                 >
                   {label}

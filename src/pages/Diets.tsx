@@ -80,7 +80,7 @@ function DietRingCard({
               !hasTargets
                 ? 'bg-tile text-muted ring-1 ring-border'
                 : bestMatch
-                  ? 'bg-accent text-white'
+                  ? 'bg-accent text-accent-ink'
                   : 'bg-accent-dim text-accent'
             }`}
             title={
@@ -194,7 +194,7 @@ export default function Diets() {
               </MacroRing>
               <MacroLegend p={openPct.protein} c={openPct.carbs} f={openPct.fat} />
               {hasTargets ? (
-                <span className="flex items-center gap-1.5 rounded-full bg-accent px-3 py-1 text-xs font-bold text-white">
+                <span className="flex items-center gap-1.5 rounded-full bg-accent px-3 py-1 text-xs font-bold text-accent-ink">
                   <Target size={12} /> {openMatch}% match with your goal
                 </span>
               ) : (

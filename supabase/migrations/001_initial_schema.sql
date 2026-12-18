@@ -18,7 +18,7 @@ create table profiles (
   protein_target integer default 0,
   water_target integer default 0,
   units text check (units in ('metric', 'imperial')) default 'metric',
-  accent text default '#17795c',
+  accent text default '#35C6A0',
   notifications jsonb default '{"meals": true, "water": true, "weekly": false}'::jsonb,
   created_at timestamptz default now(),
   updated_at timestamptz default now()

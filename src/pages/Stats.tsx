@@ -424,7 +424,7 @@ export default function Stats() {
                 key={r.key}
                 onClick={() => setRange(r.key)}
                 className={`press cursor-pointer rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${
-                  range === r.key ? 'bg-accent text-white' : 'text-muted hover:text-text'
+                  range === r.key ? 'bg-accent text-accent-ink' : 'text-muted hover:text-text'
                 }`}
               >
                 {r.label}
@@ -552,7 +552,7 @@ export default function Stats() {
                     <XAxis dataKey="label" tick={axisTick} axisLine={false} tickLine={false} minTickGap={24} />
                     <YAxis tick={axisTick} axisLine={false} tickLine={false} />
                     <Tooltip
-                      cursor={{ fill: 'rgba(53, 198, 160, 0.08)' }}
+                      cursor={{ fill: 'var(--color-accent-dim)' }}
                       contentStyle={chartTooltipStyle}
                       formatter={(value, name) => [
                         `${fmtNum(Number(value))} kcal`,
@@ -691,7 +691,7 @@ export default function Stats() {
                         <XAxis dataKey="label" tick={axisTick} axisLine={false} tickLine={false} minTickGap={24} />
                         <YAxis tick={axisTick} axisLine={false} tickLine={false} domain={[0, calorieAxisMax]} />
                         <Tooltip
-                          cursor={{ fill: 'rgba(53, 198, 160, 0.08)' }}
+                          cursor={{ fill: 'var(--color-accent-dim)' }}
                           contentStyle={chartTooltipStyle}
                           formatter={(value) => [`${fmtNum(Number(value))} kcal`, 'Consumed']}
                         />
@@ -1166,7 +1166,7 @@ export default function Stats() {
                       <XAxis dataKey="label" tick={axisTick} axisLine={false} tickLine={false} minTickGap={24} />
                       <YAxis tick={axisTick} axisLine={false} tickLine={false} />
                       <Tooltip
-                        cursor={{ fill: 'rgba(53, 198, 160, 0.08)' }}
+                        cursor={{ fill: 'var(--color-accent-dim)' }}
                         contentStyle={chartTooltipStyle}
                         formatter={(value) => [`${fmtNum(Number(value))} ml`, 'Water']}
                       />
@@ -1214,7 +1214,7 @@ export default function Stats() {
                         <XAxis dataKey="label" tick={axisTick} axisLine={false} tickLine={false} minTickGap={24} />
                         <YAxis tick={axisTick} axisLine={false} tickLine={false} />
                         <Tooltip
-                          cursor={{ fill: 'rgba(53, 198, 160, 0.08)' }}
+                          cursor={{ fill: 'var(--color-accent-dim)' }}
                           contentStyle={chartTooltipStyle}
                           formatter={(value) => [`${fmtNum(Number(value))} steps`, 'Steps']}
                         />
@@ -1253,7 +1253,7 @@ export default function Stats() {
                     <XAxis dataKey="label" tick={axisTick} axisLine={false} tickLine={false} minTickGap={24} />
                     <YAxis tick={axisTick} axisLine={false} tickLine={false} />
                     <Tooltip
-                      cursor={{ fill: 'rgba(53, 198, 160, 0.08)' }}
+                      cursor={{ fill: 'var(--color-accent-dim)' }}
                       contentStyle={chartTooltipStyle}
                       formatter={(value, name) => [
                         name === 'burned'
@@ -1382,7 +1382,7 @@ export default function Stats() {
                         <XAxis dataKey="label" tick={axisTick} axisLine={false} tickLine={false} minTickGap={16} />
                         <YAxis tick={axisTick} axisLine={false} tickLine={false} />
                         <Tooltip
-                          cursor={{ fill: 'rgba(53, 198, 160, 0.08)' }}
+                          cursor={{ fill: 'var(--color-accent-dim)' }}
                           contentStyle={chartTooltipStyle}
                           formatter={(value) => [`${fmtNum(Number(value))} kg`, 'Volume']}
                           labelFormatter={(_, payload) => {

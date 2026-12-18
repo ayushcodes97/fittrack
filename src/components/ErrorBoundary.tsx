@@ -52,7 +52,7 @@ export default class ErrorBoundary extends Component<Props, State> {
             <button
               type="button"
               onClick={this.reload}
-              className="press flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-accent text-sm font-semibold text-white transition-[filter] hover:brightness-105"
+              className="press flex h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-accent text-sm font-semibold text-accent-ink transition-[filter] hover:brightness-105"
             >
               <RotateCw size={16} /> Reload app
             </button>

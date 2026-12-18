@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ChevronLeft, Monitor, Moon, Sun, Ruler } from 'lucide-react'
+import { ChevronLeft, Monitor, Moon, Palette, Ruler, Sun } from 'lucide-react'
 import { useApp } from '../store/AppContext'
 import { Card } from '../components/ui'
 import { tapSoft } from '../utils/haptics'
@@ -58,7 +58,7 @@ export default function SettingsAppearance() {
               <p className="font-semibold">{mode.label}</p>
               <p className="text-xs text-muted">{mode.desc}</p>
               {themeMode === mode.key && (
-                <div className="absolute top-2 right-2 flex h-5 w-5 items-center justify-center rounded-full bg-accent text-white">
+                <div className="absolute top-2 right-2 flex h-5 w-5 items-center justify-center rounded-full bg-accent text-accent-ink">
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3">
                     <path d="M20 6 9 17l-5-5" />
                   </svg>
@@ -66,6 +66,27 @@ export default function SettingsAppearance() {
               )}
             </button>
           ))}
+        </div>
+      </Card>
+
+      {/* Accent follows the active theme; there are no custom presets. */}
+      <Card className="mb-5">
+        <h3 className="mb-4 flex items-center gap-2 font-bold text-text">
+          <Palette size={17} className="text-accent" /> Accent Color
+        </h3>
+        <p className="mb-4 text-sm text-muted">
+          The accent follows the active theme automatically — mint/teal in light mode and lime in dark mode.
+        </p>
+        <div className="flex items-center gap-3 rounded-xl border border-border bg-tile p-3">
+          <span
+            aria-hidden="true"
+            className="h-10 w-10 shrink-0 rounded-full border border-border"
+            style={{ backgroundColor: 'var(--color-accent)' }}
+          />
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-text">Active theme accent</p>
+            <p className="text-xs text-muted">System Default switches with your device theme.</p>
+          </div>
         </div>
       </Card>
 
@@ -94,7 +115,7 @@ export default function SettingsAppearance() {
                 {key === 'metric' ? 'kg, cm, ml' : 'lb, ft, oz'}
               </p>
               {profile.units === key && (
-                <div className="mt-2 flex h-5 w-5 items-center justify-center rounded-full bg-accent text-white">
+                <div className="mt-2 flex h-5 w-5 items-center justify-center rounded-full bg-accent text-accent-ink">
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3">
                     <path d="M20 6 9 17l-5-5" />
                   </svg>

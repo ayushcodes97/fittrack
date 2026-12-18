@@ -221,7 +221,7 @@ export default function Activity() {
                 />
                 <button
                   onClick={saveSteps}
-                  className="press h-10 cursor-pointer rounded-xl bg-accent px-3 text-sm font-bold text-white transition-all hover:brightness-110"
+                  className="press h-10 cursor-pointer rounded-xl bg-accent px-3 text-sm font-bold text-accent-ink transition-all hover:brightness-110"
                 >
                   Set
                 </button>
@@ -240,7 +240,7 @@ export default function Activity() {
                     <XAxis dataKey="label" tick={axisTick} axisLine={false} tickLine={false} />
                     <YAxis tick={axisTick} axisLine={false} tickLine={false} />
                     <Tooltip
-                      cursor={{ fill: 'rgba(53, 198, 160, 0.08)' }}
+                      cursor={{ fill: 'var(--color-accent-dim)' }}
                       contentStyle={chartTooltipStyle}
                       formatter={(value) => [`${fmtNum(Number(value))} steps`, 'Steps']}
                     />
@@ -269,7 +269,7 @@ export default function Activity() {
                   <XAxis dataKey="label" tick={axisTick} axisLine={false} tickLine={false} />
                   <YAxis tick={axisTick} axisLine={false} tickLine={false} />
                   <Tooltip
-                    cursor={{ fill: 'rgba(53, 198, 160, 0.08)' }}
+                    cursor={{ fill: 'var(--color-accent-dim)' }}
                     contentStyle={chartTooltipStyle}
                     formatter={(value) => [`${fmtNum(Number(value))} kcal`, 'Burned']}
                   />
@@ -385,7 +385,7 @@ export default function Activity() {
               <div className="min-w-16 text-center text-lg font-bold tabular-nums text-text">{duration} min</div>
               <button
                 onClick={() => setDuration(duration + 5)}
-                className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl bg-accent text-lg font-bold text-white transition-all hover:brightness-110"
+                className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl bg-accent text-lg font-bold text-accent-ink transition-all hover:brightness-110"
                 aria-label="Increase duration"
               >
                 +
@@ -471,7 +471,7 @@ export default function Activity() {
                     <XAxis dataKey="label" tick={axisTick} axisLine={false} tickLine={false} />
                     <YAxis tick={axisTick} axisLine={false} tickLine={false} allowDecimals={false} />
                     <Tooltip
-                      cursor={{ fill: 'rgba(53, 198, 160, 0.08)' }}
+                      cursor={{ fill: 'var(--color-accent-dim)' }}
                       contentStyle={chartTooltipStyle}
                       formatter={(value) => [`${fmtNum(Number(value))} min`, 'Time']}
                     />

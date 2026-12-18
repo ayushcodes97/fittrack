@@ -239,7 +239,7 @@ export default function Progress() {
                   <XAxis dataKey="label" tick={axisTick} axisLine={false} tickLine={false} />
                   <YAxis tick={axisTick} axisLine={false} tickLine={false} domain={[0, calorieAxisMax]} />
                   <Tooltip
-                    cursor={{ fill: 'rgba(53, 198, 160, 0.08)' }}
+                    cursor={{ fill: 'var(--color-accent-dim)' }}
                     contentStyle={chartTooltipStyle}
                     formatter={(value, name) => [`${fmtNum(Number(value))} kcal`, name === 'calories' ? 'Consumed' : 'Target']}
                   />
@@ -432,7 +432,7 @@ export default function Progress() {
                 <XAxis dataKey="label" tick={axisTick} axisLine={false} tickLine={false} />
                 <YAxis tick={axisTick} axisLine={false} tickLine={false} />
                 <Tooltip
-                  cursor={{ fill: 'rgba(53, 198, 160, 0.08)' }}
+                  cursor={{ fill: 'var(--color-accent-dim)' }}
                   contentStyle={chartTooltipStyle}
                   formatter={(value, name) => [`${fmtNum(Number(value))} kcal`, name === 'calories' ? 'Consumed' : 'Target']}
                 />

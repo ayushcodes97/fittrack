@@ -394,7 +394,7 @@ export default function Workout() {
             <button
               type="button"
               onClick={addExercise}
-              className="press inline-flex h-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-accent px-2 text-sm font-medium text-white shadow-lg shadow-black/40 transition-colors hover:bg-accent/90 sm:gap-2 sm:px-4"
+              className="press inline-flex h-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-accent px-2 text-sm font-medium text-accent-ink shadow-lg shadow-black/40 transition-colors hover:bg-accent/90 sm:gap-2 sm:px-4"
             >
               <Plus size={18} className="shrink-0" /> Add Exercise
             </button>
@@ -452,7 +452,7 @@ export default function Workout() {
                   setIsRestTimerActive(false)
                   setRestSecondsLeft(0)
                 }}
-                className="mt-6 px-6 py-2.5 rounded-xl bg-accent text-white font-medium press hover:bg-accent/90 transition-colors"
+                className="mt-6 px-6 py-2.5 rounded-xl bg-accent text-accent-ink font-medium press hover:bg-accent/90 transition-colors"
               >
                 Skip Rest
               </button>
@@ -470,7 +470,7 @@ export default function Workout() {
               <p className="mt-1 max-w-xs text-sm text-muted">Tap "Add Exercise" to start your workout</p>
               <button
                 onClick={addExercise}
-                className="press mt-5 inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-accent px-5 text-sm font-medium text-white transition-colors hover:bg-accent/90 shadow-lg shadow-black/40"
+                className="press mt-5 inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-accent px-5 text-sm font-medium text-accent-ink transition-colors hover:bg-accent/90 shadow-lg shadow-black/40"
               >
                 <Plus size={18} className="shrink-0" /> Add Exercise
               </button>
@@ -556,7 +556,7 @@ export default function Workout() {
                                     completeSet()
                                     if (set.id) completeWorkoutSet(set.id)
                                   }}
-                                  className="press inline-flex h-10 items-center justify-center rounded-lg bg-accent px-3 text-xs font-bold text-white shadow-sm shadow-black/40 transition-colors hover:bg-accent/90"
+                                  className="press inline-flex h-10 items-center justify-center rounded-lg bg-accent px-3 text-xs font-bold text-accent-ink shadow-sm shadow-black/40 transition-colors hover:bg-accent/90"
                                 >
                                   Done
                                 </button>
@@ -673,7 +673,7 @@ export default function Workout() {
               <button
                 type="button"
                 onClick={addSet}
-                className="press inline-flex h-12 min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-accent px-3 text-sm font-medium text-white shadow-lg shadow-black/40 transition-colors hover:bg-accent/90 sm:gap-2"
+                className="press inline-flex h-12 min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-accent px-3 text-sm font-medium text-accent-ink shadow-lg shadow-black/40 transition-colors hover:bg-accent/90 sm:gap-2"
               >
                 <Plus size={16} className="shrink-0" />
                 Add Set

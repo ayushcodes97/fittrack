@@ -26,6 +26,12 @@ export function applyTheme(mode: ThemeMode): boolean {
   const isDark = mode === 'dark' || (mode === 'system' && prefersDark)
   const root = document.documentElement
   root.classList.toggle('dark', isDark)
+  // Theme tokens are the single source of truth. Clear any stale inline
+  // accent values left by an older custom-accent build.
+  root.style.removeProperty('--color-accent')
+  root.style.removeProperty('--color-accent-dim')
+  root.style.removeProperty('--color-accent-ink')
+  root.style.removeProperty('--color-accent-alt')
   // Let the browser pick dark UA controls (form fields, scrollbars, system bars
   // where supported) and keep the address-bar / status-bar theme color in sync.
   root.style.colorScheme = isDark ? 'dark' : 'light'

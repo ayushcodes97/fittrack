@@ -232,7 +232,7 @@ export default function Profile() {
               type="button"
               onClick={() => cameraRef.current?.click()}
               aria-label="Take profile photo with camera"
-              className="absolute bottom-0 right-0 flex h-8 w-8 items-center justify-center rounded-full bg-accent text-white hover:brightness-105 press"
+              className="absolute bottom-0 right-0 flex h-8 w-8 items-center justify-center rounded-full bg-accent text-accent-ink hover:brightness-105 press"
             >
               <Camera size={16} />
             </button>
@@ -240,7 +240,7 @@ export default function Profile() {
               type="button"
               onClick={() => photoRef.current?.click()}
               aria-label="Choose profile photo from gallery"
-              className="absolute bottom-0 left-0 flex h-8 w-8 items-center justify-center rounded-full bg-accent text-white hover:brightness-105 press"
+              className="absolute bottom-0 left-0 flex h-8 w-8 items-center justify-center rounded-full bg-accent text-accent-ink hover:brightness-105 press"
             >
               <Images size={16} />
             </button>
@@ -370,7 +370,7 @@ export default function Profile() {
                 }`}
               >
                 <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
-                  goal === g.value ? 'bg-accent text-white' : 'bg-card text-muted'
+                  goal === g.value ? 'bg-accent text-accent-ink' : 'bg-card text-muted'
                 }`}>
                   <g.icon size={18} />
                 </div>
@@ -379,7 +379,7 @@ export default function Profile() {
                   <p className="text-xs text-muted">{g.desc}</p>
                 </div>
                 {goal === g.value && (
-                  <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent text-white">
+                  <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent text-accent-ink">
                     <Check size={12} />
                   </div>
                 )}

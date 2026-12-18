@@ -88,7 +88,6 @@ export interface Profile {
   /** millilitres per day */
   waterTarget: number
   units: Units
-  accent: string
   notifications: Notifications
   /** Profile photo as a small square JPEG data URL (optional). */
   avatar?: string

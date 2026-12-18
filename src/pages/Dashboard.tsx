@@ -348,7 +348,7 @@ export default function Dashboard() {
                   <XAxis dataKey="label" tick={axisTick} axisLine={false} tickLine={false} />
                   <YAxis tick={axisTick} axisLine={false} tickLine={false} domain={[0, calorieAxisMax]} />
                   <Tooltip
-                    cursor={{ fill: 'rgba(53, 198, 160, 0.08)' }}
+                    cursor={{ fill: 'var(--color-accent-dim)' }}
                     contentStyle={chartTooltipStyle}
                     formatter={(value) => [`${fmtNum(Number(value))} kcal`, 'Consumed']}
                   />
