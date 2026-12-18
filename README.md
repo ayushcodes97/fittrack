@@ -32,6 +32,8 @@
 
 The application is built with React and TypeScript, runs as a modern web app, and is ready to package with Capacitor for Android.
 
+> **Optional AI/barcode setup:** copy `server/.env.example` to `server/.env`, set `GEMINI_API_KEY`, and run `cd server && npm start`. Keys stay server-side; core tracking works without the API server.
+
 > **Train with intent. Fuel with clarity.**
 
 ## Highlights
@@ -119,15 +121,25 @@ http://localhost:5173
 
 ### Optional API server
 
-The core app works independently. To run the included Express API:
+The core app works independently. Photo scanning, AI name lookup, and barcode search use the included Express API server, which keeps the Gemini key server-side and resolves nutrition from verified sources (the local IFCT/NIN catalogue and Open Food Facts).
 
 ```bash
 cd server
 npm install
+cp .env.example .env   # then set GEMINI_API_KEY in server/.env
 npm run dev
 ```
 
-The API starts on `http://localhost:3001` and provides a health check, food search, macro lookup, and scan lookup endpoints.
+The API starts on `http://localhost:3001` (proxied by Vite at `/api`). Without `GEMINI_API_KEY`, food search and manual barcode lookup still use verified nutrition data; AI photo/name identification and the UI show a setup hint instead.
+
+| Endpoint | Purpose |
+| :--- | :--- |
+| `GET /api/scan/status` | Report whether server-side AI identification is configured |
+| `POST /api/scan` | Identify a food photo (`imageBase64`, `mimeType`) or typed dish name (`name`) with Gemini, then resolve verified per-100 g nutrition |
+| `GET /api/barcode/:barcode` | Look up a packaged product's name, brand, and verified per-100 g nutrition on Open Food Facts |
+| `POST /api/macros`, `GET /api/foods`, `GET /health` | Legacy macro lookup, local food search, and health check |
+
+The scanner never asks the AI model for calories or macros. Missing nutrition values stay `null` and incomplete items cannot be logged or saved. API errors use a consistent `{ error, code }` shape.
 
 ### Android build
 
@@ -171,7 +183,7 @@ fittrack/
 
 ## Data & Privacy
 
-FitTrack is designed to work without a mandatory account. Core records are stored locally in the browser under the `fittrack-database-v2` key. AI scanning and barcode lookup are optional and only contact their respective services when you choose to use them.
+FitTrack is designed to work without a mandatory account. Core records are stored locally in the browser under the `fittrack-database-v2` key. AI food scanning and barcode lookup are optional: when used, the app sends the photo (or typed dish name) to the FITTRACK API server, which calls Gemini only for identification/portion estimation and resolves nutrition from verified food databases (IFCT/NIN and Open Food Facts). Gemini and other API keys live in server environment variables (`server/.env`) and are never sent to or stored in the browser.
 
 The included Supabase migration and Express API provide foundations for a future cloud-backed or large-catalog implementation without changing the current local-first experience.
 

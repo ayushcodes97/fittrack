@@ -1,6 +1,9 @@
 import express from 'express';
 import dotenv from 'dotenv';
 import cors from 'cors';
+import { HttpError } from './errors.js';
+import { createNutritionService } from './nutrition.js';
+import { identifyFoodByName, identifyFoodFromImage, isGeminiConfigured } from './gemini.js';
 
 dotenv.config();
 
@@ -389,7 +392,28 @@ const localFoods = [
 ];
 
 app.use(cors());
-app.use(express.json());
+app.use(express.json({ limit: '10mb' }));
+
+const nutritionService = createNutritionService({ localFoods });
+
+/** Send every error as a consistent `{ error, code }` response. */
+function sendError(res, err) {
+  if (err instanceof HttpError) {
+    return res.status(err.status).json({ error: err.message, code: err.code });
+  }
+  // Body parser errors (e.g. payload too large, bad JSON)
+  if (err?.type === 'entity.too.large') {
+    return res.status(413).json({ error: 'That photo is too large. Use a photo under 6 MB.', code: 'IMAGE_TOO_LARGE' });
+  }
+  if (err?.type === 'entity.parse.failed') {
+    return res.status(400).json({ error: 'The request body was not valid JSON.', code: 'VALIDATION_ERROR' });
+  }
+  console.error('Unexpected API error:', err);
+  return res.status(500).json({
+    error: 'Something went wrong on the server. Please try again.',
+    code: 'INTERNAL_ERROR',
+  });
+}
 
 // Health check endpoint (no API key required)
 app.get('/health', (req, res) => {
@@ -401,22 +425,37 @@ app.get('/', (req, res) => {
   res.json({ message: 'FitTrack API Server', status: 'running' });
 });
 
-// Macros endpoint - nutrition data for foods
+// Scan status — lets the UI show setup hints when the server key is missing
+app.get('/api/scan/status', (req, res) => {
+  res.json({ ok: true, aiConfigured: isGeminiConfigured() });
+});
+
+// Barcode lookup — ZXing scans in the browser, server resolves verified nutrition
+app.get('/api/barcode/:barcode', async (req, res) => {
+  try {
+    const result = await nutritionService.lookupBarcode(req.params.barcode);
+    res.json(result);
+  } catch (err) {
+    sendError(res, err);
+  }
+});
+
+// Macros endpoint - nutrition data for foods (legacy, kept for compatibility)
 app.post('/api/macros', async (req, res) => {
-  const { name, quantity = 100 } = req.body;
-  
+  const { name, quantity = 100 } = req.body ?? {};
+
   if (!name) {
-    return res.status(400).json({ error: 'Food name is required' });
+    return sendError(res, new HttpError(400, 'VALIDATION_ERROR', 'Food name is required'));
   }
 
   // First, try to find in local database
   try {
-    const food = localFoods.find(f => 
+    const food = localFoods.find(f =>
       f.name.toLowerCase() === name.toLowerCase() ||
       f.name.toLowerCase().includes(name.toLowerCase()) ||
       (f.keywords && f.keywords.some(k => k.toLowerCase().includes(name.toLowerCase())))
     );
-    
+
     if (food) {
       const scale = quantity / (food.servingGrams || 100);
       return res.json({
@@ -436,53 +475,107 @@ app.post('/api/macros', async (req, res) => {
     console.warn('Local database lookup failed:', e.message);
   }
 
-  // Return 404 if not found in local database
-  res.status(404).json({ error: 'Food not found in database', name });
+  return sendError(res, new HttpError(404, 'FOOD_NOT_FOUND', 'Food not found in database'));
 });
 
-// Scan endpoint - AI food scanning
+// Scan endpoint — AI identification (server-side Gemini) + verified nutrition lookup
 app.post('/api/scan', async (req, res) => {
-  const { items } = req.body;
-  
-  if (!items || (!Array.isArray(items) && !items.name)) {
-    return res.status(400).json({ error: 'Food item(s) required' });
-  }
+  try {
+    const body = req.body ?? {};
 
-  // Extract food names from items array or single item
-  let foodList;
-  if (Array.isArray(items)) {
-    foodList = items.map(i => i.name || i).filter(Boolean);
-  } else if (items.name) {
-    foodList = [items.name];
-  } else if (typeof items === 'string') {
-    foodList = items.split(',').map(f => f.trim()).filter(Boolean);
-  } else {
-    foodList = [];
-  }
-  
-  // Look up each food in local database
-  const results = [];
-  for (const foodName of foodList) {
-    try {
-      const food = localFoods.find(f => 
-        f.name.toLowerCase() === foodName.toLowerCase() ||
-        f.name.toLowerCase().includes(foodName.toLowerCase()) ||
-        (f.keywords && f.keywords.some(k => k.toLowerCase().includes(foodName.toLowerCase())))
-      );
-      
-      if (food) {
-        results.push({
-          name: food.name,
-          calories: food.calories,
-          protein: food.protein,
-          carbs: food.carbs,
-          fats: food.fats,
-          fiber: food.fiber || 0,
-          sugar: food.sugar || 0,
-          confidence: 85,
-          source: 'local-database'
-        });
-      } else {
+    // ---- Photo mode: imageBase64 + mimeType ----
+    if (body.imageBase64 || body.mimeType) {
+      let base64 = typeof body.imageBase64 === 'string' ? body.imageBase64.trim() : '';
+      let mimeType = typeof body.mimeType === 'string' ? body.mimeType.trim().toLowerCase() : '';
+      // Accept a full data URL as a convenience and split it apart.
+      const dataUrl = /^data:([^;,]+);base64,([\s\S]+)$/i.exec(base64);
+      if (dataUrl) {
+        mimeType = mimeType || dataUrl[1].toLowerCase();
+        base64 = dataUrl[2].replace(/\s+/g, '');
+      }
+      if (!base64) {
+        return sendError(res, new HttpError(400, 'VALIDATION_ERROR', 'Upload a food photo to scan.'));
+      }
+      if (!/^image\/(jpeg|jpg|png|webp|heic|heif)$/i.test(mimeType)) {
+        mimeType = 'image/jpeg';
+      }
+      if (!/^[A-Za-z0-9+/]+={0,2}$/.test(base64)) {
+        return sendError(res, new HttpError(400, 'VALIDATION_ERROR', 'The photo data was invalid. Choose the photo again.'));
+      }
+      if (Math.floor((base64.length * 3) / 4) > 6 * 1024 * 1024) {
+        return sendError(res, new HttpError(413, 'IMAGE_TOO_LARGE', 'That photo is too large (max 6 MB). Take a new photo or pick a smaller one.'));
+      }
+
+      const identified = await identifyFoodFromImage(base64, mimeType);
+      const result = await nutritionService.resolveIdentifiedFood(identified, 'portion');
+      return res.json(result);
+    }
+
+    // ---- Typed name mode: name ----
+    if (typeof body.name === 'string' && body.name.trim()) {
+      const name = body.name.trim();
+      if (name.length > 120) {
+        return sendError(res, new HttpError(400, 'VALIDATION_ERROR', 'Food name is too long.'));
+      }
+      const identified = await identifyFoodByName(name);
+      const result = await nutritionService.resolveIdentifiedFood(identified, 'serving');
+      return res.json(result);
+    }
+
+    // ---- Legacy items mode: { items: [...] | { name } | "a, b" } ----
+    const { items } = body;
+    if (!items || (!Array.isArray(items) && !items.name && typeof items !== 'string')) {
+      return sendError(res, new HttpError(400, 'VALIDATION_ERROR', 'Provide a food name, a photo, or a list of items to look up.'));
+    }
+
+    // Extract food names from items array or single item
+    let foodList;
+    if (Array.isArray(items)) {
+      foodList = items.map(i => i.name || i).filter(Boolean);
+    } else if (items.name) {
+      foodList = [items.name];
+    } else if (typeof items === 'string') {
+      foodList = items.split(',').map(f => f.trim()).filter(Boolean);
+    } else {
+      foodList = [];
+    }
+
+    // Look up each food in local database
+    const results = [];
+    for (const foodName of foodList) {
+      try {
+        const food = localFoods.find(f =>
+          f.name.toLowerCase() === foodName.toLowerCase() ||
+          f.name.toLowerCase().includes(foodName.toLowerCase()) ||
+          (f.keywords && f.keywords.some(k => k.toLowerCase().includes(foodName.toLowerCase())))
+        );
+
+        if (food) {
+          results.push({
+            name: food.name,
+            calories: food.calories,
+            protein: food.protein,
+            carbs: food.carbs,
+            fats: food.fats,
+            fiber: food.fiber || 0,
+            sugar: food.sugar || 0,
+            confidence: 85,
+            source: 'local-database'
+          });
+        } else {
+          results.push({
+            name: foodName,
+            calories: 0,
+            protein: 0,
+            carbs: 0,
+            fats: 0,
+            fiber: 0,
+            sugar: 0,
+            confidence: 0,
+            message: 'Food not found in database'
+          });
+        }
+      } catch {
         results.push({
           name: foodName,
           calories: 0,
@@ -492,45 +585,47 @@ app.post('/api/scan', async (req, res) => {
           fiber: 0,
           sugar: 0,
           confidence: 0,
-          message: 'Food not found in database'
+          message: 'Error processing food'
         });
       }
-    } catch (e) {
-      results.push({
-        name: foodName,
-        calories: 0,
-        protein: 0,
-        carbs: 0,
-        fats: 0,
-        fiber: 0,
-        sugar: 0,
-        confidence: 0,
-        message: 'Error processing food'
-      });
     }
+
+    return res.json({ items: results, confidence: 85 });
+  } catch (err) {
+    return sendError(res, err);
   }
-  
-  res.json({ items: results, confidence: 85 });
 });
 
 // Food search endpoint
 app.get('/api/foods', (req, res) => {
   const { q } = req.query;
-  
+
   if (!q) {
-    return res.status(400).json({ error: 'Search query required' });
+    return sendError(res, new HttpError(400, 'VALIDATION_ERROR', 'Search query required'));
   }
 
   try {
-    const results = localFoods.filter(f => 
-      f.name.toLowerCase().includes(q.toLowerCase()) ||
-      (f.keywords && f.keywords.some(k => k.toLowerCase().includes(q.toLowerCase())))
+    const query = String(q).toLowerCase();
+    const results = localFoods.filter(f =>
+      f.name.toLowerCase().includes(query) ||
+      (f.keywords && f.keywords.some(k => k.toLowerCase().includes(query)))
     ).slice(0, 20);
-    
+
     res.json(results);
   } catch (error) {
-    res.status(500).json({ error: 'Search failed' });
+    sendError(res, error);
   }
+});
+
+// Unknown API routes
+app.use('/api', (req, res) => {
+  res.status(404).json({ error: 'API endpoint not found', code: 'NOT_FOUND' });
+});
+
+// Central error handler (also catches body-parser errors like malformed JSON / too-large photos)
+app.use((err, req, res, next) => {
+  if (res.headersSent) return next(err);
+  return sendError(res, err);
 });
 
 app.listen(PORT, () => {

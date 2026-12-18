@@ -207,7 +207,9 @@ export default function SettingsPrivacy() {
         </div>
         <p className="mt-4 text-xs text-muted">
           Your data is stored locally on this device only. FITTRACK does not send your personal data to any external servers.
-          The Gemini API key for AI food scanning is also stored locally and never transmitted except to Google's API when you use the scanner.
+          AI food scanning sends your photo or typed dish name to the FITTRACK API server, which uses a server-side Gemini
+          key to identify the food and looks up nutrition from public food databases (IFCT/NIN and Open Food Facts). API
+          keys stay on the server and are never stored in your browser.
         </p>
       </Card>
 

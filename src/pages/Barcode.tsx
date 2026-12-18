@@ -1,130 +1,441 @@
-import { useState } from 'react'
-import { useApp } from '../store/AppContext'
-import { tapSoft } from '../utils/haptics'
-import { Card, EmptyState } from '../components/ui'
+import { useEffect, useRef, useState } from 'react'
+import type { IScannerControls } from '@zxing/browser'
+import type { DecodeHintType } from '@zxing/library'
+import { Camera, Check, Loader2, Plus, Search } from 'lucide-react'
+import { Button, Card, Input, PageHeader } from '../components/ui'
+import { NutritionNotice, ScanLabels, ScanMacroGrid, ScanSource, ServingEditor } from '../components/ScanMeta'
+import { useApp, uid } from '../store/AppContext'
+import { MEAL_TYPES, type MealType, type ScanFoodResult } from '../types'
+import { fmtNum } from '../utils/nutrition'
+import { todayISO } from '../utils/date'
+import { lookupBarcode, parsePositiveInput, scalePer100g, verifiedScaledMacros } from '../utils/scanFood'
+
+function cameraErrorMessage(e: unknown): string {
+  const name =
+    e && typeof e === 'object' && 'name' in e && typeof (e as { name?: unknown }).name === 'string'
+      ? (e as { name: string }).name
+      : ''
+  if (name === 'NotAllowedError' || name === 'PermissionDeniedError' || name === 'SecurityError') {
+    return 'Camera permission was denied. Allow camera access in your browser settings, or enter the barcode number below.'
+  }
+  if (name === 'NotFoundError' || name === 'DevicesNotFoundError' || name === 'OverconstrainedError') {
+    return 'No usable camera was found on this device. Enter the barcode number below.'
+  }
+  if (name === 'NotReadableError' || name === 'TrackStartError') {
+    return 'The camera is busy or unavailable. Close other camera apps and try again, or enter the barcode number below.'
+  }
+  return 'Could not start the camera. Check camera permissions, or enter the barcode number below.'
+}
 
 export default function Barcode() {
+  const { addMealEntry, addCustomFood } = useApp()
   const [barcode, setBarcode] = useState('')
-  const [scanning, setScanning] = useState(false)
-  const [result, setResult] = useState<any>(null)
-  const { addCustomFood } = useApp()
+  const [lookingUp, setLookingUp] = useState(false)
+  const [result, setResult] = useState<ScanFoodResult | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [meal, setMeal] = useState<MealType>('lunch')
+  const [added, setAdded] = useState(false)
+  const [saved, setSaved] = useState(false)
+  const [quantityInput, setQuantityInput] = useState('1')
+  const [servingGramsInput, setServingGramsInput] = useState('')
 
-  const handleScan = async () => {
-    if (!barcode.trim()) return
-    setScanning(true)
+  // Camera state
+  const videoRef = useRef<HTMLVideoElement>(null)
+  const controlsRef = useRef<IScannerControls | null>(null)
+  const startIdRef = useRef(0)
+  const lookupIdRef = useRef(0)
+  const [starting, setStarting] = useState(false)
+  const [cameraOn, setCameraOn] = useState(false)
+  const [cameraError, setCameraError] = useState<string | null>(null)
+
+  const quantity = parsePositiveInput(quantityInput)
+  const servingGrams = parsePositiveInput(servingGramsInput)
+  const inputsValid = quantity !== null && servingGrams !== null
+  const macros = result && inputsValid ? verifiedScaledMacros(result.per100g, quantity, servingGrams) : null
+  const canLog = Boolean(result?.nutritionAvailable && inputsValid)
+
+  const releaseVideo = () => {
+    const video = videoRef.current
+    if (!video) return
     try {
-      // Try to fetch from Open Food Facts API
-      const response = await fetch(`https://world.openfoodfacts.org/api/v0/product/${barcode}.json`)
-      if (response.ok) {
-        const data = await response.json()
-        if (data.status === 1 && data.product) {
-          const product = data.product
-          setResult({
-            name: product.product_name || 'Unknown Product',
-            calories: (product.nutriments?.['energy-kcal'] || product.nutriments?.['energy'] || 0) / (product.nutriments?.['energy-kcal'] ? 1 : 4.184),
-            protein: product.nutriments?.proteins || 0,
-            carbs: product.nutriments?.carbohydrates || 0,
-            fat: product.nutriments?.fat || 0,
-            portionGrams: 100,
-            confidence: 90,
-          })
-        } else {
-          setResult(null)
-        }
-      } else {
-        setResult(null)
-      }
+      video.pause()
     } catch {
-      setResult(null)
+      // ignore
+    }
+    const stream = video.srcObject as MediaStream | null
+    if (stream) stream.getTracks().forEach((track) => track.stop())
+    video.srcObject = null
+  }
+
+  const stopCamera = () => {
+    // bump token so an in-flight startCamera()/decode setup is ignored
+    startIdRef.current++
+    const controls = controlsRef.current
+    controlsRef.current = null
+    try {
+      controls?.stop()
+    } catch {
+      // ignore
+    }
+    releaseVideo()
+    setStarting(false)
+    setCameraOn(false)
+  }
+
+  const runLookup = async (rawCode: string) => {
+    stopCamera()
+    const code = rawCode.replace(/\D/g, '')
+    const lookupId = ++lookupIdRef.current
+    setError(null)
+    setResult(null)
+    setAdded(false)
+    setSaved(false)
+    setQuantityInput('1')
+    setServingGramsInput('')
+    if (!/^\d{6,14}$/.test(code)) {
+      setLookingUp(false)
+      setError('Enter a valid barcode (6–14 digits).')
+      return
+    }
+    setBarcode(code)
+    setLookingUp(true)
+    try {
+      const res = await lookupBarcode(code)
+      if (lookupIdRef.current !== lookupId) return
+      setResult(res)
+      setQuantityInput('1')
+      setServingGramsInput(String(Math.round(res.servingGrams) || 100))
+    } catch (e) {
+      if (lookupIdRef.current !== lookupId) return
+      setError(e instanceof Error ? e.message : 'Barcode lookup failed. Please try again.')
     } finally {
-      setScanning(false)
+      if (lookupIdRef.current === lookupId) setLookingUp(false)
     }
   }
 
-  const addToMeal = () => {
-    if (!result) return
-    tapSoft()
-    const food = {
-      id: `barcode-${barcode}`,
-      name: result.name || 'Scanned Food',
-      category: 'Scanned',
-      servingLabel: '1 serving (100g)',
-      servingGrams: 100,
-      calories: Math.round(result.calories || 0),
-      protein: Math.round((result.protein || 0) * 10) / 10,
-      carbs: Math.round((result.carbs || 0) * 10) / 10,
-      fat: Math.round((result.fat || 0) * 10) / 10,
+  const startCamera = async () => {
+    if (starting) return
+    setCameraError(null)
+    stopCamera()
+    if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
+      setCameraError('Camera access is not available here. Enter the barcode number below instead.')
+      return
     }
-    addCustomFood(food)
-    setResult(null)
-    setBarcode('')
+    const startId = ++startIdRef.current
+    setStarting(true)
+    try {
+      const [{ BrowserMultiFormatReader, BarcodeFormat }, { DecodeHintType: Hint }] = await Promise.all([
+        import('@zxing/browser'),
+        import('@zxing/library'),
+      ])
+      if (startIdRef.current !== startId) return
+
+      const hints = new Map<DecodeHintType, unknown>()
+      hints.set(Hint.POSSIBLE_FORMATS, [
+        BarcodeFormat.EAN_13,
+        BarcodeFormat.EAN_8,
+        BarcodeFormat.UPC_A,
+        BarcodeFormat.UPC_E,
+        BarcodeFormat.CODE_128,
+        BarcodeFormat.CODE_39,
+        BarcodeFormat.ITF,
+      ])
+      hints.set(Hint.TRY_HARDER, true)
+
+      const reader = new BrowserMultiFormatReader(hints, {
+        delayBetweenScanAttempts: 150,
+        delayBetweenScanSuccess: 700,
+        tryPlayVideoTimeout: 8000,
+      })
+
+      const controls = await reader.decodeFromConstraints(
+        {
+          video: {
+            facingMode: { ideal: 'environment' },
+            width: { ideal: 1280 },
+            height: { ideal: 720 },
+          },
+          audio: false,
+        },
+        videoRef.current ?? undefined,
+        (decoded, _decodeError, callbackControls) => {
+          if (!decoded || startIdRef.current !== startId) return
+          const code = decoded.getText().replace(/\D/g, '')
+          if (code.length < 6) return
+          callbackControls.stop()
+          controlsRef.current = null
+          releaseVideo()
+          setStarting(false)
+          setCameraOn(false)
+          setBarcode(code)
+          void runLookup(code)
+        },
+      )
+
+      // Stopped/replaced while the camera was starting — release the stream we just got.
+      if (startIdRef.current !== startId) {
+        try {
+          controls.stop()
+        } catch {
+          // ignore
+        }
+        releaseVideo()
+        return
+      }
+      controlsRef.current = controls
+      setCameraOn(true)
+    } catch (e) {
+      if (startIdRef.current !== startId) return
+      controlsRef.current = null
+      releaseVideo()
+      setCameraOn(false)
+      setCameraError(cameraErrorMessage(e))
+    } finally {
+      if (startIdRef.current === startId) setStarting(false)
+    }
+  }
+
+  useEffect(
+    () => () => {
+      startIdRef.current++
+      lookupIdRef.current++
+      const controls = controlsRef.current
+      controlsRef.current = null
+      try {
+        controls?.stop()
+      } catch {
+        // ignore
+      }
+      releaseVideo()
+    },
+    [],
+  )
+
+  const logBarcode = () => {
+    if (!result || !result.nutritionAvailable || quantity === null || servingGrams === null) return
+    const serving = Math.round(servingGrams * 10) / 10
+    const perServing = scalePer100g(result.per100g, serving)
+    const id = `barcode-${uid()}`
+    addCustomFood({
+      id,
+      name: result.brand ? `${result.brand} ${result.name}` : result.name,
+      category: 'Barcode',
+      servingLabel: `1 serving (${fmtNum(serving, 1)} g)`,
+      servingGrams: serving,
+      calories: Math.round(perServing.calories ?? 0),
+      protein: perServing.protein ?? 0,
+      carbs: perServing.carbs ?? 0,
+      fat: perServing.fat ?? 0,
+    })
+    addMealEntry(todayISO(), meal, id, quantity)
+    setAdded(true)
+  }
+
+  const saveBarcode = () => {
+    if (!result || !result.nutritionAvailable) return
+    const { calories, protein, carbs, fat } = result.per100g
+    if (calories === null || protein === null || carbs === null || fat === null) return
+    addCustomFood({
+      id: `barcode-${uid()}`,
+      name: result.brand ? `${result.brand} ${result.name}` : result.name,
+      category: 'Barcode',
+      servingLabel: '100 g',
+      servingGrams: 100,
+      calories: Math.round(calories),
+      protein: Math.round(protein * 10) / 10,
+      carbs: Math.round(carbs * 10) / 10,
+      fat: Math.round(fat * 10) / 10,
+    })
+    setSaved(true)
   }
 
   return (
     <div className="space-y-5">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-text">Barcode Scanner</h1>
-        <p className="text-sm text-muted">Scan packaged food barcodes</p>
-      </div>
+      <PageHeader title="Barcode Scanner" subtitle="Scan a packaged food barcode or type it in for verified nutrition" />
 
-      <Card className="p-6 text-center">
-        <div className="flex items-center justify-center gap-3 mb-6">
-          <input
-            value={barcode}
-            onChange={(e) => setBarcode(e.target.value)}
-            placeholder="Enter barcode number"
-            className="flex-1 px-4 py-3 rounded-xl border border-border bg-tile text-sm focus:ring-2 focus:ring-accent/50 outline-none"
-          />
-          <button
-            onClick={handleScan}
-            disabled={scanning || !barcode.trim()}
-            className="px-6 py-3 rounded-xl bg-accent text-white font-medium press hover:bg-accent/90 transition-colors disabled:opacity-50"
-          >
-            {scanning ? 'Searching...' : 'Search'}
-          </button>
+      <Card>
+        {/* Camera preview (always mounted so ZXing can attach the stream) */}
+        <div
+          className={`relative mb-4 overflow-hidden rounded-2xl bg-black ${
+            cameraOn || starting ? 'block' : 'hidden'
+          }`}
+        >
+          <video ref={videoRef} className="h-56 w-full object-cover sm:h-64" muted playsInline />
+          {cameraOn && (
+            <div className="pointer-events-none absolute inset-x-8 top-1/2 h-24 -translate-y-1/2 rounded-xl border-2 border-white/80 shadow-[0_0_0_9999px_rgba(0,0,0,0.25)]" />
+          )}
+          {cameraOn && (
+            <p className="absolute inset-x-0 bottom-3 text-center text-[11px] font-semibold text-white drop-shadow">
+              Point the camera at the barcode
+            </p>
+          )}
         </div>
 
-        {result && (
-          <div className="space-y-4">
-            <div className="p-4 rounded-xl border border-accent/30 bg-accent/5">
-              <h3 className="font-bold text-text">{result.name}</h3>
-              <p className="text-sm text-muted">{result.confidence}% confidence</p>
-              <div className="mt-3 space-y-1 text-sm">
-                <div className="flex justify-between">
-                  <span className="text-muted">Calories</span>
-                  <span className="font-medium text-text">{result.calories} kcal</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-muted">Protein</span>
-                  <span className="font-medium text-text">{result.protein}g</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-muted">Carbs</span>
-                  <span className="font-medium text-text">{result.carbs}g</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-muted">Fat</span>
-                  <span className="font-medium text-text">{result.fat}g</span>
-                </div>
-              </div>
-            </div>
-            <button
-              onClick={addToMeal}
-              className="w-full py-3 rounded-xl bg-accent text-white font-medium press hover:bg-accent/90 transition-colors"
-            >
-              Save
-            </button>
-          </div>
+        <div className="grid gap-2 sm:grid-cols-2">
+          <Button
+            type="button"
+            className="w-full"
+            onClick={() => void startCamera()}
+            disabled={starting || cameraOn}
+          >
+            {starting ? (
+              <>
+                <Loader2 size={16} className="animate-spin" /> Starting camera…
+              </>
+            ) : (
+              <>
+                <Camera size={16} /> Scan with camera
+              </>
+            )}
+          </Button>
+          {cameraOn ? (
+            <Button type="button" variant="outline" className="w-full" onClick={stopCamera}>
+              Stop camera
+            </Button>
+          ) : (
+            <p className="hidden items-center text-xs text-muted sm:flex">
+              Uses your device camera with ZXing. You can also type the number below.
+            </p>
+          )}
+        </div>
+
+        {cameraError && (
+          <p className="mt-3 rounded-xl border border-danger/30 bg-danger/5 px-3 py-2 text-xs text-danger">
+            {cameraError}
+          </p>
         )}
 
-        {!result && !scanning && (
-          <EmptyState
-            icon={null}
-            title="No barcode scanned yet"
-            desc="Enter a barcode number above to look up food nutrition data from Open Food Facts"
-          />
+        <form
+          className="mt-4 flex flex-col gap-2 sm:flex-row"
+          onSubmit={(e) => {
+            e.preventDefault()
+            if (!lookingUp) void runLookup(barcode)
+          }}
+        >
+          <div className="min-w-0 flex-1">
+            <Input
+              value={barcode}
+              onChange={(e) => setBarcode(e.target.value.replace(/\D/g, '').slice(0, 14))}
+              placeholder="Enter barcode number (6–14 digits)"
+              inputMode="numeric"
+              autoComplete="off"
+              aria-label="Barcode number"
+            />
+          </div>
+          <Button type="submit" disabled={lookingUp || barcode.trim().length < 6}>
+            {lookingUp ? (
+              <>
+                <Loader2 size={16} className="animate-spin" /> Looking up…
+              </>
+            ) : (
+              <>
+                <Search size={16} /> Look up
+              </>
+            )}
+          </Button>
+        </form>
+
+        {!result && !lookingUp && !error && !cameraError && (
+          <p className="mt-3 text-center text-xs text-muted">
+            Product name, brand, and per-100 g nutrition come from Open Food Facts.
+          </p>
+        )}
+
+        {error && (
+          <div className="mt-4 rounded-xl border border-danger/30 bg-danger/5 px-3 py-2.5">
+            <p className="text-sm font-medium text-danger">{error}</p>
+          </div>
         )}
       </Card>
+
+      {result && (
+        <Card>
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <h2 className="text-lg font-extrabold text-text">{result.name}</h2>
+              <p className="mt-0.5 text-xs text-muted">
+                {result.brand ? `${result.brand} · ` : ''}Barcode {result.barcode ?? barcode}
+              </p>
+              <ScanLabels result={result} className="mt-1.5" />
+            </div>
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-accent-dim text-accent">
+              <Search size={20} />
+            </div>
+          </div>
+
+          <ScanSource result={result} />
+          <NutritionNotice result={result} />
+
+          <ServingEditor
+            quantity={quantityInput}
+            servingGrams={servingGramsInput}
+            onQuantityChange={setQuantityInput}
+            onServingGramsChange={setServingGramsInput}
+            servingHint={`Product serving: ${result.servingLabel}. Adjust quantity or serving size — macros are recalculated from verified per-100 g values.`}
+          />
+
+          {macros && (
+            <ScanMacroGrid
+              macros={macros}
+              caption={
+                inputsValid
+                  ? `${fmtNum(quantity ?? 0, 2)} × ${fmtNum(servingGrams ?? 0, 1)} g = ${fmtNum(macros.totalGrams, 1)} g total`
+                  : undefined
+              }
+            />
+          )}
+          {!inputsValid && (
+            <p className="mt-2 text-xs font-medium text-danger">Enter a quantity and serving size greater than 0.</p>
+          )}
+
+          <div className="mt-4">
+            <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">Add to</p>
+            <div className="grid grid-cols-4 gap-2">
+              {MEAL_TYPES.map((m) => (
+                <button
+                  key={m.key}
+                  onClick={() => setMeal(m.key)}
+                  className={`press cursor-pointer rounded-xl border px-2 py-2.5 text-xs font-semibold transition-all ${
+                    meal === m.key
+                      ? 'border-accent bg-accent-dim text-accent'
+                      : 'border-border bg-tile text-muted hover:text-text'
+                  }`}
+                >
+                  {m.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="mt-4 grid gap-2 sm:grid-cols-2">
+            <Button onClick={logBarcode} disabled={!canLog || added}>
+              {added ? (
+                <>
+                  <Check size={16} /> Added to diary!
+                </>
+              ) : (
+                <>
+                  <Plus size={16} /> Log to {MEAL_TYPES.find((m) => m.key === meal)?.label}
+                </>
+              )}
+            </Button>
+            <Button variant="outline" onClick={saveBarcode} disabled={!result.nutritionAvailable || saved}>
+              {saved ? <>Saved!</> : <>Save 100 g to database</>}
+            </Button>
+          </div>
+
+          {added && (
+            <p className="mt-3 text-center text-xs text-muted">
+              Logged {fmtNum(quantity ?? 0, 2)} × {fmtNum(servingGrams ?? 0, 1)} g as a one-off diary entry.
+            </p>
+          )}
+          {saved && (
+            <p className="mt-3 text-center text-xs text-muted">
+              Saved per-100 g verified nutrition to your food database — it now appears in Food Search too.
+            </p>
+          )}
+        </Card>
+      )}
     </div>
   )
 }

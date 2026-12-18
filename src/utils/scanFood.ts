@@ -1,302 +1,235 @@
-import type { ScanFoodResult } from '../types'
-import { friendlyError } from './errors'
+import type { NutritionPer100g, ScanFoodResult } from '../types'
 
 /**
- * Gemini-powered food scanner.
- * Sends a food photo to Google's Gemini API and gets back the identified
- * dish with portion estimate and macros. Requires a free API key from
- * https://aistudio.google.com/app/apikey (stored locally in the browser).
+ * Server-backed food scanning client.
+ *
+ * All AI + nutrition requests go through the FITTRACK API server (`/api/...`).
+ * The Gemini key stays in `server/.env` — it is never stored or used in the
+ * browser. The server uses Gemini only to identify a dish/portion, then
+ * resolves nutrition from verified databases (IFCT/NIN, Open Food Facts).
  */
 
-export const GEMINI_KEY_STORAGE = 'fittrack-gemini-key'
+/** Stable error shape matching the server's `{ error, code }` responses. */
+export class ApiError extends Error {
+  code: string
+  status: number
 
-export function getGeminiKey(): string {
-  try {
-    return localStorage.getItem(GEMINI_KEY_STORAGE) ?? ''
-  } catch {
-    return ''
+  constructor(message: string, code = 'API_ERROR', status = 0) {
+    super(message)
+    this.name = 'ApiError'
+    this.code = code
+    this.status = status
   }
 }
 
-export function setGeminiKey(key: string): void {
+/** Remove a legacy Gemini key that older builds stored in localStorage. */
+function clearLegacyLocalKey(): void {
   try {
-    if (key) localStorage.setItem(GEMINI_KEY_STORAGE, key)
-    else localStorage.removeItem(GEMINI_KEY_STORAGE)
+    if (typeof localStorage !== 'undefined') localStorage.removeItem('fittrack-gemini-key')
   } catch {
-    // storage unavailable — key only lives for this session
+    // storage unavailable — nothing to clean up
   }
 }
+clearLegacyLocalKey()
 
-/** True when a key has been saved, so the UI can show setup hints instead of errors */
-export function hasGeminiKey(): boolean {
-  return getGeminiKey().length > 0
-}
+const REQUEST_TIMEOUT_MS = 90_000
 
-/** Shown wherever AI features need setup — one consistent pointer to the field */
-export const NO_KEY_MESSAGE =
-  'AI is not set up yet — add your free Google Gemini API key in Profile → AI Food Scanner.'
-
-const PROMPT = `You are a nutrition expert for an Indian food tracking app.
-Look at the food photo and:
-1. Identify the food/dish (recognise common Indian dishes like roti, dal, poha, dosa, biryani, etc.)
-2. Estimate the portion weight in grams visible in the photo
-3. Calculate accurate macros for THAT portion using standard nutrition data (IFCT / USDA)
-4. Give a confidence score from 0 to 1
-If multiple foods are visible, identify the single most prominent one and mention the rest in the note.
-Respond strictly as JSON matching the provided schema.`
-
-/** AI macro lookup for a typed food name (no photo) */
-const NAME_PROMPT = `You are a nutrition expert for an Indian food tracking app.
-The user typed a food/dish name (it may be written in Hinglish or Hindi — e.g. "chole", "samosa", "dal makhani").
-1. Identify the dish (common Indian interpretation)
-2. Provide ACCURATE nutrition per 100g using standard data (IFCT / NIN / USDA)
-3. Define a typical serving (label + grams, e.g. "1 katori (130g)")
-4. Give a confidence score from 0 to 1
-If the text is not a real food or drink (random letters, nonsense words), do NOT invent a dish:
-return name "Unknown food", all macros 0 and confidence 0.
-Respond strictly as JSON matching the provided schema.`
-
-interface NameSchemaResult {
-  name: string
-  servingLabel: string
-  servingGrams: number
-  kcal100: number
-  protein100: number
-  carbs100: number
-  fat100: number
-  confidence: number
-  note?: string
-}
-
-/** Result of an AI macro lookup for a typed food name */
-export interface AiFoodResult {
-  name: string
-  servingLabel: string
-  servingGrams: number
-  /** per-100g values */
-  kcal100: number
-  protein100: number
-  carbs100: number
-  fat100: number
-  /** per-serving values derived from per-100g */
-  calories: number
-  protein: number
-  carbs: number
-  fat: number
-  confidence: number
-  note?: string
-}
-
-const NAME_SCHEMA = {
-  type: 'OBJECT',
-  properties: {
-    name: { type: 'STRING', description: 'Dish name in English' },
-    servingLabel: { type: 'STRING', description: 'Typical serving description, e.g. "1 katori (130g)"' },
-    servingGrams: { type: 'NUMBER', description: 'Typical serving weight in grams' },
-    kcal100: { type: 'NUMBER', description: 'kcal per 100g' },
-    protein100: { type: 'NUMBER', description: 'g protein per 100g' },
-    carbs100: { type: 'NUMBER', description: 'g carbs per 100g' },
-    fat100: { type: 'NUMBER', description: 'g fat per 100g' },
-    confidence: { type: 'NUMBER', description: '0 to 1 identification confidence' },
-    note: { type: 'STRING', description: 'One short clarifying line' },
-  },
-  required: ['name', 'servingLabel', 'servingGrams', 'kcal100', 'protein100', 'carbs100', 'fat100', 'confidence'],
-} as const
-
-/**
- * Models tried in order — fast, reliable lite models first so name lookups feel
- * instant; bigger models stay later only as quality fallbacks. (The big
- * "3.x-flash" models are frequently 503-overloaded and add seconds of latency.)
- */
-const MODELS = [
-  'gemini-3.5-flash-lite',
-  'gemini-3.1-flash-lite',
-  'gemini-3.8-flash',
-  'gemini-3.5-flash',
-]
-
-async function callGemini(
-  model: string,
-  apiKey: string,
-  parts: Array<Record<string, unknown>>,
-  schema: Record<string, unknown>,
-): Promise<string> {
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`
-  // each attempt gets a hard timeout so a hung model falls through to the next
+async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
   const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), 45_000)
+  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS)
+  let res: Response
   try {
-    let res: Response
-    try {
-      res = await fetch(url, {
-        method: 'POST',
-        signal: controller.signal,
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{ parts }],
-          generationConfig: {
-            temperature: 0.2,
-            responseMimeType: 'application/json',
-            responseSchema: schema,
-          },
-        }),
-      })
-    } catch (e) {
-      // a failed connection / timeout is not model-specific — stop retrying
-      throw fatal(friendlyError(e, 'Could not reach the AI service. Check your internet connection.'))
+    res = await fetch(url, { ...init, signal: controller.signal })
+  } catch (e) {
+    if (e instanceof DOMException && e.name === 'AbortError') {
+      throw new ApiError('That took too long to respond. Please try again.', 'TIMEOUT', 504)
     }
-
-    if (!res.ok) {
-      let detail = `HTTP ${res.status}`
-      try {
-        const err = (await res.json()) as { error?: { message?: string } }
-        if (err?.error?.message) detail = err.error.message
-      } catch {
-        // keep status-only message
-      }
-      // these are actionable and identical for every model — don't burn the list
-      if (res.status === 401 || res.status === 403 || /api key|credential|permission denied/i.test(detail)) {
-        throw fatal('Gemini rejected the API key. Update it in Profile → AI Food Scanner.')
-      }
-      if (res.status === 429) {
-        throw fatal('The AI is getting too many requests right now. Wait a minute and try again.')
-      }
-      if (res.status === 400) {
-        throw fatal('The AI could not understand that request. Try a simpler dish name or a clearer photo.')
-      }
-      // 404 (model gone) / 500 / 503 (overloaded) → let the caller try the next model
-      throw Object.assign(new Error(detail), { status: res.status })
-    }
-
-    const data = (await res.json()) as {
-      candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>
-    }
-    const text = data.candidates?.[0]?.content?.parts?.[0]?.text ?? ''
-    if (!text) throw new Error('The AI returned an empty response — please try again')
-    return text
+    throw new ApiError(
+      'Could not reach the FITTRACK API server. Start it (cd server && npm start) and try again.',
+      'SERVER_UNREACHABLE',
+    )
   } finally {
     clearTimeout(timer)
   }
-}
 
-/** Marks an error that must not be retried against the next model */
-type AiError = Error & { retryable?: boolean; status?: number }
-
-function fatal(message: string): AiError {
-  return Object.assign(new Error(message), { retryable: false })
-}
-
-async function runWithFallback(
-  apiKey: string,
-  parts: Array<Record<string, unknown>>,
-  schema: Record<string, unknown>,
-): Promise<string> {
-  if (!apiKey.trim()) throw fatal(NO_KEY_MESSAGE)
-  let lastError: Error | null = null
-  for (const model of MODELS) {
+  let text = ''
+  try {
+    text = await res.text()
+  } catch {
+    // keep empty body — handled below
+  }
+  let data: unknown = null
+  if (text) {
     try {
-      return await callGemini(model, apiKey, parts, schema)
-    } catch (e) {
-      lastError = e instanceof Error ? e : new Error(String(e))
-      // network / key / quota / bad-request errors are the same for every model
-      if ((lastError as AiError).retryable === false) throw lastError
+      data = JSON.parse(text)
+    } catch {
+      data = null
     }
   }
-  throw lastError ?? new Error('The AI is busy right now — please try again shortly.')
-}
 
-export async function scanFoodImage(
-  base64: string,
-  mimeType: string,
-  apiKey: string,
-): Promise<ScanFoodResult> {
-  const text = await runWithFallback(
-    apiKey,
-    [{ text: PROMPT }, { inline_data: { mime_type: mimeType, data: base64 } }],
-    SCHEMA,
-  )
-  return parseScanResult(text)
-}
-
-/** Look up accurate macros for a typed food name (no photo needed) */
-export async function getMacrosByName(name: string, apiKey: string): Promise<AiFoodResult> {
-  const text = await runWithFallback(
-    apiKey,
-    [{ text: `${NAME_PROMPT}\n\nFood: "${name.trim()}"` }],
-    NAME_SCHEMA,
-  )
-
-  let parsed: NameSchemaResult
-  try {
-    parsed = JSON.parse(text) as NameSchemaResult
-  } catch {
-    throw new Error('Could not parse the response — please try again')
+  if (!res.ok) {
+    const body = data && typeof data === 'object' ? (data as { error?: unknown; code?: unknown }) : null
+    const message =
+      typeof body?.error === 'string' && body.error.trim()
+        ? body.error
+        : res.status >= 500
+          ? 'The FITTRACK API server could not be reached. Make sure it is running and try again.'
+          : `The request failed (${res.status}). Please try again.`
+    const code = typeof body?.code === 'string' ? body.code : 'API_ERROR'
+    throw new ApiError(message, code, res.status)
   }
 
-  const num = (v: unknown, fallback = 0) => (typeof v === 'number' && isFinite(v) ? Math.round(v * 10) / 10 : fallback)
-  const grams = num(parsed.servingGrams, 100) || 100
-  const k = grams / 100
-  const r1 = (n: number) => Math.round(n * 10) / 10
-  const confidence = num(parsed.confidence, 0.5)
-  const kcal100 = Math.round(num(parsed.kcal100))
-  // The model flags non-food input with zero confidence / zero calories —
-  // surface that as an error instead of a blank 0 kcal suggestion card.
-  if (confidence <= 0.05 || kcal100 <= 0) {
-    throw new Error(`Couldn't recognise "${name.trim()}". Try a simpler dish name, like "paneer" or "chicken curry".`)
+  if (!data || typeof data !== 'object') {
+    throw new ApiError('The server returned an unexpected response. Please try again.', 'BAD_RESPONSE', res.status)
   }
+  return data as T
+}
+
+const nullableNumber = (value: unknown): number | null =>
+  typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : null
+
+const positiveNumber = (value: unknown): number | null =>
+  typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : null
+
+/** Defensive normalization of server scan responses (no invented values). */
+export function normalizeResult(raw: unknown): ScanFoodResult {
+  if (!raw || typeof raw !== 'object') {
+    throw new ApiError('The server returned an incomplete scan result. Please try again.', 'BAD_RESPONSE')
+  }
+  const data = raw as Record<string, unknown>
+  if (typeof data.name !== 'string' || !data.name.trim()) {
+    throw new ApiError('The server returned an incomplete scan result. Please try again.', 'BAD_RESPONSE')
+  }
+  const rawPer100g =
+    data.per100g && typeof data.per100g === 'object' ? (data.per100g as Record<string, unknown>) : {}
+  const per100g: NutritionPer100g = {
+    calories: nullableNumber(rawPer100g.calories),
+    protein: nullableNumber(rawPer100g.protein),
+    carbs: nullableNumber(rawPer100g.carbs),
+    fat: nullableNumber(rawPer100g.fat),
+    fiber: nullableNumber(rawPer100g.fiber),
+    sugar: nullableNumber(rawPer100g.sugar),
+  }
+  const coreComplete =
+    per100g.calories !== null && per100g.protein !== null && per100g.carbs !== null && per100g.fat !== null
+  const anyValue = Object.values(per100g).some((value) => value !== null)
+  const nutritionAvailable = coreComplete
+  const dataLabel: ScanFoodResult['dataLabel'] = nutritionAvailable
+    ? 'verified'
+    : anyValue
+      ? 'incomplete'
+      : 'unavailable'
+
+  const confidenceRaw = typeof data.confidence === 'number' && Number.isFinite(data.confidence) ? data.confidence : 0
+  const estimateKind =
+    data.estimateKind === 'portion' || data.estimateKind === 'serving' ? data.estimateKind : undefined
+
   return {
-    name: String(parsed.name || name),
-    servingLabel: String(parsed.servingLabel || `100g`),
-    servingGrams: Math.round(grams),
-    kcal100,
-    protein100: num(parsed.protein100),
-    carbs100: num(parsed.carbs100),
-    fat100: num(parsed.fat100),
-    calories: Math.round(kcal100 * k),
-    protein: r1(num(parsed.protein100) * k),
-    carbs: r1(num(parsed.carbs100) * k),
-    fat: r1(num(parsed.fat100) * k),
-    confidence,
-    note: parsed.note ? String(parsed.note) : undefined,
+    name: data.name.trim(),
+    brand: typeof data.brand === 'string' && data.brand.trim() ? data.brand.trim() : undefined,
+    barcode: typeof data.barcode === 'string' && data.barcode.trim() ? data.barcode.trim() : undefined,
+    servingLabel:
+      typeof data.servingLabel === 'string' && data.servingLabel.trim() ? data.servingLabel.trim() : '100 g',
+    servingGrams: positiveNumber(data.servingGrams) ?? 100,
+    per100g,
+    nutritionAvailable,
+    dataLabel,
+    source: typeof data.source === 'string' && data.source.trim() ? data.source.trim() : 'Verified food database',
+    sourceUrl: typeof data.sourceUrl === 'string' && data.sourceUrl.trim() ? data.sourceUrl : null,
+    confidence: Math.max(0, Math.min(1, Math.round(confidenceRaw * 100) / 100)),
+    estimateKind,
+    estimatedGrams: positiveNumber(data.estimatedGrams) ?? undefined,
+    note: typeof data.note === 'string' && data.note.trim() ? data.note.trim() : undefined,
+    sourceName: typeof data.sourceName === 'string' && data.sourceName.trim() ? data.sourceName.trim() : undefined,
   }
 }
 
-function parseScanResult(text: string): ScanFoodResult {
-  let parsed: ScanFoodResult
-  try {
-    parsed = JSON.parse(text) as ScanFoodResult
-  } catch {
-    throw new Error('Could not parse the response — please try another photo')
-  }
+/** True when the server has a Gemini key configured for AI identification. */
+export async function getScanStatus(): Promise<{ aiConfigured: boolean }> {
+  const data = await requestJson<{ aiConfigured?: unknown }>('/api/scan/status')
+  return { aiConfigured: data.aiConfigured === true }
+}
 
-  // sanity-check the numbers
-  const num = (v: unknown, fallback = 0) => (typeof v === 'number' && isFinite(v) ? Math.round(v * 10) / 10 : fallback)
+/** Identify a food photo + portion on the server, then resolve verified nutrition. */
+export async function scanFoodImage(base64: string, mimeType: string): Promise<ScanFoodResult> {
+  const data = await requestJson<unknown>('/api/scan', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ imageBase64: base64, mimeType }),
+  })
+  return normalizeResult(data)
+}
+
+/** Identify a typed dish name on the server, then resolve verified nutrition. */
+export async function getMacrosByName(name: string): Promise<ScanFoodResult> {
+  const data = await requestJson<unknown>('/api/scan', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name: name.trim() }),
+  })
+  return normalizeResult(data)
+}
+
+/** Look up a packaged product's verified nutrition by barcode via the server. */
+export async function lookupBarcode(code: string): Promise<ScanFoodResult> {
+  const data = await requestJson<unknown>(`/api/barcode/${encodeURIComponent(code.trim())}`)
+  return normalizeResult(data)
+}
+
+/** Alias kept for existing imports */
+export type AiFoodResult = ScanFoodResult
+
+export interface ScaledMacros {
+  /** Total weight the values are scaled to */
+  totalGrams: number
+  calories: number | null
+  protein: number | null
+  carbs: number | null
+  fat: number | null
+  fiber: number | null
+  sugar: number | null
+  /** True only when the four core macros are all known */
+  available: boolean
+}
+
+const round1 = (n: number) => Math.round(n * 10) / 10
+
+/** Scale verified per-100g values to an arbitrary gram amount. Null stays null. */
+export function scalePer100g(per100g: NutritionPer100g, grams: number): ScaledMacros {
+  const validGrams = Number.isFinite(grams) && grams > 0 ? grams : 0
+  const factor = validGrams / 100
+  const available =
+    per100g.calories !== null && per100g.protein !== null && per100g.carbs !== null && per100g.fat !== null
   return {
-    name: String(parsed.name || 'Unknown food'),
-    portionGrams: Math.max(10, num(parsed.portionGrams, 100)),
-    calories: num(parsed.calories),
-    protein: num(parsed.protein),
-    carbs: num(parsed.carbs),
-    fat: num(parsed.fat),
-    confidence: num(parsed.confidence, 0.5),
-    note: parsed.note ? String(parsed.note) : undefined,
+    totalGrams: validGrams,
+    calories: per100g.calories === null ? null : Math.round(per100g.calories * factor),
+    protein: per100g.protein === null ? null : round1(per100g.protein * factor),
+    carbs: per100g.carbs === null ? null : round1(per100g.carbs * factor),
+    fat: per100g.fat === null ? null : round1(per100g.fat * factor),
+    fiber: per100g.fiber === null ? null : round1(per100g.fiber * factor),
+    sugar: per100g.sugar === null ? null : round1(per100g.sugar * factor),
+    available,
   }
 }
 
-const SCHEMA = {
-  type: 'OBJECT',
-  properties: {
-    name: { type: 'STRING', description: 'Dish name in English' },
-    portionGrams: { type: 'NUMBER', description: 'Estimated visible portion weight in grams' },
-    calories: { type: 'NUMBER', description: 'kcal for the estimated portion' },
-    protein: { type: 'NUMBER', description: 'grams protein for the portion' },
-    carbs: { type: 'NUMBER', description: 'grams carbs for the portion' },
-    fat: { type: 'NUMBER', description: 'grams fat for the portion' },
-    confidence: { type: 'NUMBER', description: '0 to 1 identification confidence' },
-    note: { type: 'STRING', description: 'One short line about the identification' },
-  },
-  required: ['name', 'portionGrams', 'calories', 'protein', 'carbs', 'fat', 'confidence'],
-} as const
+/** Scale verified per-100g values for `quantity` servings of `servingGrams`. */
+export function verifiedScaledMacros(
+  per100g: NutritionPer100g,
+  quantity: number,
+  servingGrams: number,
+): ScaledMacros {
+  const q = Number.isFinite(quantity) && quantity > 0 ? quantity : 0
+  const g = Number.isFinite(servingGrams) && servingGrams > 0 ? servingGrams : 0
+  return scalePer100g(per100g, q * g)
+}
+
+/** Parse a user-entered quantity/serving size; returns null unless > 0. */
+export function parsePositiveInput(value: string): number | null {
+  const trimmed = value.trim().replace(',', '.')
+  if (!trimmed) return null
+  const n = Number(trimmed)
+  return Number.isFinite(n) && n > 0 ? n : null
+}
 
 /** Max photo size sent to the AI (inline data limit, keeps uploads snappy) */
 export const MAX_IMAGE_MB = 6

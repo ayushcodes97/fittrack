@@ -698,6 +698,19 @@ const EXTRA5: FoodRaw[] = [
 
 const MASTER_FOODS_RAW: FoodRaw[] = [...GRAINS, ...DALS, ...DAIRY, ...NONVEG, ...BREAKFAST, ...CURRIES, ...SNACKS, ...FRUITS, ...BEVERAGES, ...NUTS, ...SWEETS, ...SUPPLEMENTS, ...HOMEMADE, ...EXTRA, ...EXTRA2, ...EXTRA3, ...EXTRA4, ...EXTRA5]
 
+/** Per-100g source values (shared with the server-side verified nutrition resolver). */
+export const EXTENDED_FOODS_MASTER_PER_100G = MASTER_FOODS_RAW.map(({ id, name, category, servingLabel, servingGrams, kcal, p, c, f }) => ({
+  id,
+  name,
+  category,
+  servingLabel,
+  servingGrams,
+  calories: kcal,
+  protein: p,
+  carbs: c,
+  fat: f,
+}))
+
 const r1 = (n: number) => Math.round(n * 10) / 10
 
 /** Derive accurate per-serving macros from the per-100g values */

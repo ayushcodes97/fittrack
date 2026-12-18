@@ -119,6 +119,19 @@ const RAW: FoodRaw[] = [
   { id: 'cashews', name: 'Cashews', category: 'Nuts & Seeds', servingLabel: '8-10 pieces (16g)', servingGrams: 16, kcal: 553, p: 18.2, c: 30.2, f: 43.8 },
 ]
 
+/** Per-100g source values (shared with the server-side verified nutrition resolver). */
+export const FOODS_PER_100G = RAW.map(({ id, name, category, servingLabel, servingGrams, kcal, p, c, f }) => ({
+  id,
+  name,
+  category,
+  servingLabel,
+  servingGrams,
+  calories: kcal,
+  protein: p,
+  carbs: c,
+  fat: f,
+}))
+
 export const FOOD_CATEGORIES = [
   'All',
   ...Array.from(new Set(RAW.map((f) => f.category))),

@@ -131,19 +131,43 @@ export interface DietPlan {
   meals: DietMeal[]
 }
 
-/** Result returned by the Gemini food-scanner */
+/** Per-100g / 100ml nutrition. Null means the source has no value — never defaulted to 0. */
+export interface NutritionPer100g {
+  calories: number | null
+  protein: number | null
+  carbs: number | null
+  fat: number | null
+  fiber: number | null
+  sugar: number | null
+}
+
+/** How complete/trustworthy the nutrition data for a scan result is. */
+export type NutritionDataLabel = 'verified' | 'incomplete' | 'unavailable'
+
+/**
+ * Result returned by the server's food scanner:
+ * AI identifies the food + portion, nutrition is resolved from verified data.
+ */
 export interface ScanFoodResult {
   name: string
-  /** best-guess weight of the food on the plate, grams */
-  portionGrams: number
-  calories: number
-  protein: number
-  carbs: number
-  fat: number
-  /** 0-1 confidence */
+  brand?: string
+  barcode?: string
+  servingLabel: string
+  servingGrams: number
+  per100g: NutritionPer100g
+  /** True only when calories, protein, carbs and fat are all present. */
+  nutritionAvailable: boolean
+  dataLabel: NutritionDataLabel
+  source: string
+  sourceUrl: string | null
+  /** 0-1 confidence (AI identification for scans, field completeness for barcodes) */
   confidence: number
+  estimateKind?: 'portion' | 'serving'
+  estimatedGrams?: number
   /** short note, e.g. how it was identified */
   note?: string
+  /** Verified catalogue name when it differs from the identified name */
+  sourceName?: string
 }
 
 export interface MealTypeMeta {

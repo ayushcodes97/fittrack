@@ -21,8 +21,3 @@ export function friendlyError(e: unknown, fallback = 'Something went wrong. Plea
   if (typeof e === 'string' && e.trim()) return e
   return fallback
 }
-
-/** True when an error message points at the Gemini key setup screen */
-export function needsAiSetup(message: string | null | undefined): boolean {
-  return !!message && message.includes('Profile → AI Food Scanner')
-}

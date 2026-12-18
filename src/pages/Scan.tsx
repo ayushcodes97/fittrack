@@ -1,5 +1,4 @@
-import { useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
 import {
   Camera,
   Check,
@@ -11,12 +10,23 @@ import {
   X,
 } from 'lucide-react'
 import { Button, Card, PageHeader } from '../components/ui'
+import { NutritionNotice, ScanLabels, ScanMacroGrid, ScanSource, ServingEditor } from '../components/ScanMeta'
 import { useApp } from '../store/AppContext'
 import { uid } from '../store/AppContext'
-import { MEAL_TYPES, type Food, type MealType, type ScanFoodResult } from '../types'
+import { MEAL_TYPES, type MealType, type ScanFoodResult } from '../types'
 import { fmtNum } from '../utils/nutrition'
 import { todayISO } from '../utils/date'
-import { getGeminiKey, hasGeminiKey, readImageFile, scanFoodImage } from '../utils/scanFood'
+import {
+  ApiError,
+  getScanStatus,
+  parsePositiveInput,
+  readImageFile,
+  scalePer100g,
+  scanFoodImage,
+  verifiedScaledMacros,
+} from '../utils/scanFood'
+
+type AiStatus = 'loading' | 'ready' | 'not-configured' | 'offline'
 
 export default function Scan() {
   const { addMealEntry, addCustomFood, customFoods } = useApp()
@@ -29,8 +39,39 @@ export default function Scan() {
   const [meal, setMeal] = useState<MealType>('lunch')
   const [added, setAdded] = useState(false)
   const [saved, setSaved] = useState(false)
+  const [aiStatus, setAiStatus] = useState<AiStatus>('loading')
+  const [quantityInput, setQuantityInput] = useState('1')
+  const [servingGramsInput, setServingGramsInput] = useState('')
 
-  const hasKey = hasGeminiKey()
+  const checkStatus = async () => {
+    setAiStatus('loading')
+    try {
+      const status = await getScanStatus()
+      setAiStatus(status.aiConfigured ? 'ready' : 'not-configured')
+    } catch {
+      setAiStatus('offline')
+    }
+  }
+
+  useEffect(() => {
+    let alive = true
+    getScanStatus()
+      .then((status) => {
+        if (alive) setAiStatus(status.aiConfigured ? 'ready' : 'not-configured')
+      })
+      .catch(() => {
+        if (alive) setAiStatus('offline')
+      })
+    return () => {
+      alive = false
+    }
+  }, [])
+
+  const quantity = parsePositiveInput(quantityInput)
+  const servingGrams = parsePositiveInput(servingGramsInput)
+  const inputsValid = quantity !== null && servingGrams !== null
+  const macros = result && inputsValid ? verifiedScaledMacros(result.per100g, quantity, servingGrams) : null
+  const canLog = Boolean(result?.nutritionAvailable && inputsValid)
 
   const pickFile = async (file: File | undefined) => {
     if (!file) return
@@ -42,8 +83,8 @@ export default function Scan() {
       const img = await readImageFile(file)
       setPreview(img.dataUrl)
       setPending({ base64: img.base64, mimeType: img.mimeType })
-    } catch {
-      setError('Could not read the photo. Please try another one.')
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not read the photo. Please try another one.')
     }
   }
 
@@ -51,10 +92,19 @@ export default function Scan() {
     if (!pending) return
     setScanning(true)
     setError(null)
+    setResult(null)
+    setAdded(false)
+    setSaved(false)
     try {
-      const res = await scanFoodImage(pending.base64, pending.mimeType, getGeminiKey())
+      const res = await scanFoodImage(pending.base64, pending.mimeType)
       setResult(res)
+      setQuantityInput('1')
+      setServingGramsInput(String(Math.round(res.servingGrams) || 100))
     } catch (e) {
+      if (e instanceof ApiError) {
+        if (e.code === 'AI_NOT_CONFIGURED') setAiStatus('not-configured')
+        if (e.code === 'SERVER_UNREACHABLE') setAiStatus('offline')
+      }
       setError(e instanceof Error ? e.message : 'Scan failed. Please try again.')
     } finally {
       setScanning(false)
@@ -68,44 +118,46 @@ export default function Scan() {
     setAdded(false)
     setSaved(false)
     setError(null)
+    setQuantityInput('1')
+    setServingGramsInput('')
     if (fileRef.current) fileRef.current.value = ''
   }
 
   const addScanned = () => {
-    if (!result) return
-    // scanned food becomes a one-off entry in the local database, then logs
+    if (!result || !result.nutritionAvailable || quantity === null || servingGrams === null) return
+    const serving = Math.round(servingGrams * 10) / 10
+    const perServing = scalePer100g(result.per100g, serving)
     const id = `scan-${uid()}`
     addCustomFood({
       id,
       name: result.name,
       category: 'Scanned',
-      servingLabel: `1 scanned portion (${Math.round(result.portionGrams)}g)`,
-      servingGrams: Math.round(result.portionGrams) || 100,
-      calories: Math.round(result.calories),
-      protein: Math.round(result.protein * 10) / 10,
-      carbs: Math.round(result.carbs * 10) / 10,
-      fat: Math.round(result.fat * 10) / 10,
+      servingLabel: `1 serving (${fmtNum(serving, 1)} g)`,
+      servingGrams: serving,
+      calories: Math.round(perServing.calories ?? 0),
+      protein: perServing.protein ?? 0,
+      carbs: perServing.carbs ?? 0,
+      fat: perServing.fat ?? 0,
     })
-    addMealEntry(todayISO(), meal, id, 1)
+    addMealEntry(todayISO(), meal, id, quantity)
     setAdded(true)
   }
 
   const saveToDatabase = () => {
-    if (!result) return
-    // convert the scanned portion to per-100g nutrition for the database
-    const k = result.portionGrams > 0 ? 100 / result.portionGrams : 1
-    const food: Food = {
+    if (!result || !result.nutritionAvailable) return
+    const { calories, protein, carbs, fat } = result.per100g
+    if (calories === null || protein === null || carbs === null || fat === null) return
+    addCustomFood({
       id: `scan-${uid()}`,
       name: result.name,
       category: 'Scanned',
-      servingLabel: `100g`,
+      servingLabel: '100 g',
       servingGrams: 100,
-      calories: Math.round(result.calories * k),
-      protein: Math.round(result.protein * k * 10) / 10,
-      carbs: Math.round(result.carbs * k * 10) / 10,
-      fat: Math.round(result.fat * k * 10) / 10,
-    }
-    addCustomFood(food)
+      calories: Math.round(calories),
+      protein: Math.round(protein * 10) / 10,
+      carbs: Math.round(carbs * 10) / 10,
+      fat: Math.round(fat * 10) / 10,
+    })
     setSaved(true)
   }
 
@@ -113,7 +165,7 @@ export default function Scan() {
     <div>
       <PageHeader
         title="Scan Food"
-        subtitle="Take a photo — identify the dish and get instant macros"
+        subtitle="Take a photo — identify the dish and portion, then confirm verified nutrition"
       />
 
       {/* Scan area */}
@@ -143,33 +195,52 @@ export default function Scan() {
                 <X size={16} />
               </button>
             </div>
-            <Button className="w-full" onClick={analyze} disabled={scanning || !hasKey}>
+            <Button className="w-full" onClick={analyze} disabled={scanning || !pending || aiStatus !== 'ready'}>
               {scanning ? (
                 <>
-                  <Loader2 size={16} className="animate-spin" /> Analyzing with Gemini…
+                  <Loader2 size={16} className="animate-spin" /> Identifying food &amp; portion…
                 </>
               ) : (
                 <>
-                  <ChefHat size={16} /> Identify food &amp; macros
+                  <ChefHat size={16} /> Identify food &amp; portion
                 </>
               )}
             </Button>
-            {!hasKey && (
-              <div className="rounded-xl bg-tile px-4 py-3 text-center">
-                <p className="text-xs font-semibold text-text">Photo scanning needs an API key</p>
+          </div>
+        )}
+
+        {aiStatus !== 'ready' && (
+          <div className="mt-3 rounded-xl bg-tile px-4 py-3 text-center">
+            {aiStatus === 'loading' ? (
+              <p className="flex items-center justify-center gap-2 text-xs text-muted">
+                <Loader2 size={13} className="animate-spin" /> Checking scanner status…
+              </p>
+            ) : aiStatus === 'not-configured' ? (
+              <>
+                <p className="text-xs font-semibold text-text">Photo scanning isn&apos;t set up on the server yet</p>
                 <p className="mt-0.5 text-xs text-muted">
-                  Add a free Google Gemini key once and scanning works for every dish.
+                  Add GEMINI_API_KEY to server/.env and restart the API server. Gemini only identifies the dish and
+                  portion — nutrition always comes from verified databases.
                 </p>
-                <Link
-                  to="/profile"
-                  className="mt-1.5 inline-flex items-center gap-1 text-xs font-semibold text-accent"
+              </>
+            ) : (
+              <>
+                <p className="text-xs font-semibold text-text">Can&apos;t reach the FITTRACK API server</p>
+                <p className="mt-0.5 text-xs text-muted">
+                  Start the API server (cd server &amp;&amp; npm start) and try again.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => void checkStatus()}
+                  className="press mt-1.5 inline-flex cursor-pointer items-center gap-1 text-xs font-semibold text-accent"
                 >
-                  Open Profile → AI Food Scanner
-                </Link>
-              </div>
+                  Retry
+                </button>
+              </>
             )}
           </div>
         )}
+
         <input
           ref={fileRef}
           type="file"
@@ -191,12 +262,9 @@ export default function Scan() {
       {result && (
         <Card>
           <div className="flex items-start justify-between gap-3">
-            <div>
+            <div className="min-w-0">
               <h2 className="text-lg font-extrabold text-text">{result.name}</h2>
-              <p className="mt-0.5 text-xs text-muted">
-                ≈ {fmtNum(Math.round(result.portionGrams))}g portion ·{' '}
-                {Math.round(result.confidence * 100)}% confidence
-              </p>
+              <ScanLabels result={result} className="mt-1.5" />
             </div>
             <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-accent-dim text-accent">
               <Flame size={20} />
@@ -210,19 +278,34 @@ export default function Scan() {
             </p>
           )}
 
-          <div className="mt-4 grid grid-cols-4 gap-2 text-center">
-            {[
-              { label: 'kcal', value: fmtNum(Math.round(result.calories)) },
-              { label: 'Protein', value: `${fmtNum(result.protein)}g` },
-              { label: 'Carbs', value: `${fmtNum(result.carbs)}g` },
-              { label: 'Fats', value: `${fmtNum(result.fat)}g` },
-            ].map((s) => (
-              <div key={s.label} className="rounded-xl bg-tile px-2 py-3">
-                <p className="text-base font-bold text-text">{s.value}</p>
-                <p className="text-[11px] text-muted">{s.label}</p>
-              </div>
-            ))}
-          </div>
+          <ScanSource result={result} />
+          <NutritionNotice result={result} />
+
+          <ServingEditor
+            quantity={quantityInput}
+            servingGrams={servingGramsInput}
+            onQuantityChange={setQuantityInput}
+            onServingGramsChange={setServingGramsInput}
+            servingHint={
+              result.estimateKind === 'portion'
+                ? `AI estimated the portion from your photo (${fmtNum(Math.round(result.servingGrams))} g). Adjust if needed — macros are recalculated from verified per-100 g values.`
+                : `Typical serving: ${result.servingLabel}. Adjust quantity or serving size — macros are recalculated from verified per-100 g values.`
+            }
+          />
+
+          {macros && (
+            <ScanMacroGrid
+              macros={macros}
+              caption={
+                inputsValid
+                  ? `${fmtNum(quantity ?? 0, 2)} × ${fmtNum(servingGrams ?? 0, 1)} g = ${fmtNum(macros.totalGrams, 1)} g total`
+                  : undefined
+              }
+            />
+          )}
+          {!inputsValid && (
+            <p className="mt-2 text-xs font-medium text-danger">Enter a quantity and serving size greater than 0.</p>
+          )}
 
           {/* meal picker */}
           <div className="mt-4">
@@ -243,7 +326,7 @@ export default function Scan() {
           </div>
 
           <div className="mt-4 grid gap-2 sm:grid-cols-2">
-            <Button onClick={addScanned} disabled={added}>
+            <Button onClick={addScanned} disabled={!canLog || added}>
               {added ? (
                 <>
                   <Check size={16} /> Added to diary!
@@ -254,21 +337,21 @@ export default function Scan() {
                 </>
               )}
             </Button>
-            <Button variant="outline" onClick={saveToDatabase} disabled={saved}>
-              {saved ? (
-                <>Saved!</>
-              ) : (
-                <>Save</>
-              )}
+            <Button variant="outline" onClick={saveToDatabase} disabled={!result.nutritionAvailable || saved}>
+              {saved ? <>Saved!</> : <>Save 100 g to database</>}
             </Button>
           </div>
 
           {added && (
             <p className="mt-3 text-center text-xs text-muted">
-              Scanned portion logged as a one-off food item — original database untouched.
+              Logged {fmtNum(quantity ?? 0, 2)} × {fmtNum(servingGrams ?? 0, 1)} g as a one-off diary entry.
             </p>
           )}
-          {saved && <p className="mt-3 text-center text-xs text-muted">Added to your food database — it now appears in Food Search too.</p>}
+          {saved && (
+            <p className="mt-3 text-center text-xs text-muted">
+              Saved per-100 g verified nutrition to your food database — it now appears in Food Search too.
+            </p>
+          )}
         </Card>
       )}
 

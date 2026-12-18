@@ -10,8 +10,16 @@ import { EXTENDED_FOODS } from '../data/foodsExtended'
 import { EXTENDED_FOODS_MASTER, getMasterFoodCategories } from '../data/foodsMaster'
 import { fmtNum } from '../utils/nutrition'
 import { todayISO } from '../utils/date'
-import { getGeminiKey, getMacrosByName, hasGeminiKey, type AiFoodResult } from '../utils/scanFood'
-import { needsAiSetup } from '../utils/errors'
+import {
+  ApiError,
+  getMacrosByName,
+  getScanStatus,
+  parsePositiveInput,
+  scalePer100g,
+  verifiedScaledMacros,
+  type AiFoodResult,
+} from '../utils/scanFood'
+import { NutritionNotice, ScanLabels, ScanMacroGrid, ScanSource, ServingEditor } from '../components/ScanMeta'
 import { tapSoft } from '../utils/haptics'
 
 type Mode = 'servings' | 'grams'
@@ -31,13 +39,37 @@ export default function FoodSearch() {
   const [meal, setMeal] = useState<MealType>(presetMeal ?? 'breakfast')
   const [added, setAdded] = useState(false)
 
-  // AI macro lookup (for foods not in the database)
-  const [hasKey] = useState(hasGeminiKey)
+  // Server-backed AI lookup (for foods not in the database)
+  const [aiStatus, setAiStatus] = useState<'loading' | 'ready' | 'not-configured' | 'offline'>('loading')
   const [aiLoading, setAiLoading] = useState(false)
   const [aiResult, setAiResult] = useState<AiFoodResult | null>(null)
   const [aiError, setAiError] = useState<string | null>(null)
   const [aiLogged, setAiLogged] = useState(false)
   const [aiSaved, setAiSaved] = useState(false)
+  const [aiQuantityInput, setAiQuantityInput] = useState('1')
+  const [aiServingGramsInput, setAiServingGramsInput] = useState('')
+
+  const aiHasSetup = aiStatus === 'ready'
+  const aiQuantity = parsePositiveInput(aiQuantityInput)
+  const aiServingGrams = parsePositiveInput(aiServingGramsInput)
+  const aiInputsValid = aiQuantity !== null && aiServingGrams !== null
+  const aiMacros =
+    aiResult && aiInputsValid ? verifiedScaledMacros(aiResult.per100g, aiQuantity, aiServingGrams) : null
+  const canLogAi = Boolean(aiResult?.nutritionAvailable && aiInputsValid)
+
+  useEffect(() => {
+    let alive = true
+    getScanStatus()
+      .then((status) => {
+        if (alive) setAiStatus(status.aiConfigured ? 'ready' : 'not-configured')
+      })
+      .catch(() => {
+        if (alive) setAiStatus('offline')
+      })
+    return () => {
+      alive = false
+    }
+  }, [])
 
   const allFoods = useMemo(() => {
     const merged = [...FOODS, ...EXTENDED_FOODS, ...EXTENDED_FOODS_MASTER, ...customFoods]
@@ -109,6 +141,8 @@ export default function FoodSearch() {
     setAiError(null)
     setAiLogged(false)
     setAiSaved(false)
+    setAiQuantityInput('1')
+    setAiServingGramsInput('')
   }
 
   const runLookup = async (q: string, id: number) => {
@@ -118,11 +152,17 @@ export default function FoodSearch() {
     setAiLogged(false)
     setAiSaved(false)
     try {
-      const res = await getMacrosByName(q, getGeminiKey())
+      const res = await getMacrosByName(q)
       if (askIdRef.current !== id) return // a newer lookup superseded this one
       setAiResult(res)
+      setAiQuantityInput('1')
+      setAiServingGramsInput(String(Math.round(res.servingGrams) || 100))
     } catch (e) {
       if (askIdRef.current !== id) return
+      if (e instanceof ApiError) {
+        if (e.code === 'AI_NOT_CONFIGURED') setAiStatus('not-configured')
+        if (e.code === 'SERVER_UNREACHABLE') setAiStatus('offline')
+      }
       setAiError(e instanceof Error ? e.message : 'AI lookup failed. Please try again.')
     } finally {
       if (askIdRef.current === id) setAiLoading(false)
@@ -132,7 +172,7 @@ export default function FoodSearch() {
   // live lookup: debounce ~700ms after typing stops, only when nothing matched in the DB
   useEffect(() => {
     const q = query.trim()
-    if (q.length < 3 || results.length > 0 || !hasKey) {
+    if (q.length < 3 || results.length > 0 || !aiHasSetup) {
       askIdRef.current++ // invalidate any in-flight lookup
       setAiLoading(false)
       setAiResult(null)
@@ -145,45 +185,49 @@ export default function FoodSearch() {
     }, 700)
     return () => clearTimeout(timer)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [query, results, hasKey])
+  }, [query, results, aiHasSetup])
 
   // manual retry (used by the error state / "Ask again")
   const askAi = () => {
     const q = query.trim()
-    if (!q || !hasKey) return
+    if (!q || !aiHasSetup) return
     void runLookup(q, ++askIdRef.current)
   }
 
   const logAiFood = () => {
-    if (!aiResult) return
+    if (!aiResult || !aiResult.nutritionAvailable || aiQuantity === null || aiServingGrams === null) return
+    const serving = Math.round(aiServingGrams * 10) / 10
+    const perServing = scalePer100g(aiResult.per100g, serving)
     const id = `ai-${uid()}`
     addCustomFood({
       id,
       name: aiResult.name,
       category: 'AI',
-      servingLabel: aiResult.servingLabel,
-      servingGrams: aiResult.servingGrams,
-      calories: aiResult.calories,
-      protein: aiResult.protein,
-      carbs: aiResult.carbs,
-      fat: aiResult.fat,
+      servingLabel: `1 serving (${fmtNum(serving, 1)} g)`,
+      servingGrams: serving,
+      calories: Math.round(perServing.calories ?? 0),
+      protein: perServing.protein ?? 0,
+      carbs: perServing.carbs ?? 0,
+      fat: perServing.fat ?? 0,
     })
-    addMealEntry(date, presetMeal ?? meal, id, 1)
+    addMealEntry(date, presetMeal ?? meal, id, aiQuantity)
     setAiLogged(true)
   }
 
   const saveAiFood = () => {
-    if (!aiResult) return
+    if (!aiResult || !aiResult.nutritionAvailable) return
+    const { calories, protein, carbs, fat } = aiResult.per100g
+    if (calories === null || protein === null || carbs === null || fat === null) return
     addCustomFood({
       id: `ai-${uid()}`,
       name: aiResult.name,
       category: 'AI',
-      servingLabel: '100g',
+      servingLabel: '100 g',
       servingGrams: 100,
-      calories: aiResult.kcal100,
-      protein: aiResult.protein100,
-      carbs: aiResult.carbs100,
-      fat: aiResult.fat100,
+      calories: Math.round(calories),
+      protein: Math.round(protein * 10) / 10,
+      carbs: Math.round(carbs * 10) / 10,
+      fat: Math.round(fat * 10) / 10,
     })
     setAiSaved(true)
   }
@@ -227,24 +271,30 @@ export default function FoodSearch() {
         )}
       </div>
 
-      {/* AI needs a key — show setup hint instead of failing with an API error */}
-      {!hasKey && query.trim().length >= 3 && results.length === 0 && (
+      {/* AI setup hint — explains server-side setup instead of failing with an API error */}
+      {query.trim().length >= 3 && results.length === 0 && (aiStatus === 'not-configured' || aiStatus === 'offline') && (
         <Card className="mb-4">
           <div className="flex items-start gap-3">
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent-dim text-accent">
               <Sparkles size={16} />
             </span>
             <div className="min-w-0">
-              <p className="text-sm font-semibold text-text">Let AI estimate these macros</p>
-              <p className="mt-0.5 text-xs text-muted">
-                Add a free Google Gemini API key to look up any dish, or scan a food photo.
-              </p>
-              <Link
-                to="/profile"
-                className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-accent"
-              >
-                Open Profile → AI Food Scanner
-              </Link>
+              {aiStatus === 'not-configured' ? (
+                <>
+                  <p className="text-sm font-semibold text-text">AI food lookup isn&apos;t set up on the server</p>
+                  <p className="mt-0.5 text-xs text-muted">
+                    Add GEMINI_API_KEY to server/.env and restart the API server. Gemini identifies the dish and
+                    serving — nutrition always comes from verified databases.
+                  </p>
+                </>
+              ) : (
+                <>
+                  <p className="text-sm font-semibold text-text">Can&apos;t reach the FITTRACK API server</p>
+                  <p className="mt-0.5 text-xs text-muted">
+                    Start the API server (cd server &amp;&amp; npm start) to use AI name lookup and photo scanning.
+                  </p>
+                </>
+              )}
             </div>
           </div>
         </Card>
@@ -256,18 +306,14 @@ export default function FoodSearch() {
           {aiLoading && (
             <div className="flex items-center justify-center gap-2 py-4 text-sm text-muted">
               <Loader2 size={16} className="animate-spin text-accent" />
-              AI is fetching accurate macros for &ldquo;{query.trim()}&rdquo;&hellip;
+              Looking up verified nutrition for &ldquo;{query.trim()}&rdquo;&hellip;
             </div>
           )}
 
           {aiError && (
             <div className="flex flex-col items-center gap-3 py-2 text-center">
               <p className="text-xs text-danger">{aiError}</p>
-              {needsAiSetup(aiError) ? (
-                <Link to="/profile" className="press text-xs font-semibold text-accent">
-                  Open AI Food Scanner
-                </Link>
-              ) : (
+              {aiHasSetup && (
                 <Button size="sm" variant="outline" onClick={askAi}>
                   <Sparkles size={14} /> Try again
                 </Button>
@@ -282,12 +328,10 @@ export default function FoodSearch() {
                   <div className="flex flex-wrap items-center gap-1.5">
                     <h3 className="font-extrabold text-text">{aiResult.name}</h3>
                     <span className="flex items-center gap-1 rounded-full bg-accent-dim px-2 py-0.5 text-[9px] font-bold text-accent">
-                      <Sparkles size={9} /> AI
+                      <Sparkles size={9} /> AI identified
                     </span>
                   </div>
-                  <p className="mt-0.5 text-xs text-muted">
-                    {aiResult.servingLabel} · {Math.round(aiResult.confidence * 100)}% confidence
-                  </p>
+                  <ScanLabels result={aiResult} className="mt-1.5" />
                 </div>
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent-dim text-accent">
                   <Sparkles size={18} />
@@ -297,21 +341,32 @@ export default function FoodSearch() {
               {aiResult.note && (
                 <p className="mt-3 rounded-xl bg-tile px-3 py-2 text-xs text-muted">{aiResult.note}</p>
               )}
+              <ScanSource result={aiResult} />
+              <NutritionNotice result={aiResult} />
 
-              <p className="mt-3 text-lg font-extrabold text-text">
-                {fmtNum(aiResult.calories)} <span className="text-xs font-medium text-muted">kcal / serving</span>
-              </p>
-              <div className="mt-2 flex flex-wrap gap-2 text-xs">
-                <span className="rounded-lg bg-protein/10 px-2.5 py-1 font-bold text-protein ring-1 ring-protein/20">
-                  P <span className="font-bold text-text">{fmtNum(aiResult.protein)}g</span>
-                </span>
-                <span className="rounded-lg bg-carbs/10 px-2.5 py-1 font-bold text-carbs ring-1 ring-carbs/20">
-                  C <span className="font-bold text-text">{fmtNum(aiResult.carbs)}g</span>
-                </span>
-                <span className="rounded-lg bg-fat/15 px-2.5 py-1 font-bold text-fat-ink ring-1 ring-fat/35">
-                  F <span className="font-bold text-text">{fmtNum(aiResult.fat)}g</span>
-                </span>
-              </div>
+              <ServingEditor
+                quantity={aiQuantityInput}
+                servingGrams={aiServingGramsInput}
+                onQuantityChange={setAiQuantityInput}
+                onServingGramsChange={setAiServingGramsInput}
+                servingHint={`Typical serving: ${aiResult.servingLabel}. Adjust quantity or serving size — macros are recalculated from verified per-100 g values.`}
+              />
+
+              {aiMacros && (
+                <ScanMacroGrid
+                  macros={aiMacros}
+                  caption={
+                    aiInputsValid
+                      ? `${fmtNum(aiQuantity ?? 0, 2)} × ${fmtNum(aiServingGrams ?? 0, 1)} g = ${fmtNum(aiMacros.totalGrams, 1)} g total`
+                      : undefined
+                  }
+                />
+              )}
+              {!aiInputsValid && (
+                <p className="mt-2 text-xs font-medium text-danger">
+                  Enter a quantity and serving size greater than 0.
+                </p>
+              )}
 
               <div className="mt-4 grid grid-cols-4 gap-2">
                 {MEAL_TYPES.map((m) => (
@@ -330,7 +385,7 @@ export default function FoodSearch() {
               </div>
 
               <div className="mt-4 grid gap-2 sm:grid-cols-2">
-                <Button onClick={logAiFood} disabled={aiLogged}>
+                <Button onClick={logAiFood} disabled={!canLogAi || aiLogged}>
                   {aiLogged ? (
                     <>
                       <Check size={16} /> Added to diary!
@@ -342,18 +397,18 @@ export default function FoodSearch() {
                     </>
                   )}
                 </Button>
-                <Button variant="outline" onClick={saveAiFood} disabled={aiSaved}>
+                <Button variant="outline" onClick={saveAiFood} disabled={!aiResult.nutritionAvailable || aiSaved}>
                   {aiSaved ? (
                     <>Saved!</>
                   ) : (
-                    <>Save</>
+                    <>Save 100 g to database</>
                   )}
                 </Button>
               </div>
 
               {aiSaved && (
                 <p className="mt-3 text-center text-xs text-muted">
-                  Saved as a 100g reference — it now appears in Food Search too.
+                  Saved per-100 g verified nutrition — it now appears in Food Search too.
                 </p>
               )}
               <button
@@ -394,7 +449,7 @@ export default function FoodSearch() {
               aiError
                 ? 'Try a shorter or simpler dish name.'
                 : aiResult
-                  ? 'The AI suggestion above can fetch macros for any dish.'
+                  ? 'The suggestion above uses verified nutrition from IFCT/NIN or Open Food Facts.'
                   : 'Try a different name, or browse the categories above.'
             }`}
             action={
