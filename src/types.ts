@@ -158,16 +158,12 @@ export interface ScanFoodResult {
   /** True only when calories, protein, carbs and fat are all present. */
   nutritionAvailable: boolean
   dataLabel: NutritionDataLabel
-  source: string
-  sourceUrl: string | null
   /** 0-1 confidence (AI identification for scans, field completeness for barcodes) */
   confidence: number
   estimateKind?: 'portion' | 'serving'
   estimatedGrams?: number
   /** short note, e.g. how it was identified */
   note?: string
-  /** Verified catalogue name when it differs from the identified name */
-  sourceName?: string
 }
 
 export interface MealTypeMeta {

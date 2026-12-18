@@ -19,7 +19,7 @@ import {
   verifiedScaledMacros,
   type AiFoodResult,
 } from '../utils/scanFood'
-import { NutritionNotice, ScanLabels, ScanMacroGrid, ScanSource, ServingEditor } from '../components/ScanMeta'
+import { NutritionNotice, ScanLabels, ScanMacroGrid, ServingEditor } from '../components/ScanMeta'
 import { tapSoft } from '../utils/haptics'
 
 type Mode = 'servings' | 'grams'
@@ -271,7 +271,7 @@ export default function FoodSearch() {
         )}
       </div>
 
-      {/* AI setup hint — explains server-side setup instead of failing with an API error */}
+      {/* Availability hint — shown when lookup can't run right now */}
       {query.trim().length >= 3 && results.length === 0 && (aiStatus === 'not-configured' || aiStatus === 'offline') && (
         <Card className="mb-4">
           <div className="flex items-start gap-3">
@@ -281,18 +281,15 @@ export default function FoodSearch() {
             <div className="min-w-0">
               {aiStatus === 'not-configured' ? (
                 <>
-                  <p className="text-sm font-semibold text-text">AI food lookup isn&apos;t set up on the server</p>
+                  <p className="text-sm font-semibold text-text">AI food lookup is temporarily unavailable</p>
                   <p className="mt-0.5 text-xs text-muted">
-                    Add GEMINI_API_KEY to server/.env and restart the API server. Gemini identifies the dish and
-                    serving — nutrition always comes from verified databases.
+                    Please try again later, or browse the categories below.
                   </p>
                 </>
               ) : (
                 <>
-                  <p className="text-sm font-semibold text-text">Can&apos;t reach the FITTRACK API server</p>
-                  <p className="mt-0.5 text-xs text-muted">
-                    Start the API server (cd server &amp;&amp; npm start) to use AI name lookup and photo scanning.
-                  </p>
+                  <p className="text-sm font-semibold text-text">Can&apos;t connect right now</p>
+                  <p className="mt-0.5 text-xs text-muted">Check your connection and try again.</p>
                 </>
               )}
             </div>
@@ -306,7 +303,7 @@ export default function FoodSearch() {
           {aiLoading && (
             <div className="flex items-center justify-center gap-2 py-4 text-sm text-muted">
               <Loader2 size={16} className="animate-spin text-accent" />
-              Looking up verified nutrition for &ldquo;{query.trim()}&rdquo;&hellip;
+              Looking up nutrition for &ldquo;{query.trim()}&rdquo;&hellip;
             </div>
           )}
 
@@ -341,7 +338,6 @@ export default function FoodSearch() {
               {aiResult.note && (
                 <p className="mt-3 rounded-xl bg-tile px-3 py-2 text-xs text-muted">{aiResult.note}</p>
               )}
-              <ScanSource result={aiResult} />
               <NutritionNotice result={aiResult} />
 
               <ServingEditor
@@ -349,7 +345,7 @@ export default function FoodSearch() {
                 servingGrams={aiServingGramsInput}
                 onQuantityChange={setAiQuantityInput}
                 onServingGramsChange={setAiServingGramsInput}
-                servingHint={`Typical serving: ${aiResult.servingLabel}. Adjust quantity or serving size — macros are recalculated from verified per-100 g values.`}
+                servingHint={`Typical serving: ${aiResult.servingLabel}. Adjust quantity or serving size — nutrition is recalculated from per-100 g values.`}
               />
 
               {aiMacros && (
@@ -408,7 +404,7 @@ export default function FoodSearch() {
 
               {aiSaved && (
                 <p className="mt-3 text-center text-xs text-muted">
-                  Saved per-100 g verified nutrition — it now appears in Food Search too.
+                  Saved per-100 g nutrition — it now appears in Food Search too.
                 </p>
               )}
               <button
@@ -449,7 +445,7 @@ export default function FoodSearch() {
               aiError
                 ? 'Try a shorter or simpler dish name.'
                 : aiResult
-                  ? 'The suggestion above uses verified nutrition from IFCT/NIN or Open Food Facts.'
+                  ? 'The suggestion above includes nutrition information you can log.'
                   : 'Try a different name, or browse the categories above.'
             }`}
             action={

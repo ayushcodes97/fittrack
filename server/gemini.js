@@ -66,7 +66,7 @@ function requireApiKey() {
     throw new HttpError(
       503,
       'AI_NOT_CONFIGURED',
-      'AI food scanning is not configured on the server. Add GEMINI_API_KEY to server/.env and restart the API server.',
+      'AI food scanning is temporarily unavailable. Please try again later.',
     )
   }
   return apiKey
@@ -100,7 +100,7 @@ async function requestModel(model, apiKey, parts, schema) {
       throw new HttpError(
         504,
         'AI_UNAVAILABLE',
-        'Could not reach the Gemini service from the server. Check the server’s internet connection and try again.',
+        'The AI service is temporarily unavailable. Check your connection and try again.',
       )
     }
 
@@ -126,7 +126,7 @@ async function requestModel(model, apiKey, parts, schema) {
         throw new HttpError(
           502,
           'AI_AUTH_FAILED',
-          'The server’s Gemini API key was rejected. Update GEMINI_API_KEY in server/.env and restart the API server.',
+          'AI food scanning is temporarily unavailable. Please try again later.',
         )
       }
       if (res.status === 429) {

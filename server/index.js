@@ -518,7 +518,7 @@ app.post('/api/scan', async (req, res) => {
         return sendError(res, new HttpError(400, 'VALIDATION_ERROR', 'Food name is too long.'));
       }
       const identified = await identifyFoodByName(name);
-      const result = await nutritionService.resolveIdentifiedFood(identified, 'serving');
+      const result = await nutritionService.resolveIdentifiedFood(identified, 'serving', { queryName: name });
       return res.json(result);
     }
 

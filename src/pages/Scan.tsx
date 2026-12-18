@@ -10,7 +10,7 @@ import {
   X,
 } from 'lucide-react'
 import { Button, Card, PageHeader } from '../components/ui'
-import { NutritionNotice, ScanLabels, ScanMacroGrid, ScanSource, ServingEditor } from '../components/ScanMeta'
+import { NutritionNotice, ScanLabels, ScanMacroGrid, ServingEditor } from '../components/ScanMeta'
 import { useApp } from '../store/AppContext'
 import { uid } from '../store/AppContext'
 import { MEAL_TYPES, type MealType, type ScanFoodResult } from '../types'
@@ -165,7 +165,7 @@ export default function Scan() {
     <div>
       <PageHeader
         title="Scan Food"
-        subtitle="Take a photo — identify the dish and portion, then confirm verified nutrition"
+        subtitle="Take a photo — identify the dish and portion, then confirm nutrition"
       />
 
       {/* Scan area */}
@@ -213,22 +213,19 @@ export default function Scan() {
           <div className="mt-3 rounded-xl bg-tile px-4 py-3 text-center">
             {aiStatus === 'loading' ? (
               <p className="flex items-center justify-center gap-2 text-xs text-muted">
-                <Loader2 size={13} className="animate-spin" /> Checking scanner status…
+                <Loader2 size={13} className="animate-spin" /> Checking availability…
               </p>
             ) : aiStatus === 'not-configured' ? (
               <>
-                <p className="text-xs font-semibold text-text">Photo scanning isn&apos;t set up on the server yet</p>
+                <p className="text-xs font-semibold text-text">Photo scanning is temporarily unavailable</p>
                 <p className="mt-0.5 text-xs text-muted">
-                  Add GEMINI_API_KEY to server/.env and restart the API server. Gemini only identifies the dish and
-                  portion — nutrition always comes from verified databases.
+                  Please try again later, or use Barcode or Food Search for now.
                 </p>
               </>
             ) : (
               <>
-                <p className="text-xs font-semibold text-text">Can&apos;t reach the FITTRACK API server</p>
-                <p className="mt-0.5 text-xs text-muted">
-                  Start the API server (cd server &amp;&amp; npm start) and try again.
-                </p>
+                <p className="text-xs font-semibold text-text">Can&apos;t connect right now</p>
+                <p className="mt-0.5 text-xs text-muted">Check your connection and try again.</p>
                 <button
                   type="button"
                   onClick={() => void checkStatus()}
@@ -278,7 +275,6 @@ export default function Scan() {
             </p>
           )}
 
-          <ScanSource result={result} />
           <NutritionNotice result={result} />
 
           <ServingEditor
@@ -288,8 +284,8 @@ export default function Scan() {
             onServingGramsChange={setServingGramsInput}
             servingHint={
               result.estimateKind === 'portion'
-                ? `AI estimated the portion from your photo (${fmtNum(Math.round(result.servingGrams))} g). Adjust if needed — macros are recalculated from verified per-100 g values.`
-                : `Typical serving: ${result.servingLabel}. Adjust quantity or serving size — macros are recalculated from verified per-100 g values.`
+                ? `Estimated from your photo (${fmtNum(Math.round(result.servingGrams))} g). Adjust if needed — nutrition is recalculated from per-100 g values.`
+                : `Typical serving: ${result.servingLabel}. Adjust quantity or serving size — nutrition is recalculated from per-100 g values.`
             }
           />
 
@@ -349,7 +345,7 @@ export default function Scan() {
           )}
           {saved && (
             <p className="mt-3 text-center text-xs text-muted">
-              Saved per-100 g verified nutrition to your food database — it now appears in Food Search too.
+              Saved per-100 g nutrition to your food database — it now appears in Food Search too.
             </p>
           )}
         </Card>

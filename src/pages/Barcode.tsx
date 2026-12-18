@@ -3,7 +3,7 @@ import type { IScannerControls } from '@zxing/browser'
 import type { DecodeHintType } from '@zxing/library'
 import { Camera, Check, Loader2, Plus, Search } from 'lucide-react'
 import { Button, Card, Input, PageHeader } from '../components/ui'
-import { NutritionNotice, ScanLabels, ScanMacroGrid, ScanSource, ServingEditor } from '../components/ScanMeta'
+import { NutritionNotice, ScanLabels, ScanMacroGrid, ServingEditor } from '../components/ScanMeta'
 import { useApp, uid } from '../store/AppContext'
 import { MEAL_TYPES, type MealType, type ScanFoodResult } from '../types'
 import { fmtNum } from '../utils/nutrition'
@@ -251,10 +251,10 @@ export default function Barcode() {
 
   return (
     <div className="space-y-5">
-      <PageHeader title="Barcode Scanner" subtitle="Scan a packaged food barcode or type it in for verified nutrition" />
+      <PageHeader title="Barcode Scanner" subtitle="Scan a packaged food barcode or type it in for nutrition information" />
 
       <Card>
-        {/* Camera preview (always mounted so ZXing can attach the stream) */}
+        {/* Camera preview (always mounted so the camera stream can attach) */}
         <div
           className={`relative mb-4 overflow-hidden rounded-2xl bg-black ${
             cameraOn || starting ? 'block' : 'hidden'
@@ -294,7 +294,7 @@ export default function Barcode() {
             </Button>
           ) : (
             <p className="hidden items-center text-xs text-muted sm:flex">
-              Uses your device camera with ZXing. You can also type the number below.
+              Point your camera at a barcode, or type the number below.
             </p>
           )}
         </div>
@@ -337,7 +337,7 @@ export default function Barcode() {
 
         {!result && !lookingUp && !error && !cameraError && (
           <p className="mt-3 text-center text-xs text-muted">
-            Product name, brand, and per-100 g nutrition come from Open Food Facts.
+            Scan or type a barcode to look up product details and nutrition.
           </p>
         )}
 
@@ -363,7 +363,6 @@ export default function Barcode() {
             </div>
           </div>
 
-          <ScanSource result={result} />
           <NutritionNotice result={result} />
 
           <ServingEditor
@@ -371,7 +370,7 @@ export default function Barcode() {
             servingGrams={servingGramsInput}
             onQuantityChange={setQuantityInput}
             onServingGramsChange={setServingGramsInput}
-            servingHint={`Product serving: ${result.servingLabel}. Adjust quantity or serving size — macros are recalculated from verified per-100 g values.`}
+            servingHint={`Product serving: ${result.servingLabel}. Adjust quantity or serving size — nutrition is recalculated from per-100 g values.`}
           />
 
           {macros && (
@@ -431,7 +430,7 @@ export default function Barcode() {
           )}
           {saved && (
             <p className="mt-3 text-center text-xs text-muted">
-              Saved per-100 g verified nutrition to your food database — it now appears in Food Search too.
+              Saved per-100 g nutrition to your food database — it now appears in Food Search too.
             </p>
           )}
         </Card>

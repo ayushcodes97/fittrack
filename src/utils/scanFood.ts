@@ -1,12 +1,10 @@
 import type { NutritionPer100g, ScanFoodResult } from '../types'
 
 /**
- * Server-backed food scanning client.
+ * Food scanning client.
  *
- * All AI + nutrition requests go through the FITTRACK API server (`/api/...`).
- * The Gemini key stays in `server/.env` — it is never stored or used in the
- * browser. The server uses Gemini only to identify a dish/portion, then
- * resolves nutrition from verified databases (IFCT/NIN, Open Food Facts).
+ * AI + nutrition requests go through the FITTRACK API. Service keys are kept
+ * server-side and are never stored or used in the browser.
  */
 
 /** Stable error shape matching the server's `{ error, code }` responses. */
@@ -44,10 +42,7 @@ async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
     if (e instanceof DOMException && e.name === 'AbortError') {
       throw new ApiError('That took too long to respond. Please try again.', 'TIMEOUT', 504)
     }
-    throw new ApiError(
-      'Could not reach the FITTRACK API server. Start it (cd server && npm start) and try again.',
-      'SERVER_UNREACHABLE',
-    )
+    throw new ApiError("Couldn't connect right now. Check your connection and try again.", 'SERVER_UNREACHABLE')
   } finally {
     clearTimeout(timer)
   }
@@ -73,7 +68,7 @@ async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
       typeof body?.error === 'string' && body.error.trim()
         ? body.error
         : res.status >= 500
-          ? 'The FITTRACK API server could not be reached. Make sure it is running and try again.'
+          ? 'Something went wrong on our side. Please try again shortly.'
           : `The request failed (${res.status}). Please try again.`
     const code = typeof body?.code === 'string' ? body.code : 'API_ERROR'
     throw new ApiError(message, code, res.status)
@@ -134,23 +129,20 @@ export function normalizeResult(raw: unknown): ScanFoodResult {
     per100g,
     nutritionAvailable,
     dataLabel,
-    source: typeof data.source === 'string' && data.source.trim() ? data.source.trim() : 'Verified food database',
-    sourceUrl: typeof data.sourceUrl === 'string' && data.sourceUrl.trim() ? data.sourceUrl : null,
     confidence: Math.max(0, Math.min(1, Math.round(confidenceRaw * 100) / 100)),
     estimateKind,
     estimatedGrams: positiveNumber(data.estimatedGrams) ?? undefined,
     note: typeof data.note === 'string' && data.note.trim() ? data.note.trim() : undefined,
-    sourceName: typeof data.sourceName === 'string' && data.sourceName.trim() ? data.sourceName.trim() : undefined,
   }
 }
 
-/** True when the server has a Gemini key configured for AI identification. */
+/** True when AI identification is available. */
 export async function getScanStatus(): Promise<{ aiConfigured: boolean }> {
   const data = await requestJson<{ aiConfigured?: unknown }>('/api/scan/status')
   return { aiConfigured: data.aiConfigured === true }
 }
 
-/** Identify a food photo + portion on the server, then resolve verified nutrition. */
+/** Identify a food photo + portion, then return nutrition information. */
 export async function scanFoodImage(base64: string, mimeType: string): Promise<ScanFoodResult> {
   const data = await requestJson<unknown>('/api/scan', {
     method: 'POST',
@@ -160,7 +152,7 @@ export async function scanFoodImage(base64: string, mimeType: string): Promise<S
   return normalizeResult(data)
 }
 
-/** Identify a typed dish name on the server, then resolve verified nutrition. */
+/** Identify a typed dish name and return nutrition information. */
 export async function getMacrosByName(name: string): Promise<ScanFoodResult> {
   const data = await requestJson<unknown>('/api/scan', {
     method: 'POST',
@@ -170,7 +162,7 @@ export async function getMacrosByName(name: string): Promise<ScanFoodResult> {
   return normalizeResult(data)
 }
 
-/** Look up a packaged product's verified nutrition by barcode via the server. */
+/** Look up a packaged product's nutrition by barcode. */
 export async function lookupBarcode(code: string): Promise<ScanFoodResult> {
   const data = await requestJson<unknown>(`/api/barcode/${encodeURIComponent(code.trim())}`)
   return normalizeResult(data)
@@ -194,7 +186,7 @@ export interface ScaledMacros {
 
 const round1 = (n: number) => Math.round(n * 10) / 10
 
-/** Scale verified per-100g values to an arbitrary gram amount. Null stays null. */
+/** Scale per-100g values to an arbitrary gram amount. Null stays null. */
 export function scalePer100g(per100g: NutritionPer100g, grams: number): ScaledMacros {
   const validGrams = Number.isFinite(grams) && grams > 0 ? grams : 0
   const factor = validGrams / 100
@@ -212,7 +204,7 @@ export function scalePer100g(per100g: NutritionPer100g, grams: number): ScaledMa
   }
 }
 
-/** Scale verified per-100g values for `quantity` servings of `servingGrams`. */
+/** Scale per-100g values for `quantity` servings of `servingGrams`. */
 export function verifiedScaledMacros(
   per100g: NutritionPer100g,
   quantity: number,

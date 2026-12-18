@@ -13,10 +13,11 @@ import { HttpError } from './errors.js'
  */
 
 const OFF_BASE = 'https://world.openfoodfacts.org'
+const OFF_SEARCH_BASE = 'https://search.openfoodfacts.org'
 const OFF_UA = 'FitTrack/1.0 (https://github.com/ayushcodes97/fittrack)'
 const OFF_TIMEOUT_MS = 10_000
+const OFF_RETRY_DELAYS_MS = [350, 800]
 const CORE_KEYS = ['calories', 'protein', 'carbs', 'fat']
-const LOCAL_SOURCE = 'IFCT / NIN verified food database'
 
 /* ----------------------------- helpers ----------------------------- */
 
@@ -152,7 +153,14 @@ function offProductName(product, fallback) {
 }
 
 function offBrand(product) {
-  const raw = typeof product.brands === 'string' ? product.brands : ''
+  const raw = Array.isArray(product.brands)
+    ? product.brands
+        .filter((brand) => typeof brand === 'string')
+        .map((brand) => brand.replace(/^[a-z]{2}:/i, '').trim())
+        .join(', ')
+    : typeof product.brands === 'string'
+      ? product.brands
+      : ''
   const first = raw
     .split(',')
     .map((part) => part.trim())
@@ -177,13 +185,10 @@ function buildResult({
   servingLabel,
   servingGrams,
   per100g,
-  source,
-  sourceUrl,
   confidence,
   estimateKind,
   estimatedGrams,
   note,
-  sourceName,
 }) {
   const { nutritionAvailable, dataLabel } = assess(per100g)
   const result = {
@@ -193,8 +198,6 @@ function buildResult({
     per100g,
     nutritionAvailable,
     dataLabel,
-    source,
-    sourceUrl: sourceUrl ?? null,
     confidence: clamp01(confidence),
   }
   if (brand) result.brand = brand
@@ -202,7 +205,6 @@ function buildResult({
   if (estimateKind) result.estimateKind = estimateKind
   if (estimatedGrams != null) result.estimatedGrams = estimatedGrams
   if (note) result.note = note
-  if (sourceName && normalizeName(sourceName) !== normalizeName(name)) result.sourceName = sourceName
   return result
 }
 
@@ -213,10 +215,6 @@ function offProductResult(product, code) {
   const per100g = offPer100g(product.nutriments)
   const { completeness } = assess(per100g)
   const serving = offServing(product)
-  const productUrl =
-    typeof product.url === 'string' && /^https?:\/\//i.test(product.url)
-      ? product.url
-      : `${OFF_BASE}/product/${encodeURIComponent(barcode)}`
 
   return buildResult({
     name,
@@ -225,8 +223,6 @@ function offProductResult(product, code) {
     servingLabel: serving.servingLabel,
     servingGrams: serving.servingGrams,
     per100g,
-    source: 'Open Food Facts',
-    sourceUrl: productUrl,
     // Barcode lookup confidence = how complete the core nutrition data is.
     confidence: completeness,
   })
@@ -244,41 +240,60 @@ async function fetchWithTimeout(url, options = {}, timeoutMs = OFF_TIMEOUT_MS) {
   }
 }
 
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+
 async function requestOffJson(url) {
-  let res
-  try {
-    res = await fetchWithTimeout(url, { headers: { 'User-Agent': OFF_UA, Accept: 'application/json' } })
-  } catch {
-    throw new HttpError(
-      502,
-      'OFF_UNAVAILABLE',
-      'Could not reach Open Food Facts right now. Check the connection and try again.',
-    )
+  const maxAttempts = OFF_RETRY_DELAYS_MS.length + 1
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    const lastAttempt = attempt === maxAttempts - 1
+    let res
+    try {
+      res = await fetchWithTimeout(url, { headers: { 'User-Agent': OFF_UA, Accept: 'application/json' } })
+    } catch {
+      if (!lastAttempt) {
+        await sleep(OFF_RETRY_DELAYS_MS[attempt])
+        continue
+      }
+      throw new HttpError(
+        502,
+        'OFF_UNAVAILABLE',
+        'Nutrition lookup is unavailable right now. Check your connection and try again.',
+      )
+    }
+    if (res.status === 404) return { notFound: true }
+    if (res.status === 429) {
+      throw new HttpError(
+        503,
+        'OFF_RATE_LIMITED',
+        'Too many lookups right now. Please wait a minute and try again.',
+      )
+    }
+    if (!res.ok) {
+      if (res.status >= 500 && !lastAttempt) {
+        await sleep(OFF_RETRY_DELAYS_MS[attempt])
+        continue
+      }
+      throw new HttpError(
+        502,
+        'OFF_UNAVAILABLE',
+        'Nutrition lookup is unavailable right now. Please try again shortly.',
+      )
+    }
+    try {
+      return { data: await res.json() }
+    } catch {
+      if (!lastAttempt) {
+        await sleep(OFF_RETRY_DELAYS_MS[attempt])
+        continue
+      }
+      throw new HttpError(
+        502,
+        'OFF_UNAVAILABLE',
+        'Nutrition lookup is unavailable right now. Please try again shortly.',
+      )
+    }
   }
-  if (res.status === 404) return { notFound: true }
-  if (res.status === 429) {
-    throw new HttpError(
-      503,
-      'OFF_RATE_LIMITED',
-      'Open Food Facts is getting too many requests right now. Please wait a minute and try again.',
-    )
-  }
-  if (!res.ok) {
-    throw new HttpError(
-      502,
-      'OFF_UNAVAILABLE',
-      'Open Food Facts is unavailable right now. Please try again shortly.',
-    )
-  }
-  try {
-    return { data: await res.json() }
-  } catch {
-    throw new HttpError(
-      502,
-      'OFF_UNAVAILABLE',
-      'Open Food Facts returned an unreadable response. Please try again shortly.',
-    )
-  }
+  throw new HttpError(502, 'OFF_UNAVAILABLE', 'Nutrition lookup is unavailable right now. Please try again shortly.')
 }
 
 /* ------------------------- verified nutrition service ------------------------- */
@@ -369,8 +384,6 @@ export function createNutritionService({ localFoods = [] } = {}) {
       servingLabel: overrides.servingLabel ?? candidate.servingLabel,
       servingGrams,
       per100g: candidate.per100g,
-      source: LOCAL_SOURCE,
-      sourceUrl: null,
       confidence: overrides.confidence ?? 1,
       estimateKind: overrides.estimateKind,
       estimatedGrams: overrides.estimatedGrams,
@@ -413,6 +426,8 @@ export function createNutritionService({ localFoods = [] } = {}) {
     const fields = [
       'code',
       'product_name',
+      'product_name_en',
+      'generic_name',
       'brands',
       'nutriments',
       'serving_size',
@@ -420,16 +435,13 @@ export function createNutritionService({ localFoods = [] } = {}) {
       'quantity',
     ].join(',')
     const params = new URLSearchParams({
-      search_terms: String(rawName).trim(),
-      search_simple: '1',
-      action: 'process',
-      json: '1',
+      q: String(rawName).trim(),
       page_size: '10',
       fields,
     })
-    const { data, notFound } = await requestOffJson(`${OFF_BASE}/cgi/search.pl?${params.toString()}`)
+    const { data, notFound } = await requestOffJson(`${OFF_SEARCH_BASE}/search?${params.toString()}`)
     if (notFound || !data) return null
-    const products = Array.isArray(data.products) ? data.products : []
+    const products = Array.isArray(data.hits) ? data.hits : Array.isArray(data.products) ? data.products : []
     let best = null
     let bestScore = 0
     for (const product of products) {
@@ -453,14 +465,23 @@ export function createNutritionService({ localFoods = [] } = {}) {
   /**
    * Resolve a Gemini-identified food to verified per-100g nutrition.
    * `kind` is 'portion' for photo scans and 'serving' for typed names.
+   * `options.queryName` is the user's original typed name, tried when the
+   * AI's more descriptive name doesn't match a catalogue entry directly.
    */
-  async function resolveIdentifiedFood(identified, kind = 'serving') {
+  async function resolveIdentifiedFood(identified, kind = 'serving', options = {}) {
     const rawName = String(identified?.name ?? '').trim()
     if (!rawName) throw new HttpError(422, 'FOOD_NOT_RECOGNIZED', 'Could not identify that food. Please try again.')
+    const queryName = String(options?.queryName ?? '').trim()
+    const nameCandidates = [rawName]
+    if (queryName && normalizeName(queryName) !== normalizeName(rawName)) nameCandidates.push(queryName)
     const confidence = clamp01(identified?.confidence)
     const note = typeof identified?.note === 'string' && identified.note.trim() ? identified.note.trim() : undefined
 
-    const local = findLocal(rawName)
+    let local = null
+    for (const candidate of nameCandidates) {
+      local = findLocal(candidate)
+      if (local) break
+    }
     if (local) {
       const grams =
         kind === 'portion' ? positiveNumber(identified?.portionGrams) : positiveNumber(identified?.servingGrams)
@@ -480,7 +501,11 @@ export function createNutritionService({ localFoods = [] } = {}) {
       })
     }
 
-    const offMatch = await searchOpenFoodFactsByName(rawName)
+    let offMatch = null
+    for (const candidate of nameCandidates) {
+      offMatch = await searchOpenFoodFactsByName(candidate)
+      if (offMatch) break
+    }
     if (offMatch) {
       const grams =
         kind === 'portion' ? positiveNumber(identified?.portionGrams) : positiveNumber(identified?.servingGrams)
@@ -489,11 +514,9 @@ export function createNutritionService({ localFoods = [] } = {}) {
         kind === 'portion'
           ? `Estimated portion (${servingGrams} g)`
           : String(identified?.servingLabel ?? '').trim() || offMatch.servingLabel
-      const sourceName = offMatch.name
       return {
         ...offMatch,
         name: rawName,
-        sourceName: normalizeName(sourceName) !== normalizeName(rawName) ? sourceName : undefined,
         servingLabel,
         servingGrams,
         confidence,
@@ -506,7 +529,7 @@ export function createNutritionService({ localFoods = [] } = {}) {
     throw new HttpError(
       404,
       'FOOD_NOT_FOUND',
-      `We couldn't find verified nutrition for "${rawName}". Try a more common dish name, or scan a packaged product's barcode.`,
+      `We couldn't find nutrition information for "${rawName}". Try a more common dish name, or scan a packaged product's barcode.`,
     )
   }
 
@@ -520,7 +543,7 @@ export function createNutritionService({ localFoods = [] } = {}) {
       throw new HttpError(
         404,
         'FOOD_NOT_FOUND',
-        `We couldn't find verified nutrition for "${String(name ?? '').trim()}". Try a more common name or scan a barcode.`,
+        `We couldn't find nutrition information for "${String(name ?? '').trim()}". Try a more common name or scan a barcode.`,
       )
     },
     resolveIdentifiedFood,

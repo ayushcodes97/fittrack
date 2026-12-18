@@ -39,29 +39,6 @@ export function ScanLabels({ result, className = '' }: { result: ScanFoodResult;
   )
 }
 
-/** Nutrition source attribution (with link when available). */
-export function ScanSource({ result }: { result: ScanFoodResult }) {
-  return (
-    <p className="mt-2 text-[11px] text-muted">
-      Nutrition source:{' '}
-      {result.sourceUrl ? (
-        <a
-          href={result.sourceUrl}
-          target="_blank"
-          rel="noreferrer"
-          className="font-semibold text-accent underline-offset-2 hover:underline"
-        >
-          {result.source}
-        </a>
-      ) : (
-        <span className="font-semibold text-text">{result.source}</span>
-      )}
-      {result.sourceName && <span> · Matched to {result.sourceName}</span>}
-      {result.barcode && <span> · Barcode {result.barcode}</span>}
-    </p>
-  )
-}
-
 /** Explains missing nutrition and why logging/saving is disabled. */
 export function NutritionNotice({ result }: { result: ScanFoodResult }) {
   if (result.nutritionAvailable) return null
@@ -81,13 +58,13 @@ export function NutritionNotice({ result }: { result: ScanFoodResult }) {
       <AlertTriangle size={15} className="mt-0.5 shrink-0 text-danger" />
       <div className="min-w-0">
         <p className="text-xs font-semibold text-danger">
-          {result.dataLabel === 'unavailable' ? 'No verified nutrition available' : 'Verified nutrition is incomplete'}
+          {result.dataLabel === 'unavailable' ? 'No nutrition information available' : 'Nutrition information is incomplete'}
         </p>
         <p className="mt-0.5 text-xs text-muted">
           {result.dataLabel === 'unavailable'
-            ? 'This source has no calorie or macro values for this item.'
+            ? 'There are no calorie or macro values for this item.'
             : `Missing ${missing.join(', ')} per 100 g.`}{' '}
-          Missing values are never guessed, so this item can&apos;t be logged or saved.
+          Missing values are not estimated, so this item can&apos;t be logged or saved.
         </p>
       </div>
     </div>
@@ -104,7 +81,7 @@ interface ServingEditorProps {
   disabled?: boolean
 }
 
-/** Editable quantity + serving size (grams) for a verified per-100g food. */
+/** Editable quantity + serving size (grams) for a per-100 g food. */
 export function ServingEditor({
   quantity,
   servingGrams,

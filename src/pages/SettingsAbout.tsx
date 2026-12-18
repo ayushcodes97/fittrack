@@ -64,7 +64,7 @@ export default function SettingsAbout() {
         <h3 className="mb-3 font-bold text-text">About</h3>
         <p className="text-sm text-muted leading-relaxed">
           FITTRACK is a premium gym and nutrition tracking platform designed for serious fitness enthusiasts.
-          Built with an Indian-first food database, Hevy-style workout tracking, and Gemini AI-powered food scanning.
+          Built with an Indian-first food database, Hevy-style workout tracking, and AI-powered food scanning.
         </p>
         <div className="mt-4 space-y-2 text-sm">
           <div className="flex items-center gap-2 text-muted">
@@ -77,7 +77,7 @@ export default function SettingsAbout() {
           </div>
           <div className="flex items-center gap-2 text-muted">
             <Heart size={16} className="text-accent" />
-            <span>AI-powered food recognition via Gemini</span>
+            <span>AI-powered food recognition</span>
           </div>
           <div className="flex items-center gap-2 text-muted">
             <Heart size={16} className="text-accent" />
@@ -188,10 +188,10 @@ export default function SettingsAbout() {
       <Card>
         <h3 className="mb-3 font-bold text-text">Acknowledgments</h3>
         <div className="space-y-2 text-sm text-muted">
-          <p>Food data sourced from <span className="font-medium text-text">IFCT (Indian Food Composition Tables)</span> and <span className="font-medium text-text">NIN</span></p>
+          <p>Nutrition data compiled from trusted references</p>
           <p>Icons by <span className="font-medium text-text">Lucide</span></p>
           <p>Charts by <span className="font-medium text-text">Recharts</span></p>
-          <p>AI food scanning powered by <span className="font-medium text-text">Google Gemini</span></p>
+          <p>AI-powered food scanning</p>
           <p className="mt-2 text-center text-xs">
             Made with care for the fitness community © 2025 FITTRACK
           </p>
