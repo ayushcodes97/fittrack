@@ -123,26 +123,30 @@ export default function Recipes() {
             <div className="flex flex-col gap-2">
               <label className="text-xs font-medium text-muted">Ingredients (Food Name, grams)</label>
               {newRecipe.ingredients.map((ing, i) => (
-                <div key={i} className="flex items-center gap-2">
+                <div key={i} className="flex min-w-0 items-center gap-2">
                   <Input
                     value={ing}
                     onChange={(e) => updateIngredient(i, e.target.value)}
                     placeholder="Paneer,100"
-                    className="flex-1 px-3 py-2 rounded-xl border border-border bg-tile text-sm focus:ring-2 focus:ring-accent/50 outline-none"
+                    aria-label={`Ingredient ${i + 1}`}
+                    className="min-w-0 flex-1"
                   />
                   <button
+                    type="button"
                     onClick={() => removeIngredient(i)}
-                    className="w-8 h-8 rounded-lg border border-border bg-tile text-muted press hover:text-danger transition-colors"
+                    aria-label={`Remove ingredient ${i + 1}`}
+                    className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-border bg-tile text-muted press hover:border-danger/30 hover:text-danger transition-colors"
                   >
                     <Trash2 size={16} />
                   </button>
                 </div>
               ))}
               <button
+                type="button"
                 onClick={addIngredient}
-                className="w-full py-2 rounded-xl border border-dashed border-border bg-transparent text-accent text-sm font-medium press hover:bg-accent/10 transition-colors"
+                className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-dashed border-border bg-transparent px-3 text-sm font-medium text-accent press hover:bg-accent/10 transition-colors"
               >
-                <Plus size={14} className="mr-2" /> Add Ingredient
+                <Plus size={14} /> Add Ingredient
               </button>
             </div>
             <Input
