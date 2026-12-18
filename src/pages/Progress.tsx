@@ -70,13 +70,18 @@ export default function Progress() {
   const totalBurned = week.reduce((s, d) => s + d.burned, 0)
 
   const macroAvg = week.reduce(
-    (acc, d) => ({ calories: acc.calories + d.calories, carbs: acc.carbs + d.carbs, fat: acc.fat + d.fat }),
-    { calories: 0, carbs: 0, fat: 0 },
+    (acc, d) => ({
+      calories: acc.calories + d.calories,
+      protein: acc.protein + d.protein,
+      carbs: acc.carbs + d.carbs,
+      fat: acc.fat + d.fat,
+    }),
+    { calories: 0, protein: 0, carbs: 0, fat: 0 },
   )
   const kcalDen = Math.max(1, macroAvg.calories)
   const macroPie = [
     { name: 'Carbs', value: Math.round((macroAvg.carbs * 4 / kcalDen) * 100) },
-    { name: 'Protein', value: Math.round(((avgProtein * 4) / kcalDen) * 100) },
+    { name: 'Protein', value: Math.round((macroAvg.protein * 4 / kcalDen) * 100) },
     { name: 'Fats', value: Math.round((macroAvg.fat * 9 / kcalDen) * 100) },
   ]
 

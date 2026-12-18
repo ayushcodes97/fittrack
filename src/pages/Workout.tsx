@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
 import {
   CheckCircle2,
@@ -290,12 +291,13 @@ export default function Workout() {
   const splitExercises = exercisesBySplit(selectedSplit)
 
   if (showExerciseSelector) {
-    return (
+    return createPortal(
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
         <div
           role="dialog"
           aria-modal="true"
           aria-labelledby="exercise-picker-title"
+          tabIndex={-1}
           className="max-h-[calc(100dvh-2rem)] w-full max-w-2xl overflow-y-auto rounded-3xl border border-border bg-surface p-5 shadow-2xl shadow-black/50 sm:p-6"
         >
           <div className="mb-5">
@@ -365,7 +367,8 @@ export default function Workout() {
             Cancel
           </button>
         </div>
-      </div>
+      </div>,
+      document.body,
     )
   }
 
@@ -433,7 +436,7 @@ export default function Workout() {
         </div>
 
         {/* Rest timer overlay */}
-        {isRestTimerActive && restSecondsLeft > 0 && (
+        {isRestTimerActive && restSecondsLeft > 0 && createPortal(
           <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center">
             <div className="bg-surface rounded-3xl p-8 text-center max-w-md w-full border border-border">
               <TimerIcon size={48} className="mx-auto mb-4 text-accent" />
@@ -451,7 +454,8 @@ export default function Workout() {
                 Skip Rest
               </button>
             </div>
-          </div>
+          </div>,
+          document.body,
         )}
 
         {/* Exercises list */}

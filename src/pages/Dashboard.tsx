@@ -116,7 +116,7 @@ export default function Dashboard() {
   return (
     <div className="space-y-5">
       {/* Quick actions */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-3 xl:grid-cols-5">
         {[
           { to: '/search', label: 'Add Food', icon: Plus },
           { to: '/stats', label: 'Stats & Charts', icon: BarChart3 },
