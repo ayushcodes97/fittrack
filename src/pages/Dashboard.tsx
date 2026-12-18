@@ -157,14 +157,16 @@ export default function Dashboard() {
             </Link>
           </div>
           <div className="flex flex-col items-center gap-8 sm:flex-row sm:gap-10">
-            <ProgressRing value={consumed.calories} max={targets.calories} size={210} stroke={24}>
-              <span className="text-4xl font-extrabold tracking-tight text-text">{Math.round(calorieProgress)}%</span>
-              <span className="text-xs font-medium text-muted">of {fmtNum(targets.calories)} kcal</span>
-              <span className="mt-1 text-xs font-semibold text-text">{fmtNum(Math.round(consumed.calories))} kcal eaten</span>
-              <span className="mt-2 rounded-full bg-accent-dim px-3 py-1 text-xs font-semibold text-accent">
+            <div className="flex flex-col items-center gap-2">
+              <ProgressRing value={consumed.calories} max={targets.calories} size={210} stroke={20}>
+                <span className="text-4xl font-extrabold tracking-tight text-text">{Math.round(calorieProgress)}%</span>
+                <span className="text-xs font-medium text-muted">of {fmtNum(targets.calories)} kcal</span>
+                <span className="mt-1 text-xs font-semibold text-text">{fmtNum(Math.round(consumed.calories))} kcal eaten</span>
+              </ProgressRing>
+              <span className="rounded-full bg-accent-dim px-3 py-1 text-xs font-semibold text-accent">
                 {targets.calories <= 0 ? 'Set your goal in Profile' : remaining > 0 ? `${fmtNum(remaining)} kcal left` : 'Goal reached!'}
               </span>
-            </ProgressRing>
+            </div>
             <div className="w-full max-w-xs flex-1 space-y-4">
               {(
                 [
@@ -204,10 +206,10 @@ export default function Dashboard() {
             </Link>
           </div>
           <div className="flex flex-1 flex-col items-center justify-center gap-4">
-            <ProgressRing value={water} max={hasWaterGoal ? profile.waterTarget : 0} size={130} stroke={17} color="var(--color-water)" trackColor="var(--color-border)">
+            <ProgressRing value={water} max={hasWaterGoal ? profile.waterTarget : 0} size={130} stroke={14} color="var(--color-water)" trackColor="var(--color-border)">
               <Droplets size={22} className="mb-1 text-water" fill="currentColor" strokeWidth={0} />
               <span className="text-xl font-extrabold text-text">{hasWaterGoal ? `${Math.round(waterPct)}%` : '—'}</span>
-              <span className="max-w-[7rem] text-[11px] font-medium text-muted">
+              <span className="max-w-[5.75rem] text-center text-[10px] font-medium leading-tight text-muted">
                 {hasWaterGoal ? `${fmtNum(water)} / ${fmtNum(profile.waterTarget)} ml` : `${fmtNum(water)} ml · no goal`}
               </span>
             </ProgressRing>
