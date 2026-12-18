@@ -39,7 +39,7 @@ import { useApp } from '../store/AppContext'
 import { tapSoft } from '../utils/haptics'
 import { MEAL_TYPES, type MealType } from '../types'
 import { fmtWeekday, isToday, lastNDays } from '../utils/date'
-import { burnedOn, dayMacros, fmtNum, macroTargets, mealMacros, waterOn } from '../utils/nutrition'
+import { burnedOn, dayMacros, fmtNum, macroTargets, mealMacros, waterOn, waterProgressPct } from '../utils/nutrition'
 
 export default function Dashboard() {
   const { profile, mealEntries, waterEntries, exercises, weights, customFoods } = useApp()
@@ -56,6 +56,8 @@ export default function Dashboard() {
   const consumed = dayMacros(mealEntries, today, customFoods)
   const burned = burnedOn(exercises, today)
   const water = waterOn(waterEntries, today)
+  const hasWaterGoal = Number.isFinite(profile.waterTarget) && profile.waterTarget > 0
+  const waterPct = waterProgressPct(water, profile.waterTarget)
   const remaining = Math.max(0, Math.round(targets.calories - consumed.calories))
   const calorieProgress = targets.calories > 0
     ? Math.min(100, Math.max(0, (consumed.calories / targets.calories) * 100))
@@ -202,13 +204,18 @@ export default function Dashboard() {
             </Link>
           </div>
           <div className="flex flex-1 flex-col items-center justify-center gap-4">
-            <ProgressRing value={water} max={profile.waterTarget} size={130} stroke={12} color="var(--color-water)" trackColor="var(--color-border)">
+            <ProgressRing value={water} max={hasWaterGoal ? profile.waterTarget : 0} size={130} stroke={12} color="var(--color-water)" trackColor="var(--color-border)">
               <Droplets size={22} className="mb-1 text-water" fill="currentColor" strokeWidth={0} />
-              <span className="text-xl font-extrabold text-text">{fmtNum(profile.waterTarget > 0 ? Math.round((water / profile.waterTarget) * 100) : 0)}%</span>
-              <span className="text-[11px] font-medium text-muted">
-                {fmtNum(water)} / {fmtNum(profile.waterTarget)} ml
+              <span className="text-xl font-extrabold text-text">{hasWaterGoal ? `${Math.round(waterPct)}%` : '—'}</span>
+              <span className="max-w-[7rem] text-[11px] font-medium text-muted">
+                {hasWaterGoal ? `${fmtNum(water)} / ${fmtNum(profile.waterTarget)} ml` : `${fmtNum(water)} ml · no goal`}
               </span>
             </ProgressRing>
+            {!hasWaterGoal && (
+              <Link to="/profile#targets" className="text-xs font-semibold text-[water] underline underline-offset-2">
+                Set your daily water goal
+              </Link>
+            )}
             <div className="flex gap-2">
               {[100, 250, 500].map((amt) => (
                 <Link

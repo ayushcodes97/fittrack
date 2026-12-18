@@ -10,7 +10,24 @@
       name="description"
       content="FITTRACK is a local-first fitness and nutrition tracker with a food diary, calorie and macro goals, Push/Pull/Legs workouts, hydration, body measurements, and progress charts."
     />
+    <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" content="#f3f6f1" />
+    <script>
+      // Apply the saved theme before first paint so web content and browser/PWA
+      // system bars don't flash the opposite theme on launch.
+      (function () {
+        try {
+          var saved = localStorage.getItem('fittrack-theme-mode')
+          var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches
+          var isDark = saved === 'dark' || ((!saved || saved === 'system') && prefersDark)
+          var root = document.documentElement
+          root.classList.toggle('dark', isDark)
+          root.style.colorScheme = isDark ? 'dark' : 'light'
+          var meta = document.querySelector('meta[name="theme-color"]')
+          if (meta) meta.setAttribute('content', isDark ? '#000000' : '#f3f6f1')
+        } catch (e) {}
+      })()
+    </script>
     <meta name="application-name" content="FITTRACK" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="FITTRACK" />

@@ -161,7 +161,7 @@ export function ProgressBar({
   color?: string
   height?: string
 }) {
-  const pct = max > 0 ? Math.min(100, (value / max) * 100) : 0
+  const pct = max > 0 && Number.isFinite(value) ? Math.max(0, Math.min(100, (value / max) * 100)) : 0
   return (
     <div className={`w-full overflow-hidden rounded-full bg-border ${height}`}>
       <div
@@ -191,7 +191,7 @@ export function ProgressRing({
   trackColor?: string
   children?: ReactNode
 }) {
-  const pct = max > 0 ? Math.min(1, value / max) : 0
+  const pct = max > 0 && Number.isFinite(value) ? Math.max(0, Math.min(1, value / max)) : 0
   const r = (size - stroke) / 2
   const c = 2 * Math.PI * r
   return (

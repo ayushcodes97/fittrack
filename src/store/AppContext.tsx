@@ -111,6 +111,8 @@ function loadState(): PersistedState {
       const value = profile[key]
       if (typeof value !== 'number' || !Number.isFinite(value)) profile[key] = base.profile[key]
     }
+    // A missing/negative goal means "not set" (0) — never invent a goal here.
+    if (profile.waterTarget < 0) profile.waterTarget = 0
     // Migrate older accent palettes to the clean green-neutral palette
     const accentMap: Record<string, string> = {
       '#ff5148': '#17795c',

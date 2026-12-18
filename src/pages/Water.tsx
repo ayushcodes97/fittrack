@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { Droplets, GlassWater, Plus, Trash2 } from 'lucide-react'
 import { Button, Card, EmptyState, Modal, PageHeader, ProgressBar } from '../components/ui'
 import { useApp } from '../store/AppContext'
 import { fmtDateLabel, fmtTime, isToday, lastNDays, todayISO } from '../utils/date'
-import { fmtNum, fmtWater } from '../utils/nutrition'
+import { fmtNum, fmtWater, waterProgressPct } from '../utils/nutrition'
 
 const GLASS_ML = 250
 const QUICK_ADDS = [
@@ -25,7 +26,8 @@ export default function Water() {
     [waterEntries, today],
   )
   const todayEntries = waterEntries.filter((e) => e.date === today)
-  const pct = profile.waterTarget > 0 ? Math.min(100, (todayTotal / profile.waterTarget) * 100) : 0
+  const hasWaterGoal = Number.isFinite(profile.waterTarget) && profile.waterTarget > 0
+  const pct = waterProgressPct(todayTotal, profile.waterTarget)
 
   const history = useMemo(
     () =>
@@ -38,7 +40,7 @@ export default function Water() {
     [waterEntries],
   )
 
-  const goalReached = profile.waterTarget > 0 && todayTotal >= profile.waterTarget
+  const goalReached = hasWaterGoal && todayTotal >= profile.waterTarget
 
   return (
     <div>
@@ -46,8 +48,8 @@ export default function Water() {
 
       <div className="grid gap-5 lg:grid-cols-3">
         {/* Today's intake */}
-        <Card className="flex flex-col items-center lg:col-span-2">
-          <div className="flex w-full flex-col items-center gap-8 sm:flex-row sm:gap-12">
+        <Card className="flex min-w-0 flex-col items-center lg:col-span-2">
+          <div className="flex w-full min-w-0 flex-col items-center gap-8 sm:flex-row sm:gap-12">
             {/* Bottle visual */}
             <div className="relative flex h-56 w-28 shrink-0 flex-col justify-end overflow-hidden rounded-b-[36px] rounded-t-[18px] border-2 border-border bg-tile">
               <div
@@ -59,38 +61,46 @@ export default function Water() {
               />
               <div className="absolute inset-x-0 top-0 h-4 rounded-t-[16px] border-b-2 border-border bg-tile" />
               <div className="relative z-10 pb-4 text-center">
-                <p className="text-xl font-extrabold text-text">{fmtNum(Math.round(pct))}%</p>
-                <p className="text-[11px] font-medium text-muted">of daily goal</p>
+                <p className="text-xl font-extrabold text-text">{hasWaterGoal ? `${Math.round(pct)}%` : '—'}</p>
+                <p className="text-[11px] font-medium text-muted">{hasWaterGoal ? 'of daily goal' : 'goal not set'}</p>
               </div>
             </div>
 
-            <div className="w-full max-w-sm space-y-4">
-              <div className="flex items-baseline justify-between">
+            <div className="w-full min-w-0 max-w-sm space-y-4">
+              <div className="flex items-baseline justify-between gap-3">
                 <div>
                   <p className="text-sm text-muted">Today's intake</p>
                   <p className="text-3xl font-extrabold text-text">{fmtWater(profile, todayTotal)}</p>
                 </div>
                 <div className="text-right">
                   <p className="text-sm text-muted">Daily goal</p>
-                  <p className="text-lg font-bold text-[water]">{fmtWater(profile, profile.waterTarget)}</p>
+                  <p className="text-lg font-bold text-[water]">
+                    {hasWaterGoal ? fmtWater(profile, profile.waterTarget) : 'Not set'}
+                  </p>
                 </div>
               </div>
-              <ProgressBar value={todayTotal} max={profile.waterTarget} color="var(--color-water)" height="h-3" />
-              <p className="text-sm text-muted">
-                {profile.waterTarget <= 0 ? (
-                  <span>
-                    Set your daily goal on the{' '}
-                    <a href="/profile" className="font-semibold text-[water] underline underline-offset-2">Profile</a>{' '}
-                    page to track progress
-                  </span>
-                ) : goalReached ? (
-                  <span className="font-semibold text-accent">Goal complete — great job! 💧</span>
-                ) : (
-                  <>
-                    <span className="font-semibold text-[water]">{fmtWater(profile, profile.waterTarget - todayTotal)}</span> more to reach your goal
-                  </>
-                )}
-              </p>
+              {hasWaterGoal ? (
+                <>
+                  <ProgressBar value={todayTotal} max={profile.waterTarget} color="var(--color-water)" height="h-3" />
+                  <p className="text-sm text-muted">
+                    {goalReached ? (
+                      <span className="font-semibold text-accent">Goal complete — great job! 💧</span>
+                    ) : (
+                      <>
+                        <span className="font-semibold text-[water]">{fmtWater(profile, profile.waterTarget - todayTotal)}</span> more to reach your goal
+                      </>
+                    )}
+                  </p>
+                </>
+              ) : (
+                <p className="rounded-xl border border-water/30 bg-water/5 px-3.5 py-3 text-sm text-text">
+                  <span className="font-semibold">No daily water goal set.</span>{' '}
+                  <Link to="/profile#targets" className="font-semibold text-[water] underline underline-offset-2">
+                    Set your water goal in Profile
+                  </Link>{' '}
+                  to track progress.
+                </p>
+              )}
               <p className="flex items-center gap-1.5 text-xs text-muted">
                 <GlassWater size={13} className="text-[water]" />
                 ≈ {fmtNum(Math.round((todayTotal / GLASS_ML) * 10) / 10)}{' '}
@@ -151,8 +161,8 @@ export default function Water() {
           <h3 className="mb-4 font-bold text-text">Last 7 Days</h3>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7">
             {history.map(({ date, total }) => {
-              const dayPct = profile.waterTarget > 0 ? Math.min(100, (total / profile.waterTarget) * 100) : 0
-              const done = profile.waterTarget > 0 && total >= profile.waterTarget
+              const dayPct = waterProgressPct(total, profile.waterTarget)
+              const done = hasWaterGoal && total >= profile.waterTarget
               return (
                 <div
                   key={date}
@@ -165,8 +175,14 @@ export default function Water() {
                     {done && <Droplets size={13} className="text-[water]" fill="currentColor" strokeWidth={0} />}
                   </div>
                   <p className="mb-2 text-sm font-bold tabular-nums text-text">{fmtNum(total)} ml</p>
-                  <ProgressBar value={dayPct} max={100} color="var(--color-water)" height="h-1.5" />
-                  <p className="mt-2 text-[11px] text-muted">{fmtNum(Math.round(dayPct))}% of goal</p>
+                  {hasWaterGoal ? (
+                    <>
+                      <ProgressBar value={dayPct} max={100} color="var(--color-water)" height="h-1.5" />
+                      <p className="mt-2 text-[11px] text-muted">{fmtNum(Math.round(dayPct))}% of goal</p>
+                    </>
+                  ) : (
+                    <p className="text-[11px] text-muted">No daily goal set</p>
+                  )}
                 </div>
               )
             })}

@@ -66,6 +66,11 @@ html {
   scroll-behavior: smooth;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
+  /* Paint the whole viewport (incl. safe-area/system-bar regions) with the
+     active theme canvas color, never the browser default white. */
+  background-color: var(--color-bg);
+  color-scheme: light;
+  overflow-x: clip;
 }
 
 :root {
@@ -78,10 +83,14 @@ html {
   /* ---- Safe areas (notch / home indicator) ---- */
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
 }
 
 body {
+  min-height: 100dvh;
   background-color: var(--color-bg);
+  overflow-x: clip;
   color: var(--color-text);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;

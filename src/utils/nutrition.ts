@@ -114,6 +114,12 @@ export function waterOn(entries: WaterEntry[], date: string): number {
     .reduce((sum, e) => sum + (Number.isFinite(e.amount) ? e.amount : 0), 0)
 }
 
+/** Clamped water progress percentage; returns 0 when no valid goal is set. */
+export function waterProgressPct(intake: number, goal: number): number {
+  if (!Number.isFinite(goal) || goal <= 0 || !Number.isFinite(intake) || intake <= 0) return 0
+  return Math.max(0, Math.min(100, (intake / goal) * 100))
+}
+
 /** Estimated calorie burn: MET formula (kcal/min = MET * 3.5 * kg / 200) */
 export function estimateBurn(met: number, weightKg: number, minutes: number): number {
   return Math.round(met * 3.5 * weightKg * (minutes / 200))

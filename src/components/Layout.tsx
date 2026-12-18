@@ -95,8 +95,15 @@ export default function Layout() {
   const location = useLocation()
 
   useEffect(() => {
+    if (location.hash) {
+      const target = document.getElementById(decodeURIComponent(location.hash.slice(1)))
+      if (target) {
+        target.scrollIntoView({ block: 'start' })
+        return
+      }
+    }
     window.scrollTo({ top: 0 })
-  }, [location.pathname])
+  }, [location.pathname, location.hash])
 
   return (
     <div className="min-h-dvh bg-bg text-text">
@@ -173,6 +180,13 @@ export default function Layout() {
 
       {/* ---------- Mobile floating glass tab bar ---------- */}
       <nav className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center px-3 pb-[calc(0.65rem+var(--safe-bottom))] lg:hidden">
+        {/* Solid theme-colored system gesture area so content never peeks
+            through and no accent/green tint is applied by the page. */}
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0"
+          style={{ height: 'var(--safe-bottom)', backgroundColor: 'var(--color-bg)' }}
+        />
         <div className="nav-glass pointer-events-auto flex w-full max-w-md items-stretch gap-1 rounded-[24px] border p-1.5">
           {MOBILE_NAV.map(({ to, label, icon: Icon, end }) => (
             <NavLink

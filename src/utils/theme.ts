@@ -8,6 +8,12 @@ export type ThemeMode = 'light' | 'dark' | 'system'
 const THEME_KEY = 'fittrack-theme-mode'
 const THEME_EVENT = 'fittrack:theme-change'
 
+/** Canvas colors — keep in sync with --color-bg in index.css and index.html. */
+export const THEME_BACKDROP: Record<'light' | 'dark', string> = {
+  light: '#f3f6f1',
+  dark: '#000000',
+}
+
 /** Read the saved theme mode (defaults to following the OS). */
 export function getThemeMode(): ThemeMode {
   const saved = localStorage.getItem(THEME_KEY)
@@ -18,7 +24,13 @@ export function getThemeMode(): ThemeMode {
 export function applyTheme(mode: ThemeMode): boolean {
   const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches
   const isDark = mode === 'dark' || (mode === 'system' && prefersDark)
-  document.documentElement.classList.toggle('dark', isDark)
+  const root = document.documentElement
+  root.classList.toggle('dark', isDark)
+  // Let the browser pick dark UA controls (form fields, scrollbars, system bars
+  // where supported) and keep the address-bar / status-bar theme color in sync.
+  root.style.colorScheme = isDark ? 'dark' : 'light'
+  const themeColor = isDark ? THEME_BACKDROP.dark : THEME_BACKDROP.light
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', themeColor)
   return isDark
 }
 

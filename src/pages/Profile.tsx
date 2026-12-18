@@ -140,7 +140,7 @@ export default function Profile() {
     if (nextFat === null) { setSaving(false); return }
     const nextFiber = numOr(fiberTarget, 0, 100, 'Fiber target')
     if (nextFiber === null) { setSaving(false); return }
-    const nextWater = numOr(waterTarget, 1000, 8000, 'Water target')
+    const nextWater = numOr(waterTarget, 250, 10000, 'Water target')
     if (nextWater === null) { setSaving(false); return }
 
     if (email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
@@ -465,7 +465,7 @@ export default function Profile() {
                   <Droplets size={12} className="text-water" /> Water (ml)
                 </span>
               </label>
-              <Input type="number" min={1000} max={8000} value={waterTarget} onChange={(e) => setWaterTarget(e.target.value)} placeholder="Water" />
+              <Input type="number" min={250} max={10000} value={waterTarget} onChange={(e) => setWaterTarget(e.target.value)} placeholder="Water" />
             </div>
           </div>
 

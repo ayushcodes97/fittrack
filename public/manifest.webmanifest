@@ -9,7 +9,7 @@
   "scope": "/",
   "display": "standalone",
   "background_color": "#f3f6f1",
-  "theme_color": "#17795c",
+  "theme_color": "#f3f6f1",
   "categories": ["fitness", "health", "lifestyle"],
   "icons": [
     {
