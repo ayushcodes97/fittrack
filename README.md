@@ -77,6 +77,18 @@ Built with React, TypeScript, and Vite, it runs as a modern web app and includes
     <td align="center" valign="top"><sub><strong>Progress</strong> — weekly trends, macro split, personal records, and weigh-ins</sub></td>
     <td align="center" valign="top"><sub><strong>Workout builder</strong> — exercises organized by Push, Pull, Legs, and Core &amp; Cardio</sub></td>
   </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="./docs/screenshots/food-scanner.png" alt="Food scanner showing a banana photo preview, estimated portion, confidence and verified nutrition badges, macros, and log or save actions" width="100%" />
+    </td>
+    <td width="50%" valign="top">
+      <img src="./docs/screenshots/barcode-scanner.png" alt="Barcode scanner showing a Nutella product result with barcode, quantity and serving controls, verified nutrition, macros, and log or save actions" width="100%" />
+    </td>
+  </tr>
+  <tr>
+    <td align="center" valign="top"><sub><strong>Food scanner</strong> — photo identification with estimated portion, nutrition, and log or save actions</sub></td>
+    <td align="center" valign="top"><sub><strong>Barcode lookup</strong> — packaged product details, serving controls, and verified nutrition</sub></td>
+  </tr>
 </table>
 
 ## Technology
