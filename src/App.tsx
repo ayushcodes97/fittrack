@@ -15,8 +15,6 @@ import Profile from './pages/Profile'
 import Settings from './pages/Settings'
 import SettingsNotifications from './pages/SettingsNotifications'
 import SettingsAppearance from './pages/SettingsAppearance'
-import SettingsPrivacy from './pages/SettingsPrivacy'
-import SettingsAbout from './pages/SettingsAbout'
 import Workout from './pages/Workout'
 import Barcode from './pages/Barcode'
 import BodyMeasurements from './pages/BodyMeasurements'
@@ -105,8 +103,6 @@ export default function App() {
         <Route path="/settings" element={<Settings />} />
         <Route path="/settings/notifications" element={<SettingsNotifications />} />
         <Route path="/settings/appearance" element={<SettingsAppearance />} />
-        <Route path="/settings/privacy" element={<SettingsPrivacy />} />
-        <Route path="/settings/about" element={<SettingsAbout />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
       </Routes>

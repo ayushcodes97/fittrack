@@ -10,6 +10,20 @@ dotenv.config();
 const app = express();
 const PORT = process.env.PORT || 3001;
 
+// Comma-separated browser origins allowed to call this API in production.
+// Empty preserves permissive local development behavior.
+const configuredOrigins = (process.env.CORS_ORIGIN ?? '')
+  .split(',')
+  .map((origin) => origin.trim().replace(/\/+$/, ''))
+  .filter(Boolean);
+const nativeOrigins = new Set(['https://localhost', 'http://localhost', 'capacitor://localhost']);
+const allowedOrigins = new Set([...configuredOrigins, ...nativeOrigins]);
+
+function isOriginAllowed(origin) {
+  if (!origin || configuredOrigins.length === 0) return true;
+  return allowedOrigins.has(origin.replace(/\/+$/, ''));
+}
+
 // Local food database for nutrition data
 const localFoods = [
   {
@@ -391,7 +405,18 @@ const localFoods = [
   },
 ];
 
-app.use(cors());
+app.disable('x-powered-by');
+app.use(
+  cors({
+    origin(origin, callback) {
+      if (isOriginAllowed(origin)) {
+        callback(null, true);
+        return;
+      }
+      callback(new HttpError(403, 'CORS_NOT_ALLOWED', 'This origin is not allowed to use the FITTRACK API.'));
+    },
+  }),
+);
 app.use(express.json({ limit: '10mb' }));
 
 const nutritionService = createNutritionService({ localFoods });

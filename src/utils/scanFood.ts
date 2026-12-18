@@ -32,6 +32,14 @@ clearLegacyLocalKey()
 
 const REQUEST_TIMEOUT_MS = 90_000
 
+/** API origin for split frontend/API deployments (Vercel frontend + hosted API). */
+const API_BASE = (import.meta.env.VITE_API_URL ?? '').trim().replace(/\/+$/, '')
+
+function apiUrl(path: string): string {
+  if (!API_BASE) return path
+  return `${API_BASE}${path.startsWith('/') ? path : `/${path}`}`
+}
+
 async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS)
@@ -138,13 +146,13 @@ export function normalizeResult(raw: unknown): ScanFoodResult {
 
 /** True when AI identification is available. */
 export async function getScanStatus(): Promise<{ aiConfigured: boolean }> {
-  const data = await requestJson<{ aiConfigured?: unknown }>('/api/scan/status')
+  const data = await requestJson<{ aiConfigured?: unknown }>(apiUrl('/api/scan/status'))
   return { aiConfigured: data.aiConfigured === true }
 }
 
 /** Identify a food photo + portion, then return nutrition information. */
 export async function scanFoodImage(base64: string, mimeType: string): Promise<ScanFoodResult> {
-  const data = await requestJson<unknown>('/api/scan', {
+  const data = await requestJson<unknown>(apiUrl('/api/scan'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ imageBase64: base64, mimeType }),
@@ -154,7 +162,7 @@ export async function scanFoodImage(base64: string, mimeType: string): Promise<S
 
 /** Identify a typed dish name and return nutrition information. */
 export async function getMacrosByName(name: string): Promise<ScanFoodResult> {
-  const data = await requestJson<unknown>('/api/scan', {
+  const data = await requestJson<unknown>(apiUrl('/api/scan'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ name: name.trim() }),
@@ -164,7 +172,7 @@ export async function getMacrosByName(name: string): Promise<ScanFoodResult> {
 
 /** Look up a packaged product's nutrition by barcode. */
 export async function lookupBarcode(code: string): Promise<ScanFoodResult> {
-  const data = await requestJson<unknown>(`/api/barcode/${encodeURIComponent(code.trim())}`)
+  const data = await requestJson<unknown>(apiUrl(`/api/barcode/${encodeURIComponent(code.trim())}`))
   return normalizeResult(data)
 }
 

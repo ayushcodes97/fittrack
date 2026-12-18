@@ -24,9 +24,17 @@ dist-ssr
 *.sw?
 
 # Environment files
-server/.env
-*.env.local
+.env
+.env.*
 !.env.example
+*.env.local
+server/.env
+
+# Vercel CLI local metadata
+.vercel
+
+# Unrelated local workspace folder (not part of FITTRACK)
+smart-service-management/
 
 # Server lock file
 server/package-lock.json

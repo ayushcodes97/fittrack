@@ -17,3 +17,12 @@ createRoot(document.getElementById('root')!).render(
     </ErrorBoundary>
   </StrictMode>,
 )
+
+// Production-only PWA service worker. Vite dev keeps normal HMR behavior.
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    void navigator.serviceWorker.register('/sw.js').catch(() => {
+      // Offline support is best-effort; the app keeps working online.
+    })
+  })
+}
