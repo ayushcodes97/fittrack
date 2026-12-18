@@ -127,7 +127,6 @@ export default function Dashboard() {
           { to: '/workout', label: 'Workout', icon: Dumbbell },
           { to: '/measurements', label: 'Measurements', icon: ScaleIcon },
           { to: '/recipes', label: 'Recipes', icon: BookOpen },
-          { to: '/meal-planner', label: 'Meal Planner', icon: Salad },
           { to: '/water', label: 'Log Water', icon: GlassWater },
           { to: '/weight', label: 'Log Weight', icon: ScaleIcon },
         ].map(({ to, label, icon: Icon }) => (

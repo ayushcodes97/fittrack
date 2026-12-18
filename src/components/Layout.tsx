@@ -37,7 +37,6 @@ const NAV_ITEMS: NavItem[] = [
   { to: '/workout', label: 'Workout', icon: Dumbbell },
   { to: '/measurements', label: 'Measurements', icon: ScaleIcon },
   { to: '/recipes', label: 'Recipes', icon: BookOpen },
-  { to: '/meal-planner', label: 'Meal Planner', icon: Salad },
   { to: '/diets', label: 'Diets', icon: Salad },
   { to: '/progress', label: 'Progress', icon: TrendingUp },
   { to: '/stats', label: 'Stats & Charts', icon: BarChart3 },

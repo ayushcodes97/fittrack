@@ -286,22 +286,6 @@ export interface PersonalRecord {
   date: string
 }
 
-/** Meal plan entry */
-export interface MealPlanEntry {
-  id: string
-  day: string // 'Monday' ... 'Sunday'
-  mealType: MealType
-  recipeId?: string
-  foodId?: string
-  recipeName?: string
-  foodName?: string
-  grams: number
-  calories: number
-  protein: number
-  carbs: number
-  fat: number
-}
-
 /** AI coach message */
 export interface AICoachMessage {
   id: string

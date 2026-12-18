@@ -141,7 +141,7 @@ npx cap open android
 
 | Area | Routes |
 | :--- | :--- |
-| **Nutrition** | `/`, `/diary`, `/search`, `/scan`, `/barcode`, `/recipes`, `/meal-planner`, `/diets` |
+| **Nutrition** | `/`, `/diary`, `/search`, `/scan`, `/barcode`, `/recipes`, `/diets` |
 | **Training** | `/workout`, `/activity`, `/measurements` |
 | **Progress** | `/progress`, `/stats`, `/weight`, `/water` |
 | **Account** | `/profile`, `/settings`, `/settings/notifications`, `/settings/appearance`, `/settings/privacy`, `/settings/about` |

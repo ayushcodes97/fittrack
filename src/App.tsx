@@ -21,7 +21,6 @@ import Workout from './pages/Workout'
 import Barcode from './pages/Barcode'
 import BodyMeasurements from './pages/BodyMeasurements'
 import Recipes from './pages/Recipes'
-import MealPlanner from './pages/MealPlanner'
 import { useApp } from './store/AppContext'
 import { applyTheme, getThemeMode, onThemeChange } from './utils/theme'
 
@@ -96,7 +95,6 @@ export default function App() {
         <Route path="/programs" element={<Navigate to="/workout" replace />} />
         <Route path="/measurements" element={<BodyMeasurements />} />
         <Route path="/recipes" element={<Recipes />} />
-        <Route path="/meal-planner" element={<MealPlanner />} />
         <Route path="/diets" element={<Diets />} />
         <Route path="/progress" element={<Progress />} />
         <Route path="/stats" element={<Stats />} />
