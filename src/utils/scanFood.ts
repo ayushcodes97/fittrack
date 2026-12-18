@@ -234,6 +234,58 @@ export function parsePositiveInput(value: string): number | null {
 /** Max photo size sent to the AI (inline data limit, keeps uploads snappy) */
 export const MAX_IMAGE_MB = 6
 
+/**
+ * Keep the base64 JSON body safely under host request limits (Vercel
+ * Functions reject bodies above ~4.5 MB, and base64 adds ~33% overhead).
+ */
+const MAX_UPLOAD_BODY_CHARS = 3.5 * 1024 * 1024
+const MAX_UPLOAD_EDGE = 1600
+
+function loadImageElement(src: string): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const img = new Image()
+    img.onload = () => resolve(img)
+    img.onerror = () => reject(new Error('Could not decode that photo.'))
+    img.src = src
+  })
+}
+
+/** Downscale/re-encode oversized photos in the browser so uploads still work. */
+async function compressImageForUpload(dataUrl: string): Promise<{ base64: string; mimeType: string; dataUrl: string } | null> {
+  if (typeof document === 'undefined') return null
+  try {
+    const img = await loadImageElement(dataUrl)
+    const sourceWidth = img.naturalWidth || img.width
+    const sourceHeight = img.naturalHeight || img.height
+    if (!sourceWidth || !sourceHeight) return null
+    const longest = Math.max(sourceWidth, sourceHeight)
+    let scale = Math.min(1, MAX_UPLOAD_EDGE / longest)
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const canvas = document.createElement('canvas')
+      canvas.width = Math.max(1, Math.round(sourceWidth * scale))
+      canvas.height = Math.max(1, Math.round(sourceHeight * scale))
+      const ctx = canvas.getContext('2d')
+      if (!ctx) return null
+      // JPEG has no alpha channel; flatten transparent images onto white.
+      ctx.fillStyle = '#ffffff'
+      ctx.fillRect(0, 0, canvas.width, canvas.height)
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
+      const quality = Math.max(0.5, 0.84 - attempt * 0.08)
+      const out = canvas.toDataURL('image/jpeg', quality)
+      const comma = out.indexOf(',')
+      if (comma < 0) return null
+      const body = out.slice(comma + 1)
+      if (body.length <= MAX_UPLOAD_BODY_CHARS) {
+        return { base64: body, mimeType: 'image/jpeg', dataUrl: out }
+      }
+      scale *= 0.75
+    }
+    return null
+  } catch {
+    return null
+  }
+}
+
 /** Read a File as base64 (without the data: prefix) + its mime type */
 export function readImageFile(file: File): Promise<{ base64: string; mimeType: string; dataUrl: string }> {
   return new Promise((resolve, reject) => {
@@ -257,7 +309,19 @@ export function readImageFile(file: File): Promise<{ base64: string; mimeType: s
       const head = dataUrl.slice(0, comma)
       const body = dataUrl.slice(comma + 1)
       const mimeType = head.slice(head.indexOf(':') + 1, head.indexOf(';')) || 'image/jpeg'
-      resolve({ base64: body, mimeType, dataUrl })
+      if (body.length <= MAX_UPLOAD_BODY_CHARS) {
+        resolve({ base64: body, mimeType, dataUrl })
+        return
+      }
+      compressImageForUpload(dataUrl)
+        .then((compressed) => {
+          if (compressed) {
+            resolve(compressed)
+          } else {
+            reject(new Error('That photo is too large to upload. Take a new photo or pick a smaller one.'))
+          }
+        })
+        .catch(() => reject(new Error('Could not prepare that photo. Please try another one.')))
     }
     reader.readAsDataURL(file)
   })

@@ -432,7 +432,10 @@ function sendError(res, err) {
   if (err?.type === 'entity.too.large') {
     return res.status(413).json({ error: 'That photo is too large. Use a photo under 6 MB.', code: 'IMAGE_TOO_LARGE' });
   }
-  if (err?.type === 'entity.parse.failed') {
+  if (
+    err?.type === 'entity.parse.failed' ||
+    (err?.statusCode === 400 && /invalid json/i.test(String(err?.message ?? '')))
+  ) {
     return res.status(400).json({ error: 'The request body was not valid JSON.', code: 'VALIDATION_ERROR' });
   }
   console.error('Unexpected API error:', err);
