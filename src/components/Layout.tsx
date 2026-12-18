@@ -78,9 +78,17 @@ function SidebarProfile() {
       to="/profile"
       className="flex items-center gap-3 rounded-2xl border border-border bg-surface p-3 transition-colors hover:bg-tile"
     >
-      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent-dim text-sm font-bold text-accent">
-        {initials || <User size={17} />}
-      </div>
+      {profile.avatar ? (
+        <img
+          src={profile.avatar}
+          alt="Profile photo"
+          className="h-10 w-10 shrink-0 rounded-full object-cover"
+        />
+      ) : (
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent-dim text-sm font-bold text-accent">
+          {initials || <User size={17} />}
+        </div>
+      )}
       <div className="min-w-0">
         <p className={`truncate text-sm font-semibold ${firstName ? 'text-text' : 'text-muted'}`}>
           {firstName || 'Set up your profile'}
@@ -127,8 +135,8 @@ export default function Layout() {
                 }`
               }
             >
-              <Icon size={18} />
-              {label}
+              <Icon size={18} className="shrink-0" />
+              <span className="min-w-0 flex-1 truncate">{label}</span>
             </NavLink>
           ))}
         </nav>

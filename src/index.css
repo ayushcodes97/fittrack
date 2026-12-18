@@ -12,6 +12,10 @@
   --color-tile-hover: #e9eee7;
   --color-accent: #17795c;
   --color-accent-dim: rgba(23, 121, 92, 0.1);
+  /* Ink colour used on top of an accent fill (light: white on forest green) */
+  --color-accent-ink: #ffffff;
+  /* Complementary accent for secondary data series (light: same green) */
+  --color-accent-alt: #17795c;
   --color-text: #16211b;
   --color-muted: #6f7d74;
   --color-border: #e4e9e2;
@@ -44,8 +48,14 @@
   --color-card: #181818;
   --color-tile: #1C1C1E;
   --color-tile-hover: #2A2A2E;
-  --color-accent: #35C6A0;
-  --color-accent-dim: rgba(53, 198, 160, 0.16);
+  /* Dark accent: lime (#D5EB48) for selected buttons, highlights, progress
+     indicators and active elements. Turquoise stays as the complementary
+     accent for secondary data series. */
+  --color-accent: #D5EB48;
+  --color-accent-dim: rgba(213, 235, 72, 0.14);
+  /* Dark ink on lime fills (white on lime is unreadable) */
+  --color-accent-ink: #10180a;
+  --color-accent-alt: #35C6A0;
   --color-text: #F5F5F5;
   --color-muted: #A8A8A8;
   --color-border: #262626;
@@ -60,6 +70,13 @@
   --color-food-b: #1C1C1E;
   --color-food-c: #242424;
   color-scheme: dark;
+}
+
+/* Dark mode only: the lime accent fill needs dark ink instead of white for
+   readable labels and icons on primary/selected buttons. */
+.dark .bg-accent,
+.dark .bg-accent * {
+  color: var(--color-accent-ink);
 }
 
 html {

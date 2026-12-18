@@ -90,6 +90,8 @@ export interface Profile {
   units: Units
   accent: string
   notifications: Notifications
+  /** Profile photo as a small square JPEG data URL (optional). */
+  avatar?: string
 }
 
 export interface MacroTotals {

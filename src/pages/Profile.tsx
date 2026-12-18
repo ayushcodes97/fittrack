@@ -1,9 +1,10 @@
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, useRef } from 'react'
 import {
   Camera,
   Check,
   Droplets,
   Flame,
+  Images,
   TrendingDown,
   TrendingUp,
   User,
@@ -16,6 +17,7 @@ import { ACTIVITY_LEVELS, caloriePlan, type ActivityLevel } from '../utils/calor
 import { autoCalculateTargets } from '../utils/nutritionEngine'
 import { Card, PageHeader, Button, Input } from '../components/ui'
 import { tapSoft } from '../utils/haptics'
+import { readAvatarFile } from '../utils/image'
 
 const inputCls =
   'h-11 w-full rounded-xl border border-border bg-tile px-3.5 text-sm text-text outline-none transition-colors focus:border-accent/60'
@@ -32,6 +34,8 @@ export default function Profile() {
   const [saved, setSaved] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+  const photoRef = useRef<HTMLInputElement>(null)
+  const cameraRef = useRef<HTMLInputElement>(null)
 
   const [name, setName] = useState(profile.name)
   const [email, setEmail] = useState(profile.email ?? '')
@@ -189,6 +193,21 @@ export default function Profile() {
     .join('')
     .toUpperCase()
 
+  const pickPhoto = async (file: File | undefined) => {
+    if (!file) return
+    setError('')
+    try {
+      const avatar = await readAvatarFile(file)
+      updateProfile({ avatar })
+      tapSoft()
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not load that photo. Please try another one.')
+    } finally {
+      if (photoRef.current) photoRef.current.value = ''
+      if (cameraRef.current) cameraRef.current.value = ''
+    }
+  }
+
   return (
     <div>
       <PageHeader title="Profile" subtitle="Manage your personal details and fitness goals" />
@@ -198,12 +217,50 @@ export default function Profile() {
         <div className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6">
           {/* Avatar */}
           <div className="relative flex-shrink-0">
-            <div className="flex h-24 w-24 items-center justify-center rounded-2xl bg-accent-dim text-3xl font-extrabold text-accent">
-              {initials || <User size={36} />}
-            </div>
-            <button className="absolute bottom-0 right-0 flex h-8 w-8 items-center justify-center rounded-full bg-accent text-white hover:brightness-105 press">
+            {profile.avatar ? (
+              <img
+                src={profile.avatar}
+                alt="Profile photo"
+                className="h-24 w-24 rounded-2xl object-cover"
+              />
+            ) : (
+              <div className="flex h-24 w-24 items-center justify-center rounded-2xl bg-accent-dim text-3xl font-extrabold text-accent">
+                {initials || <User size={36} />}
+              </div>
+            )}
+            <button
+              type="button"
+              onClick={() => cameraRef.current?.click()}
+              aria-label="Take profile photo with camera"
+              className="absolute bottom-0 right-0 flex h-8 w-8 items-center justify-center rounded-full bg-accent text-white hover:brightness-105 press"
+            >
               <Camera size={16} />
             </button>
+            <button
+              type="button"
+              onClick={() => photoRef.current?.click()}
+              aria-label="Choose profile photo from gallery"
+              className="absolute bottom-0 left-0 flex h-8 w-8 items-center justify-center rounded-full bg-accent text-white hover:brightness-105 press"
+            >
+              <Images size={16} />
+            </button>
+            {/* Camera capture — `capture` opens the camera directly on mobile */}
+            <input
+              ref={cameraRef}
+              type="file"
+              accept="image/*"
+              capture="environment"
+              className="hidden"
+              onChange={(e) => void pickPhoto(e.target.files?.[0])}
+            />
+            {/* Gallery picker — no `capture`, so the OS photo picker is shown */}
+            <input
+              ref={photoRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={(e) => void pickPhoto(e.target.files?.[0])}
+            />
           </div>
 
           {/* Name & Goal */}

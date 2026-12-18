@@ -4,6 +4,7 @@ import {
   Check,
   ChefHat,
   Flame,
+  Images,
   Info,
   Loader2,
   Plus,
@@ -31,6 +32,7 @@ type AiStatus = 'loading' | 'ready' | 'not-configured' | 'offline'
 export default function Scan() {
   const { addMealEntry, addCustomFood, customFoods } = useApp()
   const fileRef = useRef<HTMLInputElement>(null)
+  const galleryRef = useRef<HTMLInputElement>(null)
   const [preview, setPreview] = useState<string | null>(null)
   const [pending, setPending] = useState<{ base64: string; mimeType: string } | null>(null)
   const [scanning, setScanning] = useState(false)
@@ -121,6 +123,7 @@ export default function Scan() {
     setQuantityInput('1')
     setServingGramsInput('')
     if (fileRef.current) fileRef.current.value = ''
+    if (galleryRef.current) galleryRef.current.value = ''
   }
 
   const addScanned = () => {
@@ -171,18 +174,32 @@ export default function Scan() {
       {/* Scan area */}
       <Card className="mb-5">
         {!preview ? (
-          <button
-            onClick={() => fileRef.current?.click()}
-            className="press flex w-full cursor-pointer flex-col items-center gap-3 rounded-2xl border-2 border-dashed border-border bg-tile px-6 py-10 transition-colors hover:border-accent/50"
-          >
+          <div className="flex flex-col items-center gap-3 rounded-2xl border-2 border-dashed border-border bg-tile px-6 py-10">
             <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-accent-dim text-accent">
               <Camera size={28} />
             </div>
             <div className="text-center">
               <p className="font-bold text-text">Take a photo of your food</p>
-              <p className="mt-1 text-xs text-muted">Tap to open the camera — or pick an image from your gallery</p>
+              <p className="mt-1 text-xs text-muted">Use the camera, or pick an image from your gallery</p>
             </div>
-          </button>
+            <div className="mt-2 flex w-full flex-col gap-2 sm:flex-row sm:justify-center">
+              <Button
+                type="button"
+                onClick={() => fileRef.current?.click()}
+                className="w-full sm:w-auto"
+              >
+                <Camera size={16} /> Take photo
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => galleryRef.current?.click()}
+                className="w-full sm:w-auto"
+              >
+                <Images size={16} /> Choose from gallery
+              </Button>
+            </div>
+          </div>
         ) : (
           <div className="space-y-4">
             <div className="relative overflow-hidden rounded-2xl">
@@ -238,11 +255,21 @@ export default function Scan() {
           </div>
         )}
 
+        {/* Camera capture — `capture` opens the camera directly on mobile */}
         <input
           ref={fileRef}
           type="file"
           accept="image/*"
           capture="environment"
+          className="hidden"
+          onChange={(e) => pickFile(e.target.files?.[0])}
+        />
+
+        {/* Gallery picker — no `capture`, so the OS photo picker is shown */}
+        <input
+          ref={galleryRef}
+          type="file"
+          accept="image/*"
           className="hidden"
           onChange={(e) => pickFile(e.target.files?.[0])}
         />

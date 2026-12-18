@@ -29,7 +29,7 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const btnVariants: Record<ButtonVariant, string> = {
   primary:
-    'bg-accent text-white hover:brightness-105 active:brightness-95 font-semibold',
+    'bg-accent text-accent-ink hover:brightness-105 active:brightness-95 font-semibold',
   outline: 'border border-border bg-tile text-text hover:bg-tile-hover active:bg-tile-hover font-medium',
   ghost: 'bg-transparent text-muted hover:text-text hover:bg-tile font-medium',
   danger: 'bg-transparent text-danger hover:bg-danger/10 font-medium',
@@ -305,7 +305,7 @@ export function Stepper({
       </div>
       <button
         onClick={() => onChange(Math.round((value + step) * 100) / 100)}
-        className="press flex h-11 w-11 cursor-pointer items-center justify-center rounded-xl bg-accent text-lg font-bold text-white transition-all hover:brightness-110"
+        className="press flex h-11 w-11 cursor-pointer items-center justify-center rounded-xl bg-accent text-lg font-bold text-accent-ink transition-all hover:brightness-110"
         aria-label="Increase"
       >
         +

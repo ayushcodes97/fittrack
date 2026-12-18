@@ -374,39 +374,42 @@ export default function Workout() {
 
   return (
     <div className="min-h-dvh bg-bg">
-      <nav className="glass-strong sticky top-0 z-40 border-b border-border px-6 py-4">
-        <div className="flex items-center justify-between">
+      <nav className="glass-strong sticky top-0 z-40 border-b border-border px-4 py-3 sm:px-6 sm:py-4">
+        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-2 sm:flex-nowrap sm:gap-3">
           <button
             onClick={() => navigate('/')}
-            className="flex items-center gap-2 text-accent font-medium press hover:bg-accent/10 rounded-lg px-3 py-1.5 transition-colors"
+            className="press inline-flex h-11 shrink-0 items-center gap-1.5 rounded-lg px-1.5 text-sm font-medium text-accent transition-colors hover:bg-accent/10 sm:gap-2 sm:px-3"
           >
-            <ChevronLeft size={18} /> Workouts
+            <ChevronLeft size={18} className="shrink-0" />
+            <span className="whitespace-nowrap">Workouts</span>
           </button>
-          <div className="flex items-center gap-3">
+          <div className="flex min-w-0 items-center justify-end gap-2 sm:ml-auto sm:gap-3">
             <button
+              type="button"
               onClick={finishWorkout}
-              className="flex items-center gap-2 px-4 py-2.5 rounded-xl border border-border bg-tile text-sm font-medium text-text press hover:bg-accent/10 transition-colors"
+              className="press inline-flex h-11 shrink-0 items-center justify-center whitespace-nowrap rounded-xl border border-border bg-tile px-2 text-sm font-medium text-text transition-colors hover:bg-accent/10 sm:px-4"
             >
               Finish
             </button>
             <button
+              type="button"
               onClick={addExercise}
-              className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-accent text-white text-sm font-medium press hover:bg-accent/90 transition-colors shadow-lg shadow-black/40"
+              className="press inline-flex h-11 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-accent px-2 text-sm font-medium text-white shadow-lg shadow-black/40 transition-colors hover:bg-accent/90 sm:gap-2 sm:px-4"
             >
-              <Plus size={18} /> Add Exercise
+              <Plus size={18} className="shrink-0" /> Add Exercise
             </button>
           </div>
         </div>
       </nav>
 
-      <div className="mx-auto w-full max-w-2xl px-6 py-6 space-y-6">
+      <div className="mx-auto w-full max-w-2xl space-y-4 px-4 py-4 sm:space-y-5 sm:px-6 sm:py-6">
         {/* Progress header */}
-        <div className="flex items-center justify-between rounded-2xl border border-border bg-surface p-6">
-          <div>
+        <div className="flex items-center justify-between gap-3 rounded-2xl border border-border bg-surface p-4 sm:p-6">
+          <div className="min-w-0">
             <h1 className="text-xl font-bold text-text">{workoutExercises.length} Exercises</h1>
             <p className="text-sm text-muted">{completedSets}/{totalSets} sets completed</p>
           </div>
-          <div className="w-24 h-24 relative">
+          <div className="relative h-20 w-20 shrink-0 sm:h-24 sm:w-24">
             <svg className="w-full h-full transform -rotate-90">
               <circle
                 cx="50%"
@@ -461,20 +464,20 @@ export default function Workout() {
         {/* Exercises list */}
         <div className="space-y-4">
           {workoutExercises.length === 0 ? (
-            <div className="text-center py-20">
-              <Dumbbell size={64} className="mx-auto mb-4 text-muted" />
+            <div className="flex flex-col items-center justify-center px-2 py-12 text-center sm:py-16">
+              <Dumbbell size={56} className="mb-4 shrink-0 text-muted" />
               <h3 className="font-bold text-text">No exercises yet</h3>
-              <p className="text-muted">Tap "Add Exercise" to start your workout</p>
+              <p className="mt-1 max-w-xs text-sm text-muted">Tap "Add Exercise" to start your workout</p>
               <button
                 onClick={addExercise}
-                className="mt-6 inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-accent text-white font-medium press hover:bg-accent/90 transition-colors shadow-lg shadow-black/40"
+                className="press mt-5 inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-accent px-5 text-sm font-medium text-white transition-colors hover:bg-accent/90 shadow-lg shadow-black/40"
               >
-                <Plus size={18} /> Add Exercise
+                <Plus size={18} className="shrink-0" /> Add Exercise
               </button>
               {workoutSessions.length > 0 && (
                 <button
                   onClick={repeatLastWorkout}
-                  className="mt-3 flex mx-auto items-center gap-2 px-5 py-2.5 rounded-xl border border-border bg-tile text-sm font-medium text-text press hover:bg-accent/10 transition-colors"
+                  className="press mt-2 inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-border bg-tile px-5 text-sm font-medium text-text transition-colors hover:bg-accent/10"
                 >
                   Repeat last workout
                 </button>
@@ -490,31 +493,33 @@ export default function Workout() {
               return (
                 <div
                   key={`${ex.exerciseId}-${exIndex}`}
-                  className={`rounded-2xl border border-border bg-surface p-5 transition-all duration-200 ${
+                  className={`min-w-0 rounded-2xl border border-border bg-surface p-4 transition-all duration-200 sm:p-5 ${
                     isActive ? 'ring-2 ring-accent/50 bg-tile shadow-lg shadow-black/20' : ''
                   }`}
                 >
-                  <div className="flex items-center justify-between mb-3">
-                    <div className="flex items-center gap-3">
-                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent-dim text-accent font-bold text-xs">
+                  <div className="mb-3 flex items-center justify-between gap-2 sm:gap-3">
+                    <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent-dim text-xs font-bold text-accent">
                         {exIndex + 1}
                       </span>
-                      <div className="flex min-w-0 flex-wrap items-center gap-2">
-                        <h3 className="truncate font-semibold text-text">{ex.name}</h3>
-                        <span className="rounded-full bg-accent-dim px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-accent">
+                      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
+                        <h3 className="min-w-0 break-words font-semibold leading-tight text-text">{ex.name}</h3>
+                        <span className="shrink-0 rounded-full bg-accent-dim px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-accent">
                           {workoutSplitById(ex.split).label}
                         </span>
                       </div>
                     </div>
                     {allCompleted ? (
-                      <CheckCircle2 size={20} className="text-accent" />
+                      <CheckCircle2 size={20} className="shrink-0 text-accent" />
                     ) : (
                       <button
+                        type="button"
                         onClick={() => removeExercise(exIndex)}
-                        className="text-muted hover:text-danger transition-colors"
+                        className="press flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-muted transition-colors hover:bg-danger/10 hover:text-danger"
                         title="Remove exercise"
+                        aria-label={`Remove ${ex.name}`}
                       >
-                        <Trash2 size={20} />
+                        <Trash2 size={18} />
                       </button>
                     )}
                   </div>
@@ -525,7 +530,7 @@ export default function Workout() {
                       return (
                         <div
                           key={set.id}
-                          className={`flex items-center justify-between gap-3 rounded-xl px-4 py-3 border transition-colors ${
+                          className={`min-w-0 rounded-xl border px-3 py-3 transition-colors sm:px-4 ${
                             set.completed
                               ? 'border-accent bg-accent/10'
                               : isCurrentSet
@@ -533,60 +538,87 @@ export default function Workout() {
                                 : 'border-border bg-transparent hover:bg-tile'
                           }`}
                         >
-                          <div className="flex items-center gap-3">
-                            <span className={`text-sm font-medium ${set.completed ? 'text-accent' : 'text-text'}`}>
-                              Set {setIndex + 1}
-                            </span>
-                            <span className="text-xs text-muted ml-auto">
-                              {set.weight}kg × {set.reps} reps
-                            </span>
-                            {set.completed && (
-                              <CheckCircle2 size={16} className="text-accent" />
-                            )}
+                          <div className="flex min-w-0 items-center justify-between gap-2">
+                            <div className="flex min-w-0 items-center gap-1.5">
+                              <span className={`whitespace-nowrap text-sm font-medium ${set.completed ? 'text-accent' : 'text-text'}`}>
+                                Set {setIndex + 1}
+                              </span>
+                              {set.completed && <CheckCircle2 size={16} className="shrink-0 text-accent" />}
+                            </div>
+                            <div className="flex shrink-0 items-center gap-2">
+                              <span className="whitespace-nowrap text-xs tabular-nums text-muted">
+                                {set.weight}kg × {set.reps} reps
+                              </span>
+                              {!set.completed && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    completeSet()
+                                    if (set.id) completeWorkoutSet(set.id)
+                                  }}
+                                  className="press inline-flex h-10 items-center justify-center rounded-lg bg-accent px-3 text-xs font-bold text-white shadow-sm shadow-black/40 transition-colors hover:bg-accent/90"
+                                >
+                                  Done
+                                </button>
+                              )}
+                            </div>
                           </div>
+
                           {!set.completed && (
-                            <div className="flex items-center gap-2">
-                              <button
-                                onClick={() => decrement('weight')}
-                                className="w-8 h-8 rounded-lg border border-border bg-tile text-sm font-bold text-text press hover:bg-accent/10 transition-colors"
-                              >
-                                <Minus size={14} />
-                              </button>
-                              <span className="w-12 text-center font-mono text-sm text-text">
-                                {set.weight}
-                              </span>
-                              <button
-                                onClick={() => increment('weight')}
-                                className="w-8 h-8 rounded-lg border border-border bg-tile text-sm font-bold text-text press hover:bg-accent/10 transition-colors"
-                              >
-                                <Plus size={14} />
-                              </button>
-                              <span className="w-16 text-xs text-muted text-center">kg</span>
-                              <button
-                                onClick={() => decrement('reps')}
-                                className="w-8 h-8 rounded-lg border border-border bg-tile text-sm font-bold text-text press hover:bg-accent/10 transition-colors"
-                              >
-                                <Minus size={14} />
-                              </button>
-                              <span className="w-12 text-center font-mono text-sm text-text">
-                                {set.reps}
-                              </span>
-                              <button
-                                onClick={() => increment('reps')}
-                                className="w-8 h-8 rounded-lg border border-border bg-tile text-sm font-bold text-text press hover:bg-accent/10 transition-colors"
-                              >
-                                <Plus size={14} />
-                              </button>
-                              <span className="w-16 text-xs text-muted text-center">reps</span>
-                              <button
-                                onClick={() => {
-                                  completeSet()
-                                  if (set.id) completeWorkoutSet(set.id)
-                                }}
-                                className="px-3 py-1.5 rounded-lg bg-accent text-white text-xs font-bold press hover:bg-accent/90 transition-colors shadow-sm shadow-black/40"
-                              >
-                                Done
-                              </button>
+                            <div className="mt-2.5 grid min-w-0 grid-cols-2 gap-2">
+                              <div className="min-w-0">
+                                <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-muted">
+                                  Weight (kg)
+                                </p>
+                                <div className="grid grid-cols-[2.5rem_minmax(0,1fr)_2.5rem] items-center gap-0.5">
+                                  <button
+                                    type="button"
+                                    onClick={() => decrement('weight')}
+                                    aria-label={`Decrease weight for set ${setIndex + 1}`}
+                                    className="press flex h-10 w-10 items-center justify-center rounded-lg border border-border bg-tile text-text transition-colors hover:bg-accent/10"
+                                  >
+                                    <Minus size={14} />
+                                  </button>
+                                  <span className="min-w-0 whitespace-nowrap text-center font-mono text-sm font-semibold tabular-nums text-text">
+                                    {set.weight}
+                                  </span>
+                                  <button
+                                    type="button"
+                                    onClick={() => increment('weight')}
+                                    aria-label={`Increase weight for set ${setIndex + 1}`}
+                                    className="press flex h-10 w-10 items-center justify-center rounded-lg border border-border bg-tile text-text transition-colors hover:bg-accent/10"
+                                  >
+                                    <Plus size={14} />
+                                  </button>
+                                </div>
+                              </div>
+
+                              <div className="min-w-0">
+                                <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-muted">
+                                  Reps
+                                </p>
+                                <div className="grid grid-cols-[2.5rem_minmax(0,1fr)_2.5rem] items-center gap-0.5">
+                                  <button
+                                    type="button"
+                                    onClick={() => decrement('reps')}
+                                    aria-label={`Decrease reps for set ${setIndex + 1}`}
+                                    className="press flex h-10 w-10 items-center justify-center rounded-lg border border-border bg-tile text-text transition-colors hover:bg-accent/10"
+                                  >
+                                    <Minus size={14} />
+                                  </button>
+                                  <span className="min-w-0 whitespace-nowrap text-center font-mono text-sm font-semibold tabular-nums text-text">
+                                    {set.reps}
+                                  </span>
+                                  <button
+                                    type="button"
+                                    onClick={() => increment('reps')}
+                                    aria-label={`Increase reps for set ${setIndex + 1}`}
+                                    className="press flex h-10 w-10 items-center justify-center rounded-lg border border-border bg-tile text-text transition-colors hover:bg-accent/10"
+                                  >
+                                    <Plus size={14} />
+                                  </button>
+                                </div>
+                              </div>
                             </div>
                           )}
                         </div>
@@ -594,10 +626,11 @@ export default function Workout() {
                     })}
                     {!allCompleted && nextSet && (
                       <button
+                        type="button"
                         onClick={addSet}
-                        className="w-full py-2.5 rounded-xl border border-dashed border-border bg-transparent text-accent text-sm font-medium press hover:bg-accent/10 transition-colors"
+                        className="press inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-dashed border-border bg-transparent px-4 py-2.5 text-sm font-medium text-accent transition-colors hover:bg-accent/10"
                       >
-                        <Plus size={14} className="mr-2" /> Add Set
+                        <Plus size={16} className="shrink-0" /> Add Set
                       </button>
                     )}
                   </div>
@@ -626,21 +659,23 @@ export default function Workout() {
         </div>
 
         {activeExercise !== null && activeExercise.completed === false && (
-          <div className="rounded-2xl border border-border bg-surface p-6">
-            <h3 className="font-bold text-text mb-4">Quick Actions</h3>
-            <div className="grid grid-cols-2 gap-3">
+          <div className="min-w-0 rounded-2xl border border-border bg-surface p-4 sm:p-6">
+            <h3 className="mb-4 font-bold text-text">Quick Actions</h3>
+            <div className="grid min-w-0 grid-cols-1 gap-2 min-[420px]:grid-cols-2 sm:gap-3">
               <button
+                type="button"
                 onClick={startRestTimer}
-                className="flex items-center justify-center gap-2 py-3 rounded-xl border border-border bg-tile text-text font-medium press hover:bg-accent/10 transition-colors"
+                className="press inline-flex h-12 min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-border bg-tile px-3 text-sm font-medium text-text transition-colors hover:bg-accent/10 sm:gap-2"
               >
-                <TimerIcon size={16} className="mr-1" />
+                <TimerIcon size={16} className="shrink-0" />
                 Rest Timer (90s)
               </button>
               <button
+                type="button"
                 onClick={addSet}
-                className="flex items-center justify-center gap-2 py-3 rounded-xl bg-accent text-white font-medium press hover:bg-accent/90 transition-colors shadow-lg shadow-black/40"
+                className="press inline-flex h-12 min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-accent px-3 text-sm font-medium text-white shadow-lg shadow-black/40 transition-colors hover:bg-accent/90 sm:gap-2"
               >
-                <Plus size={16} className="mr-1" />
+                <Plus size={16} className="shrink-0" />
                 Add Set
               </button>
             </div>

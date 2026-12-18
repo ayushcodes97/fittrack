@@ -35,7 +35,7 @@ function hexToRgba(hex: string, alpha: number): string {
 /**
  * The light theme's stock accent. While the user hasn't picked a custom
  * accent, we leave `--color-accent` alone so each theme can use its own
- * token (light = forest green, dark = teal). Any explicitly picked accent
+ * token (light = forest green, dark = lime). Any explicitly picked accent
  * overrides both themes.
  */
 const STOCK_ACCENT = '#17795c'
@@ -64,6 +64,14 @@ function AccentSync() {
  */
 function ThemeSync() {
   useEffect(() => {
+    // FITTRACK is English-only - drop any legacy language preference so
+    // English stays the permanent default.
+    try {
+      localStorage.removeItem('fittrack-language')
+    } catch {
+      // storage unavailable - nothing to clean up
+    }
+
     const media = window.matchMedia('(prefers-color-scheme: dark)')
     const apply = () => applyTheme(getThemeMode())
     apply()

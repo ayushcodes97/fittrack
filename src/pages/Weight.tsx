@@ -121,8 +121,8 @@ export default function Weight() {
                 <AreaChart data={chart} margin={{ top: 10, right: 6, left: -14, bottom: 0 }}>
                   <defs>
                     <linearGradient id="weightFill" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="var(--color-accent)" stopOpacity={0.4} />
-                      <stop offset="100%" stopColor="var(--color-accent)" stopOpacity={0.02} />
+                      <stop offset="0%" stopColor="var(--color-accent-alt)" stopOpacity={0.4} />
+                      <stop offset="100%" stopColor="var(--color-accent-alt)" stopOpacity={0.02} />
                     </linearGradient>
                   </defs>
                   <CartesianGrid strokeDasharray="3 3" stroke={gridStroke} vertical={false} />
@@ -138,10 +138,10 @@ export default function Weight() {
                   <Area
                     type="monotone"
                     dataKey="kg"
-                    stroke="var(--color-accent)"
+                    stroke="var(--color-accent-alt)"
                     strokeWidth={2.5}
                     fill="url(#weightFill)"
-                    dot={{ r: 3.5, fill: 'var(--color-accent)', strokeWidth: 0 }}
+                    dot={{ r: 3.5, fill: 'var(--color-accent-alt)', strokeWidth: 0 }}
                     activeDot={{ r: 5.5 }}
                   />
                 </AreaChart>

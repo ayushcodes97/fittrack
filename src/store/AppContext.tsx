@@ -92,6 +92,7 @@ function loadState(): PersistedState {
     profile.notifications = { ...base.profile.notifications, ...(parsed.profile?.notifications ?? {}) }
     // ensure new profile fields exist
     if (typeof profile.email !== 'string') profile.email = ''
+    if (typeof profile.avatar !== 'string') profile.avatar = ''
     if (typeof profile.carbsTarget !== 'number') profile.carbsTarget = 0
     if (typeof profile.fatTarget !== 'number') profile.fatTarget = 0
     if (typeof profile.fiberTarget !== 'number') profile.fiberTarget = 0

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ChevronLeft, Monitor, Moon, Sun, Palette, Ruler, Globe } from 'lucide-react'
+import { ChevronLeft, Monitor, Moon, Sun, Palette, Ruler } from 'lucide-react'
 import { useApp } from '../store/AppContext'
 import { Card } from '../components/ui'
 import { tapSoft } from '../utils/haptics'
@@ -8,6 +8,7 @@ import { getThemeMode, setThemeMode, type ThemeMode } from '../utils/theme'
 
 const ACCENTS = [
   { name: 'Teal', value: '#35C6A0' },
+  { name: 'Lime', value: '#D5EB48' },
   { name: 'Forest', value: '#17795c' },
   { name: 'Mint', value: '#2fa37a' },
   { name: 'Ocean', value: '#2a9d8f' },
@@ -18,36 +19,33 @@ const ACCENTS = [
   { name: 'Amber', value: '#d99a3e' },
 ]
 
+/** Readable ink for the check mark drawn on top of an accent swatch. */
+function accentInk(hex: string): string {
+  const match = /^#?([0-9a-f]{6})$/i.exec(hex.trim())
+  if (!match) return '#ffffff'
+  const value = parseInt(match[1], 16)
+  const r = (value >> 16) & 255
+  const g = (value >> 8) & 255
+  const b = value & 255
+  const luminance = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255
+  return luminance > 0.6 ? '#14211b' : '#ffffff'
+}
+
 const THEME_MODES: Array<{ key: ThemeMode; label: string; desc: string; icon: React.ComponentType<{ size?: number }> }> = [
   { key: 'light', label: 'Light Mode', desc: 'Always use light theme', icon: Sun },
   { key: 'dark', label: 'Dark Mode', desc: 'Always use dark theme', icon: Moon },
   { key: 'system', label: 'System Default', desc: 'Match your device setting', icon: Monitor },
 ]
 
-const LANGUAGES = [
-  { code: 'en', name: 'English' },
-  { code: 'hi', name: 'हिन्दी (Hindi)' },
-  { code: 'es', name: 'Español' },
-  { code: 'fr', name: 'Français' },
-  { code: 'de', name: 'Deutsch' },
-]
-
 export default function SettingsAppearance() {
   const { profile, updateProfile } = useApp()
   const [themeMode, setThemeModeState] = useState<ThemeMode>(() => getThemeMode())
-  const [language, setLanguage] = useState(() => localStorage.getItem('fittrack-language') ?? 'en')
 
   // The <html>.dark class is applied by the shared theme helper and kept in
   // sync app-wide by <ThemeSync /> in App.tsx
   const handleThemeChange = (mode: ThemeMode) => {
     setThemeModeState(mode)
     setThemeMode(mode)
-    tapSoft()
-  }
-
-  const handleLanguageChange = (code: string) => {
-    setLanguage(code)
-    localStorage.setItem('fittrack-language', code)
     tapSoft()
   }
 
@@ -117,7 +115,7 @@ export default function SettingsAppearance() {
               style={{ backgroundColor: a.value }}
             >
               {profile.accent === a.value && (
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className="text-white">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" style={{ color: accentInk(a.value) }}>
                   <path d="M20 6 9 17l-5-5" />
                 </svg>
               )}
@@ -156,36 +154,6 @@ export default function SettingsAppearance() {
                     <path d="M20 6 9 17l-5-5" />
                   </svg>
                 </div>
-              )}
-            </button>
-          ))}
-        </div>
-      </Card>
-
-      {/* Language */}
-      <Card className="mb-5">
-        <h3 className="mb-4 flex items-center gap-2 font-bold text-text">
-          <Globe size={17} className="text-accent" /> Language
-        </h3>
-        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-          {LANGUAGES.map((lang) => (
-            <button
-              key={lang.code}
-              onClick={() => handleLanguageChange(lang.code)}
-              className={`press flex items-center gap-3 rounded-xl border px-4 py-3 transition-all ${
-                language === lang.code
-                  ? 'border-accent bg-accent-dim text-accent'
-                  : 'border-border bg-tile text-text hover:border-accent/50'
-              }`}
-            >
-              <span className="text-xl">{lang.code === 'en' ? '🇺🇸' : lang.code === 'hi' ? '🇮🇳' : lang.code === 'es' ? '🇪🇸' : lang.code === 'fr' ? '🇫🇷' : '🇩🇪'}</span>
-              <span className="font-medium">{lang.name}</span>
-              {language === lang.code && (
-                <span className="ml-auto flex h-5 w-5 items-center justify-center rounded-full bg-accent text-white">
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3">
-                    <path d="M20 6 9 17l-5-5" />
-                  </svg>
-                </span>
               )}
             </button>
           ))}
