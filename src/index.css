@@ -4,18 +4,18 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  /* Clean light theme — off-white canvas, white cards, forest-green accent */
+  /* Clean light theme — off-white canvas, white cards, mint/teal accent */
   --color-bg: #f3f6f1;
   --color-surface: #ffffff;
   --color-card: #ffffff;
   --color-tile: #f1f4ef;
   --color-tile-hover: #e9eee7;
-  --color-accent: #17795c;
-  --color-accent-dim: rgba(23, 121, 92, 0.1);
-  /* Ink colour used on top of an accent fill (light: white on forest green) */
+  --color-accent: #63B3ED;
+  --color-accent-dim: rgba(99, 179, 237, 0.1);
+  /* Ink colour used on top of an accent fill (light: white on mint) */
   --color-accent-ink: #ffffff;
-  /* Complementary accent for secondary data series (light: same green) */
-  --color-accent-alt: #17795c;
+  /* Complementary accent for secondary data series (light: same mint) */
+  --color-accent-alt: #63B3ED;
   --color-text: #16211b;
   --color-muted: #6f7d74;
   --color-border: #e4e9e2;

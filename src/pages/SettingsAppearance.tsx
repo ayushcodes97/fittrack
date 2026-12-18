@@ -1,35 +1,10 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ChevronLeft, Monitor, Moon, Sun, Palette, Ruler } from 'lucide-react'
+import { ChevronLeft, Monitor, Moon, Sun, Ruler } from 'lucide-react'
 import { useApp } from '../store/AppContext'
 import { Card } from '../components/ui'
 import { tapSoft } from '../utils/haptics'
 import { getThemeMode, setThemeMode, type ThemeMode } from '../utils/theme'
-
-const ACCENTS = [
-  { name: 'Teal', value: '#35C6A0' },
-  { name: 'Lime', value: '#D5EB48' },
-  { name: 'Forest', value: '#17795c' },
-  { name: 'Mint', value: '#2fa37a' },
-  { name: 'Ocean', value: '#2a9d8f' },
-  { name: 'Sky', value: '#4a90c2' },
-  { name: 'Indigo', value: '#5b6cc4' },
-  { name: 'Plum', value: '#8a63c9' },
-  { name: 'Clay', value: '#d97757' },
-  { name: 'Amber', value: '#d99a3e' },
-]
-
-/** Readable ink for the check mark drawn on top of an accent swatch. */
-function accentInk(hex: string): string {
-  const match = /^#?([0-9a-f]{6})$/i.exec(hex.trim())
-  if (!match) return '#ffffff'
-  const value = parseInt(match[1], 16)
-  const r = (value >> 16) & 255
-  const g = (value >> 8) & 255
-  const b = value & 255
-  const luminance = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255
-  return luminance > 0.6 ? '#14211b' : '#ffffff'
-}
 
 const THEME_MODES: Array<{ key: ThemeMode; label: string; desc: string; icon: React.ComponentType<{ size?: number }> }> = [
   { key: 'light', label: 'Light Mode', desc: 'Always use light theme', icon: Sun },
@@ -88,36 +63,6 @@ export default function SettingsAppearance() {
                     <path d="M20 6 9 17l-5-5" />
                   </svg>
                 </div>
-              )}
-            </button>
-          ))}
-        </div>
-      </Card>
-
-      {/* Accent Color */}
-      <Card className="mb-5">
-        <h3 className="mb-4 flex items-center gap-2 font-bold text-text">
-          <Palette size={17} className="text-accent" /> Accent Color
-        </h3>
-        <p className="mb-4 text-sm text-muted">This color is used for buttons, highlights, and active states throughout the app.</p>
-        <div className="flex gap-3 flex-wrap">
-          {ACCENTS.map((a) => (
-            <button
-              key={a.value}
-              onClick={() => {
-                updateProfile({ accent: a.value })
-                tapSoft()
-              }}
-              aria-label={`Accent ${a.name}`}
-              className={`press flex h-12 w-12 cursor-pointer items-center justify-center rounded-full border-2 transition-all ${
-                profile.accent === a.value ? 'scale-110 border-white/80 shadow-lg' : 'border-transparent hover:scale-105'
-              }`}
-              style={{ backgroundColor: a.value }}
-            >
-              {profile.accent === a.value && (
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" style={{ color: accentInk(a.value) }}>
-                  <path d="M20 6 9 17l-5-5" />
-                </svg>
               )}
             </button>
           ))}

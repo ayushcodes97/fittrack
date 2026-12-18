@@ -17,7 +17,7 @@ export default function AuthBackground() {
       {particles.map((p, i) => (
         <div
           key={i}
-          className="absolute rounded-full bg-[#35C6A0]/8 blur-[80px]"
+          className="absolute rounded-full bg-accent/8 blur-[80px]"
           style={{
             left: `${p.x}%`,
             top: `${p.y}%`,

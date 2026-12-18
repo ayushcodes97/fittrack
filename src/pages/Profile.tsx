@@ -495,7 +495,7 @@ export default function Profile() {
             <div>
               <label className={labelCls}>
                 <span className="flex items-center gap-1.5">
-                  <Droplets size={12} className="text-[water]" /> Carbs (g)
+                  <Droplets size={12} className="text-accent" /> Carbs (g)
                 </span>
               </label>
               <Input type="number" min={0} max={800} value={carbsTarget} onChange={(e) => setCarbsTarget(e.target.value)} placeholder="Carbs" />
@@ -503,7 +503,7 @@ export default function Profile() {
             <div>
               <label className={labelCls}>
                 <span className="flex items-center gap-1.5">
-                  <Droplets size={12} className="text-[fat]" /> Fat (g)
+                  <Droplets size={12} className="text-accent" /> Fat (g)
                 </span>
               </label>
               <Input type="number" min={0} max={200} value={fatTarget} onChange={(e) => setFatTarget(e.target.value)} placeholder="Fat" />
@@ -511,7 +511,7 @@ export default function Profile() {
             <div className="sm:col-span-2 lg:col-span-2">
               <label className={labelCls}>
                 <span className="flex items-center gap-1.5">
-                  <Droplets size={12} className="text-[fat]" /> Fiber (g)
+                  <Droplets size={12} className="text-accent" /> Fiber (g)
                 </span>
               </label>
               <Input type="number" min={0} max={100} value={fiberTarget} onChange={(e) => setFiberTarget(e.target.value)} placeholder="Fiber" />
@@ -519,7 +519,7 @@ export default function Profile() {
             <div>
               <label className={labelCls}>
                 <span className="flex items-center gap-1.5">
-                  <Droplets size={12} className="text-water" /> Water (ml)
+                  <Droplets size={12} className="text-accent" /> Water (ml)
                 </span>
               </label>
               <Input type="number" min={250} max={10000} value={waterTarget} onChange={(e) => setWaterTarget(e.target.value)} placeholder="Water" />
@@ -528,7 +528,7 @@ export default function Profile() {
 
           {/* Action Buttons */}
           <div className="mt-4 flex flex-wrap gap-3">
-            <Button onClick={autoCalc} variant="outline" disabled={!recommendedTargets}>
+            <Button onClick={autoCalc} variant="primary">
               <Flame size={16} /> Auto-Calculate from Profile
             </Button>
             <Button onClick={resetToRecommended} variant="outline" disabled={!recommendedTargets}>

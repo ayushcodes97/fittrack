@@ -181,7 +181,7 @@ export default function Weight() {
                     >
                       <div
                         className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${
-                          diff < 0 ? 'bg-accent-dim text-accent' : diff > 0 ? 'bg-[#fbbf24]/15 text-fat-ink' : 'bg-border text-muted'
+                          diff < 0 ? 'bg-accent-dim text-accent' : diff > 0 ? 'bg-accent-dim text-accent' : 'bg-border text-muted'
                         }`}
                       >
                         {diff < 0 ? <ArrowDownRight size={16} /> : diff > 0 ? <ArrowUpRight size={16} /> : <Scale size={16} />}

@@ -38,7 +38,7 @@ function hexToRgba(hex: string, alpha: number): string {
  * token (light = forest green, dark = lime). Any explicitly picked accent
  * overrides both themes.
  */
-const STOCK_ACCENT = '#17795c'
+const STOCK_ACCENT = '#63B3ED'
 
 function AccentSync() {
   const { profile } = useApp()
