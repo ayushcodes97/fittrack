@@ -1,76 +1,174 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="360" viewBox="0 0 1200 360" role="img" aria-labelledby="title desc">
-  <title id="title">FitTrack — Fitness and nutrition tracking</title>
-  <desc id="desc">A dark teal product banner for the FitTrack fitness and nutrition app.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="500" viewBox="0 0 1600 500" role="img" aria-labelledby="title desc">
+  <title id="title">FITTRACK — Train with intent. Fuel with clarity.</title>
+  <desc id="desc">Dark teal FITTRACK banner with the apple-and-bolt logo, tagline, feature labels, and a stylized nutrition, hydration, and workout dashboard using the app's real design colors.</desc>
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#050706"/>
-      <stop offset="0.55" stop-color="#0a1210"/>
-      <stop offset="1" stop-color="#07100d"/>
+      <stop offset="0" stop-color="#040706"/>
+      <stop offset="0.55" stop-color="#07100d"/>
+      <stop offset="1" stop-color="#030504"/>
     </linearGradient>
     <radialGradient id="glow" cx="50%" cy="50%" r="50%">
-      <stop offset="0" stop-color="#35c6a0" stop-opacity="0.28"/>
+      <stop offset="0" stop-color="#35c6a0" stop-opacity="0.22"/>
+      <stop offset="0.55" stop-color="#35c6a0" stop-opacity="0.07"/>
       <stop offset="1" stop-color="#35c6a0" stop-opacity="0"/>
     </radialGradient>
+    <radialGradient id="waterGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#63a4e0" stop-opacity="0.18"/>
+      <stop offset="1" stop-color="#63a4e0" stop-opacity="0"/>
+    </radialGradient>
     <linearGradient id="accent" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#55e2bc"/>
-      <stop offset="1" stop-color="#20a77f"/>
+      <stop offset="0" stop-color="#86f2d4"/>
+      <stop offset="0.5" stop-color="#35c6a0"/>
+      <stop offset="1" stop-color="#1d8f70"/>
     </linearGradient>
-    <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%">
-      <feDropShadow dx="0" dy="12" stdDeviation="18" flood-color="#000000" flood-opacity="0.45"/>
-    </filter>
-    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
-      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#35c6a0" stroke-opacity="0.045" stroke-width="1"/>
+    <linearGradient id="ring" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#86f2d4"/>
+      <stop offset="1" stop-color="#35c6a0"/>
+    </linearGradient>
+    <linearGradient id="bar" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#55e2bc"/>
+      <stop offset="1" stop-color="#1f9677"/>
+    </linearGradient>
+    <linearGradient id="card" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#131b18"/>
+      <stop offset="1" stop-color="#0d1311"/>
+    </linearGradient>
+    <pattern id="grid" width="36" height="36" patternUnits="userSpaceOnUse">
+      <path d="M 36 0 L 0 0 0 36" fill="none" stroke="#35c6a0" stroke-opacity="0.045" stroke-width="1"/>
     </pattern>
+    <clipPath id="frame">
+      <rect width="1600" height="500" rx="36"/>
+    </clipPath>
+
+    <!-- Shared FITTRACK apple + energy bolt mark (from src/components/LogoMark.tsx) -->
+    <g id="mark">
+      <path d="M12 7.3c-.9-.5-1.9-.8-3-.8-2.9 0-4.5 2.1-4.5 5.3 0 3.9 2.7 8.2 5 8.2.8 0 1.6-.4 2.5-.4s1.7.4 2.5.4c2.3 0 5-4.3 5-8.2 0-3.2-1.6-5.3-4.5-5.3-1.1 0-2.1.3-3 .8z" fill="#f4f8f6"/>
+      <path d="M12.7 6.6c-.2-1.9.7-3.4 2.5-4.1.2 1.9-.7 3.4-2.5 4.1z" fill="#f4f8f6"/>
+      <path d="M13.1 10.6 9.4 15.5h2.2l-1 4.1 3.8-5.2h-2.2z" fill="url(#accent)" stroke="url(#accent)" stroke-width="0.6" stroke-linejoin="round"/>
+    </g>
   </defs>
 
-  <rect width="1200" height="360" rx="30" fill="url(#bg)"/>
-  <rect width="1200" height="360" rx="30" fill="url(#grid)"/>
-  <circle cx="930" cy="100" r="330" fill="url(#glow)"/>
-  <circle cx="1080" cy="330" r="260" fill="url(#glow)" opacity="0.55"/>
+  <!-- Canvas -->
+  <g clip-path="url(#frame)">
+    <rect width="1600" height="500" fill="url(#bg)"/>
+    <rect x="2" y="2" width="1596" height="496" fill="url(#grid)"/>
+    <circle cx="210" cy="-20" r="420" fill="url(#glow)" opacity="0.5"/>
+    <circle cx="1230" cy="200" r="430" fill="url(#glow)" opacity="0.8"/>
+    <circle cx="1100" cy="540" r="300" fill="url(#waterGlow)" opacity="0.55"/>
+  </g>
+  <rect x="1" y="1" width="1598" height="498" rx="35" fill="none" stroke="#1b2924" stroke-width="1.5"/>
 
-  <g filter="url(#shadow)">
-    <rect x="72" y="76" width="88" height="88" rx="25" fill="#111a17" stroke="#35c6a0" stroke-opacity="0.42"/>
-    <g transform="translate(91 96)" fill="url(#accent)">
-      <rect x="0" y="18" width="8" height="24" rx="4"/>
-      <rect x="11" y="10" width="8" height="40" rx="4"/>
-      <rect x="22" y="24" width="8" height="12" rx="4"/>
-      <rect x="33" y="14" width="8" height="32" rx="4"/>
-      <rect x="44" y="23" width="8" height="14" rx="4"/>
-      <rect x="55" y="8" width="8" height="44" rx="4"/>
-      <rect x="4" y="26" width="55" height="7" rx="3.5"/>
-    </g>
+  <!-- Brand lockup -->
+  <rect x="88" y="98" width="96" height="96" rx="28" fill="#000000" opacity="0.55"/>
+  <rect x="88" y="92" width="96" height="96" rx="28" fill="url(#card)" stroke="#2d4a40" stroke-width="1.5"/>
+  <rect x="89" y="93" width="94" height="94" rx="27" fill="none" stroke="#35c6a0" stroke-opacity="0.22"/>
+  <use href="#mark" transform="translate(103 103.5) scale(2.75)"/>
+
+  <text x="212" y="150" fill="#f4f8f6" font-family="Manrope, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="64" font-weight="800" letter-spacing="2.5">FITTRACK</text>
+  <text x="214" y="194" fill="#8fe3ca" font-family="Manrope, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="23" font-weight="500" letter-spacing="0.3">Train with intent. Fuel with clarity.</text>
+
+  <line x1="88" y1="238" x2="730" y2="238" stroke="#1d2c27" stroke-width="1"/>
+
+  <text x="88" y="284" fill="#dbe8e2" font-family="Manrope, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="20" font-weight="600">A local-first fitness &amp; nutrition tracker</text>
+  <text x="88" y="312" fill="#8fa69d" font-family="Manrope, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="15" font-weight="500">Food diary, workouts, and progress in one focused place.</text>
+
+  <!-- Feature pills -->
+  <g font-family="Manrope, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="12.5" font-weight="700" letter-spacing="1.5">
+    <rect x="88" y="342" width="154" height="44" rx="22" fill="#35c6a0" fill-opacity="0.10" stroke="#35c6a0" stroke-opacity="0.30"/>
+    <circle cx="112" cy="364" r="4" fill="#55e2bc"/>
+    <text x="126" y="368.5" fill="#9bebd3">NUTRITION</text>
+
+    <rect x="254" y="342" width="144" height="44" rx="22" fill="#35c6a0" fill-opacity="0.10" stroke="#35c6a0" stroke-opacity="0.30"/>
+    <circle cx="278" cy="364" r="4" fill="#55e2bc"/>
+    <text x="292" y="368.5" fill="#9bebd3">TRAINING</text>
+
+    <rect x="410" y="342" width="142" height="44" rx="22" fill="#35c6a0" fill-opacity="0.10" stroke="#35c6a0" stroke-opacity="0.30"/>
+    <circle cx="434" cy="364" r="4" fill="#55e2bc"/>
+    <text x="448" y="368.5" fill="#9bebd3">PROGRESS</text>
   </g>
 
-  <text x="190" y="122" fill="#f4f8f6" font-family="Arial, Helvetica, sans-serif" font-size="58" font-weight="800" letter-spacing="2">FITTRACK</text>
-  <text x="192" y="166" fill="#8da39c" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="500">Train with intent. Fuel with clarity.</text>
-  <text x="192" y="207" fill="#d6e2de" font-family="Arial, Helvetica, sans-serif" font-size="17">A polished, local-first fitness and nutrition tracker.</text>
+  <text x="88" y="428" fill="#7e958c" font-family="Manrope, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="500" letter-spacing="0.3">Web + Android  •  Local-first  •  No account required</text>
 
-  <g transform="translate(192 237)" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700">
-    <rect width="105" height="34" rx="17" fill="#35c6a0" fill-opacity="0.12" stroke="#35c6a0" stroke-opacity="0.28"/>
-    <circle cx="19" cy="17" r="4" fill="#35c6a0"/>
-    <text x="32" y="22" fill="#8fe3ca">NUTRITION</text>
-    <rect x="117" width="103" height="34" rx="17" fill="#35c6a0" fill-opacity="0.12" stroke="#35c6a0" stroke-opacity="0.28"/>
-    <circle cx="136" cy="17" r="4" fill="#35c6a0"/>
-    <text x="149" y="22" fill="#8fe3ca">WORKOUTS</text>
-    <rect x="232" width="91" height="34" rx="17" fill="#35c6a0" fill-opacity="0.12" stroke="#35c6a0" stroke-opacity="0.28"/>
-    <circle cx="251" cy="17" r="4" fill="#35c6a0"/>
-    <text x="264" y="22" fill="#8fe3ca">PROGRESS</text>
-  </g>
+  <!-- Dashboard preview cluster -->
+  <g font-family="Manrope, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif">
+    <!-- Main nutrition card -->
+    <rect x="850" y="82" width="478" height="364" rx="28" fill="#000000" opacity="0.45"/>
+    <rect x="850" y="68" width="478" height="364" rx="28" fill="url(#card)" stroke="#243330" stroke-width="1.5"/>
+    <path d="M882 69.5 H1296" stroke="#ffffff" stroke-opacity="0.05" stroke-width="1"/>
+    <text x="882" y="112" fill="#f5f5f5" font-size="19" font-weight="700">Today's Nutrition</text>
+    <rect x="1226" y="92" width="68" height="26" rx="13" fill="#35c6a0" fill-opacity="0.10" stroke="#35c6a0" stroke-opacity="0.28"/>
+    <circle cx="1242" cy="105" r="3" fill="#55e2bc"/>
+    <text x="1250" y="109" fill="#9bebd3" font-size="10" font-weight="700" letter-spacing="0.8">TODAY</text>
 
-  <g transform="translate(934 70)" fill="none" filter="url(#shadow)">
-    <circle cx="92" cy="92" r="82" stroke="#1d2c27" stroke-width="18"/>
-    <circle cx="92" cy="92" r="82" stroke="#35c6a0" stroke-width="18" stroke-linecap="round" stroke-dasharray="322 515" transform="rotate(-90 92 92)"/>
-    <circle cx="92" cy="92" r="49" stroke="#1d2c27" stroke-width="12"/>
-    <circle cx="92" cy="92" r="49" stroke="#4ade80" stroke-width="12" stroke-linecap="round" stroke-dasharray="185 308" transform="rotate(-90 92 92)"/>
-    <text x="92" y="89" fill="#f4f8f6" stroke="none" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="25" font-weight="800">57%</text>
-    <text x="92" y="109" fill="#8da39c" stroke="none" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="600">DAILY GOAL</text>
-  </g>
+    <!-- Calorie ring (no fabricated values) -->
+    <circle cx="972" cy="212" r="64" fill="none" stroke="#1d2925" stroke-width="14"/>
+    <circle cx="972" cy="212" r="64" fill="none" stroke="url(#ring)" stroke-width="14" stroke-linecap="round" stroke-dasharray="289 402" transform="rotate(-90 972 212)"/>
+    <use href="#mark" transform="translate(952.8 190.4) scale(1.6)"/>
 
-  <g transform="translate(800 248)">
-    <rect width="244" height="58" rx="18" fill="#111a17" stroke="#24332e"/>
-    <rect x="20" y="17" width="82" height="7" rx="3.5" fill="#35c6a0"/>
-    <rect x="20" y="33" width="132" height="7" rx="3.5" fill="#263d36"/>
-    <rect x="168" y="16" width="52" height="26" rx="13" fill="#35c6a0" fill-opacity="0.14"/>
-    <text x="194" y="34" fill="#8fe3ca" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="800">+24%</text>
+    <!-- Macro bars -->
+    <text x="1088" y="160" fill="#dce8e2" font-size="12.5" font-weight="600">Protein</text>
+    <rect x="1088" y="171" width="208" height="8" rx="4" fill="#1c2824"/>
+    <rect x="1088" y="171" width="146" height="8" rx="4" fill="#e58276"/>
+
+    <text x="1088" y="210" fill="#dce8e2" font-size="12.5" font-weight="600">Carbs</text>
+    <rect x="1088" y="221" width="208" height="8" rx="4" fill="#1c2824"/>
+    <rect x="1088" y="221" width="112" height="8" rx="4" fill="#9b8ae4"/>
+
+    <text x="1088" y="260" fill="#dce8e2" font-size="12.5" font-weight="600">Fats</text>
+    <rect x="1088" y="271" width="208" height="8" rx="4" fill="#1c2824"/>
+    <rect x="1088" y="271" width="90" height="8" rx="4" fill="#e2b85c"/>
+
+    <line x1="882" y1="312" x2="1296" y2="312" stroke="#1e2b27" stroke-width="1"/>
+
+    <!-- Weekly overview (illustrative bars, no values) -->
+    <text x="882" y="342" fill="#afc2ba" font-size="11" font-weight="700" letter-spacing="1.1">WEEKLY OVERVIEW</text>
+    <line x1="1166" y1="338" x2="1196" y2="338" stroke="#35c6a0" stroke-opacity="0.5" stroke-width="1.5" stroke-dasharray="4 4"/>
+    <text x="1203" y="342" fill="#8fa69d" font-size="10.5" font-weight="500">Target</text>
+
+    <line x1="892" y1="352" x2="1284" y2="352" stroke="#35c6a0" stroke-opacity="0.32" stroke-width="1.2" stroke-dasharray="4 5"/>
+    <rect x="892" y="378" width="28" height="26" rx="7" fill="url(#bar)" opacity="0.5"/>
+    <rect x="952" y="362" width="28" height="42" rx="7" fill="url(#bar)" opacity="0.6"/>
+    <rect x="1012" y="372" width="28" height="32" rx="7" fill="url(#bar)" opacity="0.65"/>
+    <rect x="1072" y="352" width="28" height="52" rx="7" fill="url(#bar)" opacity="0.75"/>
+    <rect x="1132" y="366" width="28" height="38" rx="7" fill="url(#bar)" opacity="0.8"/>
+    <rect x="1192" y="340" width="28" height="64" rx="7" fill="url(#bar)"/>
+    <rect x="1252" y="350" width="28" height="54" rx="7" fill="url(#bar)"/>
+
+    <!-- Hydration card -->
+    <rect x="1346" y="80" width="200" height="172" rx="26" fill="#000000" opacity="0.45"/>
+    <rect x="1346" y="68" width="200" height="172" rx="26" fill="url(#card)" stroke="#243330" stroke-width="1.5"/>
+    <path d="M1372 69.5 H1520" stroke="#ffffff" stroke-opacity="0.05" stroke-width="1"/>
+    <text x="1370" y="102" fill="#f5f5f5" font-size="14" font-weight="700">Hydration</text>
+    <circle cx="1446" cy="158" r="34" fill="none" stroke="#1a2a34" stroke-width="10"/>
+    <circle cx="1446" cy="158" r="34" fill="none" stroke="#63a4e0" stroke-width="10" stroke-linecap="round" stroke-dasharray="132 214" transform="rotate(-90 1446 158)"/>
+    <path d="M1446 143c0 0-9 11.5-9 18a9 9 0 0 0 18 0c0-6.5-9-18-9-18z" fill="#63a4e0"/>
+    <path d="M1442 162c0 3 2 5 5 5.5" fill="none" stroke="#bfe0fb" stroke-width="1.5" stroke-linecap="round" opacity="0.8"/>
+    <text x="1446" y="220" fill="#8fa69d" font-size="10.5" font-weight="500" text-anchor="middle">Daily water</text>
+
+    <!-- Workout card -->
+    <rect x="1346" y="270" width="200" height="174" rx="26" fill="#000000" opacity="0.45"/>
+    <rect x="1346" y="258" width="200" height="174" rx="26" fill="url(#card)" stroke="#243330" stroke-width="1.5"/>
+    <path d="M1372 259.5 H1520" stroke="#ffffff" stroke-opacity="0.05" stroke-width="1"/>
+    <text x="1370" y="292" fill="#f5f5f5" font-size="15" font-weight="700">Push Day</text>
+    <text x="1370" y="310" fill="#8fa69d" font-size="10.5" font-weight="500">Strength workout</text>
+
+    <circle cx="1379" cy="332" r="6" fill="#35c6a0" fill-opacity="0.16" stroke="#35c6a0" stroke-opacity="0.6" stroke-width="1.4"/>
+    <path d="M1376 332.2l2 2.1 4-4.2" fill="none" stroke="#7ff0d0" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="1394" y="328" width="128" height="8" rx="4" fill="#1c2824"/>
+    <rect x="1394" y="328" width="92" height="8" rx="4" fill="#35c6a0" opacity="0.85"/>
+
+    <circle cx="1379" cy="354" r="6" fill="#35c6a0" fill-opacity="0.16" stroke="#35c6a0" stroke-opacity="0.6" stroke-width="1.4"/>
+    <path d="M1376 354.2l2 2.1 4-4.2" fill="none" stroke="#7ff0d0" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="1394" y="350" width="128" height="8" rx="4" fill="#1c2824"/>
+    <rect x="1394" y="350" width="108" height="8" rx="4" fill="#35c6a0" opacity="0.62"/>
+
+    <circle cx="1379" cy="376" r="6" fill="none" stroke="#3a4a44" stroke-width="1.4"/>
+    <rect x="1394" y="372" width="128" height="8" rx="4" fill="#1c2824"/>
+    <rect x="1394" y="372" width="56" height="8" rx="4" fill="#35c6a0" opacity="0.32"/>
+
+    <rect x="1368" y="396" width="100" height="24" rx="12" fill="#35c6a0" fill-opacity="0.10" stroke="#35c6a0" stroke-opacity="0.28"/>
+    <text x="1418" y="411.5" fill="#9bebd3" font-size="10" font-weight="700" text-anchor="middle">Rest timer</text>
+    <rect x="1476" y="396" width="48" height="24" rx="12" fill="#e2b85c" fill-opacity="0.10" stroke="#e2b85c" stroke-opacity="0.28"/>
+    <text x="1500" y="411.5" fill="#f0ce84" font-size="10" font-weight="700" text-anchor="middle">PRs</text>
   </g>
 </svg>
