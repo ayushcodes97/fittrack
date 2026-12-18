@@ -334,38 +334,79 @@ export function exerciseVolumes(sessions: WorkoutSession[]): ExerciseVolume[] {
 export interface PersonalRecord {
   exerciseId: string
   exerciseName: string
+  /** Heaviest completed set in the session (most reps wins a tie) */
   weightKg: number
+  /** Reps in the heaviest completed set */
   reps: number
+  /** Completed sets for this exercise in the session */
+  sets: number
+  /** Σ (weight × reps) across completed sets in the session */
   volume: number
   date: string
 }
 
-/** Best weight × reps set per exercise across all completed workout sets */
+interface PRSessionAggregate extends PersonalRecord {
+  totalReps: number
+}
+
+function isBetterPR(candidate: PRSessionAggregate, existing: PRSessionAggregate): boolean {
+  if (candidate.volume !== existing.volume) return candidate.volume > existing.volume
+  if (candidate.totalReps !== existing.totalReps) return candidate.totalReps > existing.totalReps
+  if (candidate.sets !== existing.sets) return candidate.sets > existing.sets
+  if (candidate.weightKg !== existing.weightKg) return candidate.weightKg > existing.weightKg
+  return candidate.date > existing.date
+}
+
+/**
+ * Best session per exercise by total completed volume (weight × reps × sets).
+ * Only completed sets with reps are counted; bodyweight sets (weight 0) are
+ * ranked by total reps when volume is tied.
+ */
 export function computePRs(sessions: WorkoutSession[]): PersonalRecord[] {
-  const prs = new Map<string, PersonalRecord>()
+  const best = new Map<string, PRSessionAggregate>()
   for (const s of sessions) {
+    const perSession = new Map<string, PRSessionAggregate>()
     for (const ex of s.exercises ?? []) {
       for (const set of ex.sets ?? []) {
         if (!set.completed) continue
-        const weightKg = Number.isFinite(set.weightKg) ? set.weightKg : 0
-        const reps = Number.isFinite(set.reps) ? set.reps : 0
-        if (weightKg <= 0 && reps <= 0) continue
-        const volume = weightKg * reps
-        const existing = prs.get(ex.exerciseId)
-        if (!existing || volume > existing.volume) {
-          prs.set(ex.exerciseId, {
-            exerciseId: ex.exerciseId,
-            exerciseName: ex.exerciseName,
-            weightKg,
-            reps,
-            volume,
-            date: s.date,
-          })
+        const weightKg = Number.isFinite(set.weightKg) && set.weightKg > 0 ? set.weightKg : 0
+        const reps = Number.isFinite(set.reps) && set.reps > 0 ? set.reps : 0
+        if (reps <= 0) continue
+        const cur = perSession.get(ex.exerciseId) ?? {
+          exerciseId: ex.exerciseId,
+          exerciseName: ex.exerciseName,
+          weightKg: 0,
+          reps: 0,
+          sets: 0,
+          totalReps: 0,
+          volume: 0,
+          date: s.date,
         }
+        cur.sets += 1
+        cur.totalReps += reps
+        cur.volume += weightKg * reps
+        if (weightKg > cur.weightKg || (weightKg === cur.weightKg && reps > cur.reps)) {
+          cur.weightKg = weightKg
+          cur.reps = reps
+        }
+        if (!cur.exerciseName && ex.exerciseName) cur.exerciseName = ex.exerciseName
+        perSession.set(ex.exerciseId, cur)
       }
     }
+    for (const [exerciseId, candidate] of perSession) {
+      const existing = best.get(exerciseId)
+      if (!existing || isBetterPR(candidate, existing)) best.set(exerciseId, candidate)
+    }
   }
-  return Array.from(prs.values()).sort((a, b) => b.volume - a.volume)
+  return Array.from(best.values())
+    .map(({ totalReps: _totalReps, ...record }) => record)
+    .sort(
+      (a, b) =>
+        b.volume - a.volume ||
+        b.sets - a.sets ||
+        b.weightKg - a.weightKg ||
+        (a.date < b.date ? 1 : a.date > b.date ? -1 : 0),
+    )
 }
 
 /* ------------------------------------------------------------------ */

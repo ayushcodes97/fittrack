@@ -1,4 +1,4 @@
-import type { ExerciseEntry, ExtendedFood, MacroTotals, MealEntry, Profile, WaterEntry } from '../types'
+import type { ExerciseEntry, ExtendedFood, Food, MacroTotals, MealEntry, Profile, WaterEntry } from '../types'
 import { foodById, scaleMacros } from '../data/foods'
 import { lastNDays } from './date'
 
@@ -8,36 +8,61 @@ export interface ExtendedMacroTotals extends MacroTotals {
   sugar: number
 }
 
+function resolveFood(foodId: string, customFoods: Food[] = []): Food | undefined {
+  return customFoods.find((f) => f.id === foodId) ?? foodById(foodId)
+}
+
+function safeServings(servings: number): number {
+  return Number.isFinite(servings) && servings > 0 ? servings : 0
+}
+
+function macroNum(value: unknown): number {
+  return typeof value === 'number' && Number.isFinite(value) ? value : 0
+}
+
+const round1 = (n: number) => Math.round(n * 10) / 10
+
 /** Nutrition totals for one meal entry (scaled by servings) */
-export function entryMacros(entry: MealEntry): MacroTotals {
-  const food = foodById(entry.foodId)
+export function entryMacros(entry: MealEntry, customFoods: Food[] = []): MacroTotals {
+  const food = resolveFood(entry.foodId, customFoods)
   if (!food) return { calories: 0, protein: 0, carbs: 0, fat: 0 }
-  const m = scaleMacros(food, entry.servings)
-  return { calories: m.calories, protein: m.protein, carbs: m.carbs, fat: m.fat }
+  const m = scaleMacros(food, safeServings(entry.servings))
+  return {
+    calories: Number.isFinite(m.calories) ? m.calories : 0,
+    protein: Number.isFinite(m.protein) ? m.protein : 0,
+    carbs: Number.isFinite(m.carbs) ? m.carbs : 0,
+    fat: Number.isFinite(m.fat) ? m.fat : 0,
+  }
 }
 
 /** Extended nutrition totals for one meal entry including fiber/sugar */
-export function entryMacrosExtended(entry: MealEntry): ExtendedMacroTotals {
-  const food = foodById(entry.foodId)
+export function entryMacrosExtended(entry: MealEntry, customFoods: Food[] = []): ExtendedMacroTotals {
+  const food = resolveFood(entry.foodId, customFoods)
   if (!food) return { calories: 0, protein: 0, carbs: 0, fat: 0, fiber: 0, sugar: 0 }
-  const k = entry.servings
+  const k = safeServings(entry.servings)
+  if (k === 0) return { calories: 0, protein: 0, carbs: 0, fat: 0, fiber: 0, sugar: 0 }
+  const ext = food as ExtendedFood
   return {
-    calories: Math.round((food.calories || 0) * k),
-    protein: Math.round(((food as ExtendedFood).protein || 0) * k * 10) / 10,
-    carbs: Math.round(((food as ExtendedFood).carbs || 0) * k * 10) / 10,
-    fat: Math.round(((food as ExtendedFood).fat || 0) * k * 10) / 10,
-    fiber: Math.round(((food as ExtendedFood).fiber || 0) * k * 10) / 10,
-    sugar: Math.round(((food as ExtendedFood).sugar || 0) * k * 10) / 10,
+    calories: Math.round(macroNum(food.calories) * k),
+    protein: round1(macroNum(food.protein) * k),
+    carbs: round1(macroNum(food.carbs) * k),
+    fat: round1(macroNum(food.fat) * k),
+    fiber: round1(macroNum(ext.fiber) * k),
+    sugar: round1(macroNum(ext.sugar) * k),
   }
 }
 
 /** Day totals including fiber/sugar */
-export function dayMacrosExtended(entries: MealEntry[], date: string): ExtendedMacroTotals {
+export function dayMacrosExtended(
+  entries: MealEntry[],
+  date: string,
+  customFoods: Food[] = [],
+): ExtendedMacroTotals {
   return entries
     .filter((e) => e.date === date)
     .reduce<ExtendedMacroTotals>(
       (acc, e) => {
-        const m = entryMacrosExtended(e)
+        const m = entryMacrosExtended(e, customFoods)
         return {
           calories: acc.calories + m.calories,
           protein: acc.protein + m.protein,
@@ -51,12 +76,12 @@ export function dayMacrosExtended(entries: MealEntry[], date: string): ExtendedM
     )
 }
 
-export function dayMacros(entries: MealEntry[], date: string): MacroTotals {
+export function dayMacros(entries: MealEntry[], date: string, customFoods: Food[] = []): MacroTotals {
   return entries
     .filter((e) => e.date === date)
     .reduce<MacroTotals>(
       (acc, e) => {
-        const m = entryMacros(e)
+        const m = entryMacros(e, customFoods)
         return {
           calories: acc.calories + m.calories,
           protein: acc.protein + m.protein,
@@ -68,8 +93,13 @@ export function dayMacros(entries: MealEntry[], date: string): MacroTotals {
     )
 }
 
-export function mealMacros(entries: MealEntry[], date: string, mealType: MealEntry['mealType']): MacroTotals {
-  return dayMacros(entries.filter((e) => e.mealType === mealType), date)
+export function mealMacros(
+  entries: MealEntry[],
+  date: string,
+  mealType: MealEntry['mealType'],
+  customFoods: Food[] = [],
+): MacroTotals {
+  return dayMacros(entries.filter((e) => e.mealType === mealType), date, customFoods)
 }
 
 export function burnedOn(exercises: ExerciseEntry[], date: string): number {
@@ -125,10 +155,11 @@ export function dailyPoints(
   waterEntries: WaterEntry[],
   exercises: ExerciseEntry[],
   days: number,
+  customFoods: Food[] = [],
 ): DailyPoint[] {
   return lastNDays(days).map((date) => ({
     date,
-    ...dayMacros(mealEntries, date),
+    ...dayMacros(mealEntries, date, customFoods),
     water: waterOn(waterEntries, date),
     burned: burnedOn(exercises, date),
   }))

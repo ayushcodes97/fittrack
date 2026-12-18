@@ -207,6 +207,7 @@ export default function Stats() {
 
   const dateSet = useMemo(() => new Set(days.map((d) => d.date)), [days])
   const targets = useMemo(() => macroTargets(profile), [profile])
+  const calorieAxisMax = Math.ceil(Math.max(1, targets.calories, ...days.map((d) => d.calories)) * 1.1)
 
   /* ---------- aggregates for the selected range ---------- */
   const summary = useMemo(() => {
@@ -688,7 +689,7 @@ export default function Stats() {
                       <BarChart data={days} margin={{ top: 8, right: 4, left: -14, bottom: 0 }}>
                         <CartesianGrid strokeDasharray="3 3" stroke={gridStroke} vertical={false} />
                         <XAxis dataKey="label" tick={axisTick} axisLine={false} tickLine={false} minTickGap={24} />
-                        <YAxis tick={axisTick} axisLine={false} tickLine={false} />
+                        <YAxis tick={axisTick} axisLine={false} tickLine={false} domain={[0, calorieAxisMax]} />
                         <Tooltip
                           cursor={{ fill: 'rgba(53, 198, 160, 0.08)' }}
                           contentStyle={chartTooltipStyle}
@@ -1357,7 +1358,7 @@ export default function Stats() {
                   icon={<Trophy size={20} />}
                   label="Personal records"
                   value={`${prs.length}`}
-                  sub="All-time best sets per exercise"
+                  sub="All-time best sessions per exercise"
                 />
               </div>
 
@@ -1437,7 +1438,9 @@ export default function Stats() {
                   <h3 className="mb-1 flex items-center gap-2 font-bold text-text">
                     <Trophy size={17} className="text-accent" /> Personal Records
                   </h3>
-                  <p className="mb-4 text-xs text-muted">Best weight × reps set per exercise (all time)</p>
+                  <p className="mb-4 text-xs text-muted">
+                    Highest-volume session per exercise (all time) — top set weight × reps, sets, and total volume across completed sets
+                  </p>
                   {prs.length === 0 ? (
                     <p className="py-6 text-center text-sm text-muted">
                       Complete workout sets to set your first personal record.
@@ -1449,6 +1452,7 @@ export default function Stats() {
                           <tr className="border-b border-border text-xs uppercase tracking-wider text-muted">
                             <th className="pb-3 pr-3 font-semibold">Exercise</th>
                             <th className="pb-3 pr-3 font-semibold">Best set</th>
+                            <th className="pb-3 pr-3 font-semibold">Sets</th>
                             <th className="pb-3 pr-3 font-semibold">Volume</th>
                             <th className="pb-3 font-semibold">Date</th>
                           </tr>
@@ -1458,8 +1462,9 @@ export default function Stats() {
                             <tr key={p.exerciseId} className="hover:bg-tile/60">
                               <td className="py-2.5 pr-3 font-medium text-text">{p.exerciseName}</td>
                               <td className="py-2.5 pr-3 font-bold text-text">
-                                {fmtNum(p.weightKg, 1)} kg × {p.reps}
+                                {p.weightKg > 0 ? `${fmtNum(p.weightKg, 1)} kg × ${p.reps}` : `Bodyweight × ${p.reps}`}
                               </td>
+                              <td className="py-2.5 pr-3 font-bold text-text">{p.sets}</td>
                               <td className="py-2.5 pr-3 text-muted">{fmtNum(Math.round(p.volume))} kg</td>
                               <td className="py-2.5 text-xs text-muted">{p.date}</td>
                             </tr>

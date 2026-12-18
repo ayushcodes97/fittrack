@@ -42,7 +42,7 @@ import { fmtWeekday, isToday, lastNDays } from '../utils/date'
 import { burnedOn, dayMacros, fmtNum, macroTargets, mealMacros, waterOn } from '../utils/nutrition'
 
 export default function Dashboard() {
-  const { profile, mealEntries, waterEntries, exercises, weights } = useApp()
+  const { profile, mealEntries, waterEntries, exercises, weights, customFoods } = useApp()
   const navigate = useNavigate()
   const [loading, setLoading] = useState(true)
 
@@ -53,7 +53,7 @@ export default function Dashboard() {
 
   const today = useMemo(() => lastNDays(1)[0], [])
   const targets = macroTargets(profile)
-  const consumed = dayMacros(mealEntries, today)
+  const consumed = dayMacros(mealEntries, today, customFoods)
   const burned = burnedOn(exercises, today)
   const water = waterOn(waterEntries, today)
   const remaining = Math.max(0, Math.round(targets.calories - consumed.calories))
@@ -66,18 +66,20 @@ export default function Dashboard() {
       lastNDays(7).map((date) => ({
         date,
         label: isToday(date) ? 'Today' : fmtWeekday(date),
-        calories: Math.round(dayMacros(mealEntries, date).calories),
+        calories: Math.round(dayMacros(mealEntries, date, customFoods).calories),
       })),
-    [mealEntries],
+    [mealEntries, customFoods],
   )
 
   const mealsByType = useMemo(() => {
     const out = {} as Record<MealType, { calories: number }>
     MEAL_TYPES.forEach((m) => {
-      out[m.key] = mealMacros(mealEntries, today, m.key)
+      out[m.key] = mealMacros(mealEntries, today, m.key, customFoods)
     })
     return out
-  }, [mealEntries, today])
+  }, [mealEntries, today, customFoods])
+
+  const calorieAxisMax = Math.ceil(Math.max(1, targets.calories, ...weekChart.map((d) => d.calories)) * 1.1)
 
   const todaysExercises = exercises.filter((e) => e.date === today)
   const latestWeight = weights.length > 0 ? weights[weights.length - 1].kg : profile.weightKg
@@ -336,7 +338,7 @@ export default function Dashboard() {
                 <BarChart data={weekChart} margin={{ top: 8, right: 4, left: -14, bottom: 0 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke={gridStroke} vertical={false} />
                   <XAxis dataKey="label" tick={axisTick} axisLine={false} tickLine={false} />
-                  <YAxis tick={axisTick} axisLine={false} tickLine={false} />
+                  <YAxis tick={axisTick} axisLine={false} tickLine={false} domain={[0, calorieAxisMax]} />
                   <Tooltip
                     cursor={{ fill: 'rgba(53, 198, 160, 0.08)' }}
                     contentStyle={chartTooltipStyle}

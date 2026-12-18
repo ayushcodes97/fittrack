@@ -48,10 +48,13 @@ const MUSCLE_ICONS: Record<string, LucideIcon> = {
 }
 
 export default function Progress() {
-  const { profile, mealEntries, waterEntries, exercises, weights, workoutSessions } = useApp()
+  const { profile, mealEntries, waterEntries, exercises, weights, workoutSessions, customFoods } = useApp()
   const targets = macroTargets(profile)
 
-  const week = useMemo(() => dailyPoints(mealEntries, waterEntries, exercises, 7), [mealEntries, waterEntries, exercises])
+  const week = useMemo(
+    () => dailyPoints(mealEntries, waterEntries, exercises, 7, customFoods),
+    [mealEntries, waterEntries, exercises, customFoods],
+  )
 
   const prs = useMemo(() => computePRs(workoutSessions), [workoutSessions])
 
@@ -98,6 +101,9 @@ export default function Progress() {
 
   const daysOnTarget = week.filter((d) => d.calories > 0).length
   const withinTarget = week.filter((d) => d.calories > 0 && Math.abs(d.calories - targets.calories) <= targets.calories * 0.1).length
+
+  const calorieAxisMax = Math.ceil(Math.max(1, targets.calories, ...weekChart.map((d) => d.calories)) * 1.1)
+  const proteinAxisMax = Math.ceil(Math.max(1, targets.protein, ...weekChart.map((d) => d.protein)) * 1.1)
 
   return (
     <div>
@@ -146,7 +152,9 @@ export default function Progress() {
         <h3 className="mb-4 flex items-center gap-2 font-bold text-text">
           <Dumbbell size={17} className="text-accent" /> Progressive Overload — Personal Records
         </h3>
-        <p className="mb-4 text-xs text-muted">Your best weight × reps per exercise. Higher volume = strength gains.</p>
+        <p className="mb-4 text-xs text-muted">
+          Your highest-volume session per exercise — top set weight × reps, completed sets, and total volume (weight × reps per set).
+        </p>
         {prs.length === 0 ? (
           <div className="flex h-64 items-center justify-center">
             <EmptyState
@@ -170,6 +178,7 @@ export default function Progress() {
                   <th className="pb-3 font-semibold text-text">Exercise</th>
                   <th className="pb-3 font-semibold text-text">Best Weight</th>
                   <th className="pb-3 font-semibold text-text">Reps</th>
+                  <th className="pb-3 font-semibold text-text">Sets</th>
                   <th className="pb-3 font-semibold text-text">Volume</th>
                   <th className="pb-3 font-semibold text-text">Date</th>
                 </tr>
@@ -187,8 +196,11 @@ export default function Progress() {
                           <span className="font-medium text-text">{p.exerciseName}</span>
                         </div>
                       </td>
-                      <td className="py-3 font-bold text-text">{fmtNum(p.weightKg, 1)} kg</td>
+                      <td className="py-3 font-bold text-text">
+                        {p.weightKg > 0 ? `${fmtNum(p.weightKg, 1)} kg` : 'Bodyweight'}
+                      </td>
                       <td className="py-3 font-bold text-text">{p.reps}</td>
+                      <td className="py-3 font-bold text-text">{p.sets}</td>
                       <td className="py-3 font-bold text-text">{fmtNum(Math.round(p.volume))} kg</td>
                       <td className="py-3 text-xs text-muted">{p.date}</td>
                     </tr>
@@ -225,13 +237,13 @@ export default function Progress() {
                 <BarChart data={weekChart} margin={{ top: 8, right: 4, left: -14, bottom: 0 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke={gridStroke} vertical={false} />
                   <XAxis dataKey="label" tick={axisTick} axisLine={false} tickLine={false} />
-                  <YAxis tick={axisTick} axisLine={false} tickLine={false} />
+                  <YAxis tick={axisTick} axisLine={false} tickLine={false} domain={[0, calorieAxisMax]} />
                   <Tooltip
                     cursor={{ fill: 'rgba(53, 198, 160, 0.08)' }}
                     contentStyle={chartTooltipStyle}
                     formatter={(value, name) => [`${fmtNum(Number(value))} kcal`, name === 'calories' ? 'Consumed' : 'Target']}
                   />
-                  <ReferenceLine y={targets.calories} stroke="var(--color-accent)" strokeDasharray="6 4" />
+                  <ReferenceLine y={targets.calories} stroke="var(--color-accent)" strokeDasharray="6 4" label={{ value: 'Target', position: 'insideTopRight', fill: 'var(--color-accent)', fontSize: 11 }} />
                   <Bar dataKey="calories" radius={[8, 8, 0, 0]} maxBarSize={40}>
                     {weekChart.map((d, i) => (
                       <Cell key={i} fill={d.calories > targets.calories ? 'var(--color-fat)' : 'var(--color-accent)'} />
@@ -273,7 +285,7 @@ export default function Progress() {
                   </defs>
                   <CartesianGrid strokeDasharray="3 3" stroke={gridStroke} vertical={false} />
                   <XAxis dataKey="label" tick={axisTick} axisLine={false} tickLine={false} />
-                  <YAxis tick={axisTick} axisLine={false} tickLine={false} />
+                  <YAxis tick={axisTick} axisLine={false} tickLine={false} domain={[0, proteinAxisMax]} />
                   <Tooltip contentStyle={chartTooltipStyle} formatter={(value) => [`${fmtNum(Number(value))} g`, 'Protein']} />
                   <ReferenceLine y={targets.protein} stroke="var(--color-protein)" strokeDasharray="6 4" label={{ value: 'Goal', position: 'insideTopRight', fill: 'var(--color-protein)', fontSize: 11 }} />
                   <Area type="monotone" dataKey="protein" stroke="var(--color-protein)" strokeWidth={2.5} fill="url(#proteinFill)" dot={{ r: 3, fill: 'var(--color-protein)', strokeWidth: 0 }} activeDot={{ r: 5 }} />
