@@ -142,7 +142,7 @@ export default function Progress() {
       </div>
 
       {/* Progressive Overload — Personal Records */}
-      <Card>
+      <Card className="mb-5">
         <h3 className="mb-4 flex items-center gap-2 font-bold text-text">
           <Dumbbell size={17} className="text-accent" /> Progressive Overload — Personal Records
         </h3>
