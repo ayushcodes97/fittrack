@@ -12,7 +12,8 @@ const MODELS = [
   'gemini-3.8-flash',
   'gemini-3.5-flash',
 ]
-const REQUEST_TIMEOUT_MS = 30_000
+const REQUEST_TIMEOUT_MS = 12_000
+const TOTAL_BUDGET_MS = 50_000
 
 const VISION_PROMPT = `You are a food recognition assistant for a nutrition tracking app.
 Look at the food photo and:
@@ -73,7 +74,7 @@ function requireApiKey() {
 }
 
 async function requestModel(model, apiKey, parts, schema) {
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS)
 
@@ -83,7 +84,10 @@ async function requestModel(model, apiKey, parts, schema) {
       res = await fetch(url, {
         method: 'POST',
         signal: controller.signal,
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': apiKey,
+        },
         body: JSON.stringify({
           contents: [{ parts }],
           generationConfig: {
@@ -168,7 +172,10 @@ async function requestModel(model, apiKey, parts, schema) {
 }
 
 async function callGemini(apiKey, parts, schema) {
+  const deadline = Date.now() + TOTAL_BUDGET_MS
   for (const model of MODELS) {
+    // Don't start a model call that can't finish within the total budget.
+    if (deadline - Date.now() < REQUEST_TIMEOUT_MS) break
     try {
       return await requestModel(model, apiKey, parts, schema)
     } catch (e) {

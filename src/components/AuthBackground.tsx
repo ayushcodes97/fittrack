@@ -1,16 +1,13 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 
 export default function AuthBackground() {
-  const [particles, setParticles] = useState<Array<{ x: number; y: number; r: number }>>([])
-
-  useEffect(() => {
-    const pts = Array.from({ length: 25 }, () => ({
+  const [particles] = useState(() =>
+    Array.from({ length: 25 }, () => ({
       x: Math.random() * 100,
       y: Math.random() * 100,
       r: Math.random() * 60 + 20,
-    }))
-    setParticles(pts)
-  }, [])
+    })),
+  )
 
   return (
     <div className="fixed inset-0 -z-10 overflow-hidden bg-gradient-to-b from-[#050505] to-black">

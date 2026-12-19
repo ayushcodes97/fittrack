@@ -30,7 +30,7 @@ function clearLegacyLocalKey(): void {
 }
 clearLegacyLocalKey()
 
-const REQUEST_TIMEOUT_MS = 90_000
+const REQUEST_TIMEOUT_MS = 55_000
 
 /** API origin for split frontend/API deployments (Vercel frontend + hosted API). */
 const API_BASE = (import.meta.env.VITE_API_URL ?? '').trim().replace(/\/+$/, '')
@@ -72,6 +72,9 @@ async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
 
   if (!res.ok) {
     const body = data && typeof data === 'object' ? (data as { error?: unknown; code?: unknown }) : null
+    if (res.status === 413 && !(body && typeof body.error === 'string' && body.error.trim())) {
+      throw new ApiError('That photo is too large. Try a smaller one.', 'IMAGE_TOO_LARGE', 413)
+    }
     const message =
       typeof body?.error === 'string' && body.error.trim()
         ? body.error
@@ -231,7 +234,7 @@ export function parsePositiveInput(value: string): number | null {
   return Number.isFinite(n) && n > 0 ? n : null
 }
 
-/** Max photo size sent to the AI (inline data limit, keeps uploads snappy) */
+/** Max accepted source photo before browser-side resizing */
 export const MAX_IMAGE_MB = 6
 
 /**
@@ -240,6 +243,10 @@ export const MAX_IMAGE_MB = 6
  */
 const MAX_UPLOAD_BODY_CHARS = 3.5 * 1024 * 1024
 const MAX_UPLOAD_EDGE = 1600
+const JPEG_QUALITY = 0.8
+const PHOTO_TOO_LARGE_MESSAGE = 'That photo is too large. Try a smaller one.'
+
+type PreparedImage = { base64: string; mimeType: string; dataUrl: string }
 
 function loadImageElement(src: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
@@ -250,27 +257,57 @@ function loadImageElement(src: string): Promise<HTMLImageElement> {
   })
 }
 
-/** Downscale/re-encode oversized photos in the browser so uploads still work. */
-async function compressImageForUpload(dataUrl: string): Promise<{ base64: string; mimeType: string; dataUrl: string } | null> {
+async function loadImageSource(
+  file: File,
+  dataUrl: string,
+): Promise<{ source: CanvasImageSource; width: number; height: number; release: () => void }> {
+  if (typeof createImageBitmap === 'function') {
+    try {
+      // Apply the EXIF orientation while decoding so the resized JPEG stays upright.
+      const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' })
+      if (bitmap.width && bitmap.height) {
+        return {
+          source: bitmap,
+          width: bitmap.width,
+          height: bitmap.height,
+          release: () => bitmap.close(),
+        }
+      }
+      bitmap.close()
+    } catch {
+      // fall back to <img> decoding below
+    }
+  }
+  const img = await loadImageElement(dataUrl)
+  const width = img.naturalWidth || img.width
+  const height = img.naturalHeight || img.height
+  if (!width || !height) throw new Error('Could not decode that photo.')
+  return { source: img, width, height, release: () => {} }
+}
+
+/** Resize to max 1600px and re-encode as JPEG (quality 0.8) so uploads fit host limits. */
+async function compressImageForUpload(file: File, dataUrl: string): Promise<PreparedImage | null> {
   if (typeof document === 'undefined') return null
+  let image: Awaited<ReturnType<typeof loadImageSource>>
   try {
-    const img = await loadImageElement(dataUrl)
-    const sourceWidth = img.naturalWidth || img.width
-    const sourceHeight = img.naturalHeight || img.height
-    if (!sourceWidth || !sourceHeight) return null
-    const longest = Math.max(sourceWidth, sourceHeight)
+    image = await loadImageSource(file, dataUrl)
+  } catch {
+    return null
+  }
+  try {
+    const longest = Math.max(image.width, image.height)
     let scale = Math.min(1, MAX_UPLOAD_EDGE / longest)
     for (let attempt = 0; attempt < 5; attempt++) {
       const canvas = document.createElement('canvas')
-      canvas.width = Math.max(1, Math.round(sourceWidth * scale))
-      canvas.height = Math.max(1, Math.round(sourceHeight * scale))
+      canvas.width = Math.max(1, Math.round(image.width * scale))
+      canvas.height = Math.max(1, Math.round(image.height * scale))
       const ctx = canvas.getContext('2d')
       if (!ctx) return null
       // JPEG has no alpha channel; flatten transparent images onto white.
       ctx.fillStyle = '#ffffff'
       ctx.fillRect(0, 0, canvas.width, canvas.height)
-      ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
-      const quality = Math.max(0.5, 0.84 - attempt * 0.08)
+      ctx.drawImage(image.source, 0, 0, canvas.width, canvas.height)
+      const quality = Math.max(0.5, JPEG_QUALITY - attempt * 0.1)
       const out = canvas.toDataURL('image/jpeg', quality)
       const comma = out.indexOf(',')
       if (comma < 0) return null
@@ -281,20 +318,20 @@ async function compressImageForUpload(dataUrl: string): Promise<{ base64: string
       scale *= 0.75
     }
     return null
-  } catch {
-    return null
+  } finally {
+    image.release()
   }
 }
 
 /** Read a File as base64 (without the data: prefix) + its mime type */
-export function readImageFile(file: File): Promise<{ base64: string; mimeType: string; dataUrl: string }> {
+export function readImageFile(file: File): Promise<PreparedImage> {
   return new Promise((resolve, reject) => {
     if (!file.type.startsWith('image/')) {
       reject(new Error('That file is not an image. Please choose a photo (JPG or PNG).'))
       return
     }
     if (file.size > MAX_IMAGE_MB * 1024 * 1024) {
-      reject(new Error(`That photo is too large (max ${MAX_IMAGE_MB} MB). Take a new photo or pick a smaller one.`))
+      reject(new Error(PHOTO_TOO_LARGE_MESSAGE))
       return
     }
     const reader = new FileReader()
@@ -309,16 +346,15 @@ export function readImageFile(file: File): Promise<{ base64: string; mimeType: s
       const head = dataUrl.slice(0, comma)
       const body = dataUrl.slice(comma + 1)
       const mimeType = head.slice(head.indexOf(':') + 1, head.indexOf(';')) || 'image/jpeg'
-      if (body.length <= MAX_UPLOAD_BODY_CHARS) {
-        resolve({ base64: body, mimeType, dataUrl })
-        return
-      }
-      compressImageForUpload(dataUrl)
+      compressImageForUpload(file, dataUrl)
         .then((compressed) => {
           if (compressed) {
             resolve(compressed)
+          } else if (body.length <= MAX_UPLOAD_BODY_CHARS) {
+            // Fall back to the original only when it already fits the upload limit.
+            resolve({ base64: body, mimeType, dataUrl })
           } else {
-            reject(new Error('That photo is too large to upload. Take a new photo or pick a smaller one.'))
+            reject(new Error(PHOTO_TOO_LARGE_MESSAGE))
           }
         })
         .catch(() => reject(new Error('Could not prepare that photo. Please try another one.')))

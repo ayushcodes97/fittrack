@@ -1,24 +1,25 @@
-import { useEffect } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import Layout from './components/Layout'
-import Dashboard from './pages/Dashboard'
-import Diary from './pages/Diary'
-import Diets from './pages/Diets'
-import FoodSearch from './pages/FoodSearch'
-import Scan from './pages/Scan'
-import Progress from './pages/Progress'
-import Stats from './pages/Stats'
-import Water from './pages/Water'
-import Activity from './pages/Activity'
-import Weight from './pages/Weight'
-import Profile from './pages/Profile'
-import Settings from './pages/Settings'
-import SettingsNotifications from './pages/SettingsNotifications'
-import SettingsAppearance from './pages/SettingsAppearance'
-import Workout from './pages/Workout'
-import Barcode from './pages/Barcode'
-import BodyMeasurements from './pages/BodyMeasurements'
-import Recipes from './pages/Recipes'
+
+const Dashboard = lazy(() => import('./pages/Dashboard'))
+const Diary = lazy(() => import('./pages/Diary'))
+const Diets = lazy(() => import('./pages/Diets'))
+const FoodSearch = lazy(() => import('./pages/FoodSearch'))
+const Scan = lazy(() => import('./pages/Scan'))
+const Progress = lazy(() => import('./pages/Progress'))
+const Stats = lazy(() => import('./pages/Stats'))
+const Water = lazy(() => import('./pages/Water'))
+const Activity = lazy(() => import('./pages/Activity'))
+const Weight = lazy(() => import('./pages/Weight'))
+const Profile = lazy(() => import('./pages/Profile'))
+const Settings = lazy(() => import('./pages/Settings'))
+const SettingsNotifications = lazy(() => import('./pages/SettingsNotifications'))
+const SettingsAppearance = lazy(() => import('./pages/SettingsAppearance'))
+const Workout = lazy(() => import('./pages/Workout'))
+const Barcode = lazy(() => import('./pages/Barcode'))
+const BodyMeasurements = lazy(() => import('./pages/BodyMeasurements'))
+const Recipes = lazy(() => import('./pages/Recipes'))
 import { applyTheme, getThemeMode, onThemeChange } from './utils/theme'
 
 /**
@@ -53,30 +54,38 @@ export default function App() {
   return (
     <>
       <ThemeSync />
-      <Routes>
-      <Route element={<Layout />}>
-        <Route path="/" element={<Dashboard />} />
-        <Route path="/diary" element={<Diary />} />
-        <Route path="/search" element={<FoodSearch />} />
-        <Route path="/scan" element={<Scan />} />
-        <Route path="/barcode" element={<Barcode />} />
-        <Route path="/workout" element={<Workout />} />
-        <Route path="/programs" element={<Navigate to="/workout" replace />} />
-        <Route path="/measurements" element={<BodyMeasurements />} />
-        <Route path="/recipes" element={<Recipes />} />
-        <Route path="/diets" element={<Diets />} />
-        <Route path="/progress" element={<Progress />} />
-        <Route path="/stats" element={<Stats />} />
-        <Route path="/water" element={<Water />} />
-        <Route path="/activity" element={<Activity />} />
-        <Route path="/weight" element={<Weight />} />
-        <Route path="/profile" element={<Profile />} />
-        <Route path="/settings" element={<Settings />} />
-        <Route path="/settings/notifications" element={<SettingsNotifications />} />
-        <Route path="/settings/appearance" element={<SettingsAppearance />} />
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Route>
-      </Routes>
+      <Suspense
+        fallback={
+          <div role="status" className="flex min-h-screen items-center justify-center text-sm text-muted">
+            Loading…
+          </div>
+        }
+      >
+        <Routes>
+        <Route element={<Layout />}>
+          <Route path="/" element={<Dashboard />} />
+          <Route path="/diary" element={<Diary />} />
+          <Route path="/search" element={<FoodSearch />} />
+          <Route path="/scan" element={<Scan />} />
+          <Route path="/barcode" element={<Barcode />} />
+          <Route path="/workout" element={<Workout />} />
+          <Route path="/programs" element={<Navigate to="/workout" replace />} />
+          <Route path="/measurements" element={<BodyMeasurements />} />
+          <Route path="/recipes" element={<Recipes />} />
+          <Route path="/diets" element={<Diets />} />
+          <Route path="/progress" element={<Progress />} />
+          <Route path="/stats" element={<Stats />} />
+          <Route path="/water" element={<Water />} />
+          <Route path="/activity" element={<Activity />} />
+          <Route path="/weight" element={<Weight />} />
+          <Route path="/profile" element={<Profile />} />
+          <Route path="/settings" element={<Settings />} />
+          <Route path="/settings/notifications" element={<SettingsNotifications />} />
+          <Route path="/settings/appearance" element={<SettingsAppearance />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Route>
+        </Routes>
+      </Suspense>
     </>
   )
 }

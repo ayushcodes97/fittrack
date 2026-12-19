@@ -19,11 +19,36 @@ const configuredOrigins = (process.env.CORS_ORIGIN ?? '')
   .map((origin) => origin.trim().replace(/\/+$/, ''))
   .filter(Boolean);
 const nativeOrigins = new Set(['https://localhost', 'http://localhost', 'capacitor://localhost']);
+const localOriginPattern = /^https?:\/\/localhost(?::\d+)?$/;
 const allowedOrigins = new Set([...configuredOrigins, ...nativeOrigins]);
+
+if (configuredOrigins.length === 0 && process.env.NODE_ENV === 'production') {
+  console.warn('CORS_ORIGIN is empty in production; /api/scan origin checks are disabled.');
+}
 
 function isOriginAllowed(origin) {
   if (!origin || configuredOrigins.length === 0) return true;
-  return allowedOrigins.has(origin.replace(/\/+$/, ''));
+  const normalized = origin.trim().replace(/\/+$/, '');
+  return allowedOrigins.has(normalized) || localOriginPattern.test(normalized);
+}
+
+function originFromReferer(referer) {
+  if (!referer) return '';
+  try {
+    const parsed = new URL(referer);
+    if (parsed.protocol === 'capacitor:') return `${parsed.protocol}//${parsed.host}`;
+    return parsed.origin;
+  } catch {
+    return '';
+  }
+}
+
+function isScanOriginAllowed(req) {
+  if (configuredOrigins.length === 0) return true;
+  const origin = (req.get('origin') || '').trim();
+  if (origin) return isOriginAllowed(origin);
+  const refererOrigin = originFromReferer((req.get('referer') || '').trim());
+  return Boolean(refererOrigin) && isOriginAllowed(refererOrigin);
 }
 
 // Local food database for nutrition data
@@ -91,7 +116,7 @@ const localFoods = [
     "fiber": 3.5,
     "sugar": 1.0,
     "servingGrams": 130,
-    "keywords": ["dal tadka", "moong dal"]
+    "keywords": ["dal tadka", "moong dal", "tempered dal", "yellow dal"]
   },
   {
     "id": "chicken",
@@ -130,7 +155,7 @@ const localFoods = [
     "fiber": 2.6,
     "sugar": 12.2,
     "servingGrams": 118,
-    "keywords": ["kela", "plantain"]
+    "keywords": ["kela", "plantain", "fruit"]
   },
   {
     "id": "milk",
@@ -157,19 +182,6 @@ const localFoods = [
     "sugar": 2.0,
     "servingGrams": 150,
     "keywords": ["chicken masala", "hot curry"]
-  },
-  {
-    "id": "dal-tadka",
-    "name": "Dal Tadka",
-    "category": "Dals & Legumes",
-    "calories": 130,
-    "protein": 5.2,
-    "carbs": 14.0,
-    "fats": 5.5,
-    "fiber": 3.5,
-    "sugar": 1.0,
-    "servingGrams": 130,
-    "keywords": ["dal tadka", "tempered dal", "yellow dal"]
   },
   {
     "id": "paneer-bhurji",
@@ -341,19 +353,6 @@ const localFoods = [
     "keywords": ["chai", "tea", "spiced tea", "masala tea"]
   },
   {
-    "id": "banana",
-    "name": "Banana",
-    "category": "Fruits",
-    "calories": 89,
-    "protein": 1.1,
-    "carbs": 22.8,
-    "fats": 0.3,
-    "fiber": 2.6,
-    "sugar": 12.2,
-    "servingGrams": 118,
-    "keywords": ["kela", "plantain", "fruit"]
-  },
-  {
     "id": "apple",
     "name": "Apple",
     "category": "Fruits",
@@ -407,6 +406,21 @@ const localFoods = [
   },
 ];
 
+function escapeRegExp(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function matchesLegacyFoodQuery(food, rawQuery) {
+  const query = String(rawQuery ?? '').trim().toLowerCase();
+  if (query.length < 3) return false;
+  const wholeWord = new RegExp(`(^|[^a-z0-9])${escapeRegExp(query)}([^a-z0-9]|$)`);
+  const matchesText = (text) => {
+    const value = String(text ?? '').toLowerCase();
+    return value === query || wholeWord.test(value);
+  };
+  return matchesText(food.name) || (food.keywords ?? []).some(matchesText);
+}
+
 app.disable('x-powered-by');
 app.use(
   cors({
@@ -419,7 +433,14 @@ app.use(
     },
   }),
 );
-app.use(express.json({ limit: '10mb' }));
+app.post('/api/scan', (req, res, next) => {
+  if (isScanOriginAllowed(req)) {
+    next();
+    return;
+  }
+  sendError(res, new HttpError(403, 'CORS_NOT_ALLOWED', 'This origin is not allowed to use the FITTRACK API.'));
+});
+app.use(express.json({ limit: '4mb' }));
 
 const nutritionService = createNutritionService({ localFoods });
 
@@ -430,7 +451,7 @@ function sendError(res, err) {
   }
   // Body parser errors (e.g. payload too large, bad JSON)
   if (err?.type === 'entity.too.large') {
-    return res.status(413).json({ error: 'That photo is too large. Use a photo under 6 MB.', code: 'IMAGE_TOO_LARGE' });
+    return res.status(413).json({ error: 'That photo is too large. Try a smaller one.', code: 'IMAGE_TOO_LARGE' });
   }
   if (
     err?.type === 'entity.parse.failed' ||
@@ -532,8 +553,8 @@ app.post('/api/scan', async (req, res) => {
       if (!/^[A-Za-z0-9+/]+={0,2}$/.test(base64)) {
         return sendError(res, new HttpError(400, 'VALIDATION_ERROR', 'The photo data was invalid. Choose the photo again.'));
       }
-      if (Math.floor((base64.length * 3) / 4) > 6 * 1024 * 1024) {
-        return sendError(res, new HttpError(413, 'IMAGE_TOO_LARGE', 'That photo is too large (max 6 MB). Take a new photo or pick a smaller one.'));
+      if (Math.floor((base64.length * 3) / 4) > 3 * 1024 * 1024) {
+        return sendError(res, new HttpError(413, 'IMAGE_TOO_LARGE', 'That photo is too large. Try a smaller one.'));
       }
 
       const identified = await identifyFoodFromImage(base64, mimeType);
@@ -574,11 +595,7 @@ app.post('/api/scan', async (req, res) => {
     const results = [];
     for (const foodName of foodList) {
       try {
-        const food = localFoods.find(f =>
-          f.name.toLowerCase() === foodName.toLowerCase() ||
-          f.name.toLowerCase().includes(foodName.toLowerCase()) ||
-          (f.keywords && f.keywords.some(k => k.toLowerCase().includes(foodName.toLowerCase())))
-        );
+        const food = localFoods.find(f => matchesLegacyFoodQuery(f, foodName));
 
         if (food) {
           results.push({
@@ -662,6 +679,12 @@ app.use((err, req, res, next) => {
 // When imported by the Vercel function, the platform manages the HTTP lifecycle.
 const isDirectRun = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (isDirectRun) {
+  process.on('unhandledRejection', (reason) => {
+    console.error('Unhandled promise rejection:', reason);
+  });
+  process.on('uncaughtException', (err) => {
+    console.error('Uncaught exception:', err);
+  });
   app.listen(PORT, () => {
     console.log(`Server running on port ${PORT}`);
     console.log(`Health check: http://localhost:${PORT}/health`);
