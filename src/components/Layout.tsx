@@ -114,9 +114,7 @@ export default function Layout() {
   }, [location.pathname, location.hash])
 
   return (
-    <div className="relative min-h-dvh bg-bg text-text">
-      <div aria-hidden="true" className="app-ambient" />
-
+    <div className="min-h-dvh bg-bg text-text">
       {/* ---------- Desktop sidebar ---------- */}
       <aside className="glass-strong fixed inset-y-0 left-0 z-40 hidden w-64 flex-col border-r border-border p-5 lg:flex">
         <div className="px-1 py-2">
