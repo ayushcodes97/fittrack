@@ -157,24 +157,24 @@ export default function Diary() {
       </Card>
 
       {/* Meal sections */}
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="grid min-w-0 grid-cols-1 gap-5 lg:grid-cols-2">
         {MEAL_TYPES.map((meal) => {
           const Icon = mealIcon[meal.key]
           const entries = byMeal[meal.key]
           const kcal = Math.round(mealMacros(mealEntries, date, meal.key).calories)
           return (
-            <Card key={meal.key} className="flex flex-col">
-              <div className="mb-3 flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent-dim text-accent">
+            <Card key={meal.key} className="flex min-w-0 max-w-full flex-col">
+              <div className="mb-3 flex min-w-0 items-center justify-between gap-2">
+                <div className="flex min-w-0 items-center gap-3">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent-dim text-accent">
                     <Icon size={18} />
                   </div>
-                  <div>
-                    <h3 className="font-bold text-text">{meal.label}</h3>
+                  <div className="min-w-0">
+                    <h3 className="break-words font-bold text-text">{meal.label}</h3>
                     <p className="text-xs text-muted">{fmtNum(kcal)} kcal</p>
                   </div>
                 </div>
-                <Link to={`/search?meal=${meal.key}&date=${date}`}>
+                <Link to={`/search?meal=${meal.key}&date=${date}`} className="shrink-0">
                   <Button size="sm" variant="outline">
                     <Plus size={14} /> Add
                   </Button>
@@ -195,13 +195,13 @@ export default function Diary() {
                   />
                 </div>
               ) : (
-                <ul className="divide-y divide-border/60">
+                <ul className="min-w-0 divide-y divide-border/60">
                   {entries.map((entry) => {
                     const food = foodById(entry.foodId)
                     if (!food) return null
                     const m = entryMacrosExtended(entry)
                     return (
-                      <li key={entry.id} className="group flex items-center gap-3 py-3">
+                      <li key={entry.id} className="group flex min-w-0 max-w-full items-start gap-2 py-3 sm:items-center sm:gap-3">
                         <FoodImage
                           foodId={entry.foodId}
                           alt={food.name}
@@ -209,12 +209,12 @@ export default function Diary() {
                           iconSize={14}
                         />
                         <div className="min-w-0 flex-1">
-                          <p className="truncate text-sm font-semibold text-text">{food.name}</p>
-                          <p className="truncate text-xs text-muted">
+                          <p className="break-words text-sm font-semibold leading-snug text-text [overflow-wrap:anywhere]">{food.name}</p>
+                          <p className="break-words text-xs leading-snug text-muted [overflow-wrap:anywhere]">
                             {fmtNum(entry.servings, entry.servings % 1 === 0 ? 0 : 1)}× {food.servingLabel} · P {fmtNum(m.protein)} · C {fmtNum(m.carbs)} · F {fmtNum(m.fat)} · Fibre {fmtNum(m.fiber)}
                           </p>
                         </div>
-                        <span className="shrink-0 text-sm font-bold tabular-nums text-text">{fmtNum(Math.round(m.calories))}</span>
+                        <span className="shrink-0 pt-0.5 text-sm font-bold tabular-nums text-text sm:pt-0">{fmtNum(Math.round(m.calories))}</span>
                         <div className="flex shrink-0 gap-1 opacity-100 transition-opacity lg:opacity-60 lg:group-hover:opacity-100">
                           <button
                             onClick={() => openEdit(entry)}

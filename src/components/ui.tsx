@@ -9,7 +9,7 @@ import { tap, tapSoft } from '../utils/haptics'
 export function Card({ className = '', children, ...rest }: HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={`glass rounded-[22px] border border-border p-5 transition-all duration-200 ${className}`}
+      className={`glass min-w-0 max-w-full rounded-[22px] border border-border p-5 transition-all duration-200 ${className}`}
       {...rest}
     >
       {children}

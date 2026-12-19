@@ -24,13 +24,85 @@ import {
 import { todayISO, fmtDuration } from '../utils/date'
 import type { WorkoutSession, WorkoutSplit } from '../types'
 
+type SetField = 'weight' | 'reps' | 'durationMin' | 'distanceKm' | 'speedKph' | 'inclinePct'
+type CardioField = Exclude<SetField, 'weight' | 'reps'>
+
 type SetEntry = {
   id: string
   weight: number
   reps: number
   completed: boolean
   restTimer: number
+  /** Cardio metrics — only strength/resistance sets use weight & reps. */
+  durationMin: number
+  distanceKm: number
+  speedKph: number
+  inclinePct: number
 }
+
+const CARDIO_FIELD_META: Record<CardioField, { label: string; short: string; decimals: number }> = {
+  durationMin: { label: 'Duration (min)', short: 'min', decimals: 0 },
+  distanceKm: { label: 'Distance (km)', short: 'km', decimals: 1 },
+  speedKph: { label: 'Speed (km/h)', short: 'km/h', decimals: 1 },
+  inclinePct: { label: 'Incline (%)', short: '%', decimals: 1 },
+}
+
+const CARDIO_FIELDS_BY_KEY: Record<string, CardioField[]> = {
+  running: ['durationMin', 'distanceKm', 'speedKph', 'inclinePct'],
+  walking: ['durationMin', 'distanceKm', 'speedKph', 'inclinePct'],
+  treadmill: ['durationMin', 'distanceKm', 'speedKph', 'inclinePct'],
+  cycling: ['durationMin', 'distanceKm', 'speedKph'],
+  'jumping-jacks': ['durationMin'],
+  burpees: ['durationMin'],
+}
+
+const CARDIO_NAME_PATTERN = /(run|walk|jog|cycl|bike|treadmill|elliptical|rowing|stair|cardio|hiit|sprint|swim|burpee|jumping)/i
+
+/** Weight is only tracked for strength/resistance exercises, never cardio. */
+function isCardioExercise(exerciseId: string, name?: string): boolean {
+  const ex = exerciseById(exerciseId)
+  if (ex) return ex.muscleGroup === 'cardio'
+  return name ? CARDIO_NAME_PATTERN.test(name) : false
+}
+
+function cardioFieldsFor(exerciseId: string, name?: string): CardioField[] {
+  const byKey = CARDIO_FIELDS_BY_KEY[exerciseId]
+  if (byKey) return byKey
+  if (!isCardioExercise(exerciseId, name)) return []
+  const label = exerciseById(exerciseId)?.name ?? name ?? ''
+  if (/cycl|bike/i.test(label)) return ['durationMin', 'distanceKm', 'speedKph']
+  if (/jump|burpee|hiit/i.test(label)) return ['durationMin']
+  return ['durationMin', 'distanceKm', 'speedKph', 'inclinePct']
+}
+
+const SET_FIELD_STEP: Record<SetField, number> = {
+  weight: 2.5,
+  reps: 1,
+  durationMin: 1,
+  distanceKm: 0.5,
+  speedKph: 0.5,
+  inclinePct: 0.5,
+}
+
+function roundField(value: number): number {
+  return Math.round(value * 100) / 100
+}
+
+function fmtFieldValue(value: number, decimals: number): string {
+  if (!Number.isFinite(value)) return '0'
+  return decimals > 0 ? String(roundField(value)) : String(Math.round(value))
+}
+
+function cardioSummary(fields: CardioField[], set: SetEntry): string {
+  return fields
+    .map((field) => {
+      const meta = CARDIO_FIELD_META[field]
+      return `${fmtFieldValue(set[field], meta.decimals)} ${meta.short}`
+    })
+    .join(' · ')
+}
+
+const EMPTY_CARDIO_VALUES = { durationMin: 0, distanceKm: 0, speedKph: 0, inclinePct: 0 }
 
 type ExerciseInWorkout = {
   exerciseId: string
@@ -74,6 +146,10 @@ export default function Workout() {
           reps: s.reps ?? 0,
           completed: false,
           restTimer: s.restSeconds ?? 90,
+          durationMin: s.durationMin ?? 0,
+          distanceKm: s.distanceKm ?? 0,
+          speedKph: s.speedKph ?? 0,
+          inclinePct: s.inclinePct ?? 0,
         })),
         currentSetIndex: 0,
         isResting: false,
@@ -133,6 +209,7 @@ export default function Workout() {
             reps: 0,
             completed: false,
             restTimer: 90,
+            ...EMPTY_CARDIO_VALUES,
           },
         ],
         currentSetIndex: 0,
@@ -145,34 +222,32 @@ export default function Workout() {
     setShowExerciseSelector(false)
   }
 
-  const updateSet = (field: 'weight' | 'reps', value: number) => {
+  const updateSet = (field: SetField, value: number) => {
     if (!activeExercise || !currentSet) return
     tapSoft()
-    updateWorkoutSet(currentSet.id, { [field]: value })
+    const next = roundField(Math.max(0, value))
+    updateWorkoutSet(currentSet.id, { [field]: next })
     setWorkoutExercises((prev) =>
       prev.map((ex, idx) => {
         if (idx !== activeExerciseIndex) return ex
         return {
           ...ex,
           sets: ex.sets.map((s) =>
-            s.id === currentSet.id ? { ...s, [field]: value } : s
+            s.id === currentSet.id ? { ...s, [field]: next } : s
           ),
         }
       })
     )
   }
 
-  const increment = (field: 'weight' | 'reps') => {
+  const increment = (field: SetField) => {
     if (!currentSet) return
-    const currentValue = field === 'weight' ? currentSet.weight : currentSet.reps
-    updateSet(field, currentValue + (field === 'weight' ? 2.5 : 1))
+    updateSet(field, currentSet[field] + SET_FIELD_STEP[field])
   }
 
-  const decrement = (field: 'weight' | 'reps') => {
+  const decrement = (field: SetField) => {
     if (!currentSet) return
-    const currentValue = field === 'weight' ? currentSet.weight : currentSet.reps
-    const newValue = Math.max(0, currentValue - (field === 'weight' ? 2.5 : 1))
-    updateSet(field, newValue)
+    updateSet(field, currentSet[field] - SET_FIELD_STEP[field])
   }
 
   const addSet = () => {
@@ -184,6 +259,10 @@ export default function Workout() {
       reps: currentSet?.reps || 0,
       completed: false,
       restTimer: 90,
+      durationMin: currentSet?.durationMin || 0,
+      distanceKm: currentSet?.distanceKm || 0,
+      speedKph: currentSet?.speedKph || 0,
+      inclinePct: currentSet?.inclinePct || 0,
     }
     setWorkoutExercises((prev) =>
       prev.map((ex, idx) => {
@@ -262,6 +341,10 @@ export default function Workout() {
             setNumber: i + 1,
             weightKg: s.weight,
             reps: s.reps,
+            durationMin: s.durationMin,
+            distanceKm: s.distanceKm,
+            speedKph: s.speedKph,
+            inclinePct: s.inclinePct,
             completed: s.completed,
           })),
           currentSetIndex: ex.currentSetIndex,
@@ -409,31 +492,33 @@ export default function Workout() {
             <h1 className="text-xl font-bold text-text">{workoutExercises.length} Exercises</h1>
             <p className="text-sm text-muted">{completedSets}/{totalSets} sets completed</p>
           </div>
-          <div className="relative h-20 w-20 shrink-0 sm:h-24 sm:w-24">
-            <svg className="w-full h-full transform -rotate-90">
+          <div className="relative h-24 w-24 shrink-0 sm:h-28 sm:w-28">
+            <svg viewBox="0 0 100 100" className="block h-full w-full -rotate-90" aria-hidden="true">
               <circle
-                cx="50%"
-                cy="50%"
+                cx="50"
+                cy="50"
                 r="42"
                 stroke="var(--color-border)"
                 strokeWidth="8"
                 fill="none"
               />
               <circle
-                cx="50%"
-                cy="50%"
+                cx="50"
+                cy="50"
                 r="42"
                 stroke="var(--color-accent)"
                 strokeWidth="8"
                 fill="none"
-                strokeDasharray={`${(progress / 100) * 264}, 264`}
+                strokeDasharray={2 * Math.PI * 42}
+                strokeDashoffset={2 * Math.PI * 42 * (1 - Math.max(0, Math.min(1, progress / 100)))}
                 strokeLinecap="round"
-                className="transition-all duration-500"
+                opacity={progress > 0 ? 1 : 0}
+                style={{ transition: 'stroke-dashoffset 0.5s cubic-bezier(0.16, 1, 0.3, 1)' }}
               />
             </svg>
-            <div className="absolute inset-0 flex flex-col items-center justify-center">
-              <span className="text-2xl font-bold text-text">{Math.round(progress)}%</span>
-              <span className="text-xs text-muted">Complete</span>
+            <div className="absolute inset-0 flex flex-col items-center justify-center text-center leading-none">
+              <span className="text-xl font-bold leading-none text-text sm:text-2xl">{Math.round(progress)}%</span>
+              <span className="mt-1 text-[10px] leading-none text-muted sm:text-xs">Complete</span>
             </div>
           </div>
         </div>
@@ -489,6 +574,18 @@ export default function Workout() {
               const incompleteSets = ex.sets.filter((s) => !s.completed)
               const nextSet = incompleteSets[0]
               const allCompleted = ex.sets.length > 0 && ex.sets.every((s) => s.completed)
+              const cardioFields = cardioFieldsFor(ex.exerciseId, ex.name)
+              const isCardio = cardioFields.length > 0
+              const setFields: Array<{ field: SetField; label: string; decimals: number }> = isCardio
+                ? cardioFields.map((field) => ({
+                    field,
+                    label: CARDIO_FIELD_META[field].label,
+                    decimals: CARDIO_FIELD_META[field].decimals,
+                  }))
+                : [
+                    { field: 'weight', label: 'Weight (kg)', decimals: 1 },
+                    { field: 'reps', label: 'Reps', decimals: 0 },
+                  ]
 
               return (
                 <div
@@ -545,9 +642,9 @@ export default function Workout() {
                               </span>
                               {set.completed && <CheckCircle2 size={16} className="shrink-0 text-accent" />}
                             </div>
-                            <div className="flex shrink-0 items-center gap-2">
-                              <span className="whitespace-nowrap text-xs tabular-nums text-muted">
-                                {set.weight}kg × {set.reps} reps
+                            <div className="flex min-w-0 flex-1 items-center justify-end gap-2">
+                              <span className={`text-right text-xs leading-snug tabular-nums text-muted ${isCardio ? 'break-words [overflow-wrap:anywhere]' : 'whitespace-nowrap'}`}>
+                                {isCardio ? cardioSummary(cardioFields, set) : `${set.weight}kg × ${set.reps} reps`}
                               </span>
                               {!set.completed && (
                                 <button
@@ -556,7 +653,7 @@ export default function Workout() {
                                     completeSet()
                                     if (set.id) completeWorkoutSet(set.id)
                                   }}
-                                  className="press inline-flex h-10 items-center justify-center rounded-lg bg-accent px-3 text-xs font-bold text-accent-ink shadow-sm shadow-black/40 transition-colors hover:bg-accent/90"
+                                  className="press inline-flex h-10 shrink-0 items-center justify-center rounded-lg bg-accent px-3 text-xs font-bold text-accent-ink shadow-sm shadow-black/40 transition-colors hover:bg-accent/90"
                                 >
                                   Done
                                 </button>
@@ -566,59 +663,34 @@ export default function Workout() {
 
                           {!set.completed && (
                             <div className="mt-2.5 grid min-w-0 grid-cols-2 gap-2">
-                              <div className="min-w-0">
-                                <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-muted">
-                                  Weight (kg)
-                                </p>
-                                <div className="grid grid-cols-[2.5rem_minmax(0,1fr)_2.5rem] items-center gap-0.5">
-                                  <button
-                                    type="button"
-                                    onClick={() => decrement('weight')}
-                                    aria-label={`Decrease weight for set ${setIndex + 1}`}
-                                    className="press flex h-10 w-10 items-center justify-center rounded-lg border border-border bg-tile text-text transition-colors hover:bg-accent/10"
-                                  >
-                                    <Minus size={14} />
-                                  </button>
-                                  <span className="min-w-0 whitespace-nowrap text-center font-mono text-sm font-semibold tabular-nums text-text">
-                                    {set.weight}
-                                  </span>
-                                  <button
-                                    type="button"
-                                    onClick={() => increment('weight')}
-                                    aria-label={`Increase weight for set ${setIndex + 1}`}
-                                    className="press flex h-10 w-10 items-center justify-center rounded-lg border border-border bg-tile text-text transition-colors hover:bg-accent/10"
-                                  >
-                                    <Plus size={14} />
-                                  </button>
+                              {setFields.map(({ field, label, decimals }) => (
+                                <div key={field} className="min-w-0">
+                                  <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-muted">
+                                    {label}
+                                  </p>
+                                  <div className="grid grid-cols-[2.5rem_minmax(0,1fr)_2.5rem] items-center gap-0.5">
+                                    <button
+                                      type="button"
+                                      onClick={() => decrement(field)}
+                                      aria-label={`Decrease ${label} for set ${setIndex + 1}`}
+                                      className="press flex h-10 w-10 items-center justify-center rounded-lg border border-border bg-tile text-text transition-colors hover:bg-accent/10"
+                                    >
+                                      <Minus size={14} />
+                                    </button>
+                                    <span className="min-w-0 truncate text-center font-mono text-sm font-semibold tabular-nums text-text">
+                                      {fmtFieldValue(set[field], decimals)}
+                                    </span>
+                                    <button
+                                      type="button"
+                                      onClick={() => increment(field)}
+                                      aria-label={`Increase ${label} for set ${setIndex + 1}`}
+                                      className="press flex h-10 w-10 items-center justify-center rounded-lg border border-border bg-tile text-text transition-colors hover:bg-accent/10"
+                                    >
+                                      <Plus size={14} />
+                                    </button>
+                                  </div>
                                 </div>
-                              </div>
-
-                              <div className="min-w-0">
-                                <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-muted">
-                                  Reps
-                                </p>
-                                <div className="grid grid-cols-[2.5rem_minmax(0,1fr)_2.5rem] items-center gap-0.5">
-                                  <button
-                                    type="button"
-                                    onClick={() => decrement('reps')}
-                                    aria-label={`Decrease reps for set ${setIndex + 1}`}
-                                    className="press flex h-10 w-10 items-center justify-center rounded-lg border border-border bg-tile text-text transition-colors hover:bg-accent/10"
-                                  >
-                                    <Minus size={14} />
-                                  </button>
-                                  <span className="min-w-0 whitespace-nowrap text-center font-mono text-sm font-semibold tabular-nums text-text">
-                                    {set.reps}
-                                  </span>
-                                  <button
-                                    type="button"
-                                    onClick={() => increment('reps')}
-                                    aria-label={`Increase reps for set ${setIndex + 1}`}
-                                    className="press flex h-10 w-10 items-center justify-center rounded-lg border border-border bg-tile text-text transition-colors hover:bg-accent/10"
-                                  >
-                                    <Plus size={14} />
-                                  </button>
-                                </div>
-                              </div>
+                              ))}
                             </div>
                           )}
                         </div>

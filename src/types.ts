@@ -245,6 +245,11 @@ export interface WorkoutSet {
   setNumber: number
   weightKg: number
   reps: number
+  /** Cardio metrics (optional — strength/resistance sets use weight & reps) */
+  durationMin?: number
+  distanceKm?: number
+  speedKph?: number
+  inclinePct?: number
   rpe?: number
   completed: boolean
   restSeconds?: number
