@@ -44,7 +44,7 @@ export default function Water() {
 
   return (
     <div>
-      <PageHeader title="Water Tracker" subtitle="Stay hydrated — every glass counts" />
+      <PageHeader title="Water Tracker" />
 
       <div className="grid gap-5 lg:grid-cols-3">
         {/* Today's intake */}
@@ -129,7 +129,6 @@ export default function Water() {
               <EmptyState
                 icon={<GlassWater size={22} />}
                 title="No water logged yet"
-                desc="Tap a quick amount above to add your first glass."
               />
             </div>
           ) : (
@@ -191,7 +190,7 @@ export default function Water() {
       </div>
 
       {/* Custom amount modal */}
-      <Modal open={customOpen} onClose={() => setCustomOpen(false)} title="Add water" subtitle="Type any amount, or count glasses">
+      <Modal open={customOpen} onClose={() => setCustomOpen(false)} title="Add water">
         <div className="space-y-5">
           {/* mode switch */}
           <div className="flex rounded-full border border-border bg-tile p-1">

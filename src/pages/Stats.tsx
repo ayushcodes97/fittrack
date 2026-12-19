@@ -137,7 +137,7 @@ function ChartEmpty({
 }: {
   icon: ReactNode
   title: string
-  desc: string
+  desc?: string
   to?: string
   cta?: string
 }) {
@@ -376,8 +376,8 @@ export default function Stats() {
   }, [workoutsInRange])
 
   const records = useMemo(
-    () => collectRecords({ ...src, measurements }),
-    [src, measurements],
+    () => collectRecords({ ...src, measurements, profile }),
+    [src, measurements, profile],
   )
   const [recordKind, setRecordKind] = useState<'all' | RecordKind>('all')
   const [recordQuery, setRecordQuery] = useState('')
@@ -416,7 +416,6 @@ export default function Stats() {
     <div>
       <PageHeader
         title="Stats & Charts"
-        subtitle="All your records in one visual dashboard — nutrition, water, weight, measurements and workouts"
         right={
           <div className="flex rounded-xl border border-border bg-tile p-1">
             {RANGES.map((r) => (
@@ -463,19 +462,13 @@ export default function Stats() {
               icon={<Flame size={20} />}
               label="Avg daily calories"
               value={summary.calDays > 0 ? `${fmtNum(Math.round(summary.avgCalories))} kcal` : '—'}
-              sub={
-                targets.calories > 0
-                  ? `Target ${fmtNum(targets.calories)} kcal · ${summary.daysWithinTarget} days on target`
-                  : summary.calDays > 0
-                    ? `${summary.calDays} days logged`
-                    : 'No meals logged in this range'
-              }
+              sub={targets.calories > 0 ? `Target ${fmtNum(targets.calories)} kcal` : 'No target set'}
             />
             <StatCard
               icon={<CalendarCheck size={20} />}
               label="Days tracked"
               value={`${summary.calDays} / ${days.length}`}
-              sub={`${summary.mealsLogged} meals logged · ${summary.calDays} days with food`}
+              sub={`${summary.mealsLogged} meals`}
             />
             <StatCard
               icon={<TrendingUp size={20} />}
@@ -483,7 +476,7 @@ export default function Stats() {
               value={summary.calDays > 0 ? `${fmtNum(Math.round(summary.avgProtein))} g` : '—'}
               sub={
                 targets.protein > 0
-                  ? `Goal ${fmtNum(targets.protein)} g per day`
+                  ? `Goal ${fmtNum(targets.protein)} g`
                   : 'No protein goal set'
               }
             />
@@ -493,7 +486,7 @@ export default function Stats() {
               value={summary.waterDays > 0 ? `${fmtNum(Math.round(summary.avgWater))} ml` : '—'}
               sub={
                 profile.waterTarget > 0
-                  ? `Goal ${fmtNum(profile.waterTarget)} ml · met on ${summary.waterGoalDays} days`
+                  ? `Goal ${fmtNum(profile.waterTarget)} ml`
                   : 'No water goal set'
               }
             />
@@ -501,13 +494,13 @@ export default function Stats() {
               icon={<Dumbbell size={20} />}
               label="Workouts"
               value={`${summary.sessions}`}
-              sub={`${fmtNum(summary.totalVolume)} kg lifted · ${summary.totalSets} sets`}
+              sub={`${fmtNum(summary.totalVolume)} kg · ${summary.totalSets} sets`}
             />
             <StatCard
               icon={<Zap size={20} />}
               label="Activity"
               value={`${fmtNum(summary.totalMinutes)} min`}
-              sub={`${fmtNum(summary.totalBurned)} kcal burned`}
+              sub={`${fmtNum(summary.totalBurned)} kcal`}
             />
             <StatCard
               icon={<Scale size={20} />}
@@ -515,7 +508,7 @@ export default function Stats() {
               value={weightChange == null ? '—' : `${signed(weightChange)} kg`}
               sub={
                 weightLatest != null
-                  ? `Now ${fmtNum(weightLatest, 1)} kg · start ${fmtNum(weightFirst ?? weightLatest, 1)} kg`
+                  ? `Now ${fmtNum(weightLatest, 1)} kg`
                   : 'No weigh-ins in this range'
               }
             />
@@ -532,15 +525,11 @@ export default function Stats() {
           </div>
 
           {/* Energy balance */}
-          <ChartCard
-            title="Calories In vs Out"
-            subtitle="Food eaten compared with activity calories burned each day"
-          >
+          <ChartCard title="Calories In vs Out">
             {!hasAnyMeals && !hasAnyActivity ? (
               <ChartEmpty
                 icon={<Flame size={22} />}
                 title="Nothing logged yet"
-                desc="Log meals and activities to see your daily energy balance."
                 to="/diary"
                 cta="Open diary"
               />
@@ -585,10 +574,7 @@ export default function Stats() {
 
           {/* All-time records overview */}
           <Card>
-            <h3 className="mb-1 font-bold text-text">All-time Records</h3>
-            <p className="mb-4 text-xs text-muted">
-              Total entries saved in every tracker — tap a tracker to see or add more.
-            </p>
+            <h3 className="mb-4 font-bold text-text">All-time Records</h3>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               {[
                 { label: 'Meals logged', value: mealEntries.length, icon: <UtensilsCrossed size={18} />, to: '/diary' },
@@ -634,7 +620,6 @@ export default function Stats() {
               <EmptyState
                 icon={<UtensilsCrossed size={22} />}
                 title="No meals logged yet"
-                desc="Log foods in your diary to see calorie trends, macro splits and your most-eaten foods here."
                 action={
                   <Link to="/diary">
                     <Button size="sm">Open diary</Button>
@@ -665,7 +650,6 @@ export default function Stats() {
                       ? `${fmtNum(Math.round(summary.avgCarbs))} g / ${fmtNum(Math.round(summary.avgFat))} g`
                       : '—'
                   }
-                  sub="Daily average grams"
                 />
                 <StatCard
                   icon={<CalendarCheck size={20} />}
@@ -680,10 +664,7 @@ export default function Stats() {
               </div>
 
               <div className="grid gap-5 lg:grid-cols-2">
-                <ChartCard
-                  title="Daily Calories"
-                  subtitle="Each bar is one day — the dashed line is your target"
-                >
+                <ChartCard title="Daily Calories">
                   <div className="h-64">
                     <ResponsiveContainer width="100%" height="100%">
                       <BarChart data={days} margin={{ top: 8, right: 4, left: -14, bottom: 0 }}>
@@ -720,10 +701,7 @@ export default function Stats() {
                   </div>
                 </ChartCard>
 
-                <ChartCard
-                  title="Macros Over Time"
-                  subtitle="Protein, carbs and fat (grams) each day"
-                >
+                <ChartCard title="Macros Over Time">
                   <div className="h-64">
                     <ResponsiveContainer width="100%" height="100%">
                       <LineChart data={days} margin={{ top: 8, right: 4, left: -14, bottom: 0 }}>
@@ -753,10 +731,7 @@ export default function Stats() {
                   </div>
                 </ChartCard>
 
-                <ChartCard
-                  title="Macro Distribution"
-                  subtitle="Share of your average daily calories from each macro"
-                >
+                <ChartCard title="Macro Distribution">
                   {macroTotals.total > 0 ? (
                     <div className="flex h-64 flex-col items-center justify-center gap-5 sm:flex-row sm:gap-8">
                       <MacroRing
@@ -796,17 +771,13 @@ export default function Stats() {
                     <ChartEmpty
                       icon={<ChartPie size={22} />}
                       title="No macro data in this range"
-                      desc="Log meals in the diary to see your macro split."
                       to="/diary"
                       cta="Open diary"
                     />
                   )}
                 </ChartCard>
 
-                <ChartCard
-                  title="Calories by Meal"
-                  subtitle="Which meal contributes most to your daily calories"
-                >
+                <ChartCard title="Calories by Meal">
                   {mealPie.chart.length > 0 ? (
                     <div className="flex flex-col items-center gap-4 sm:flex-row sm:justify-center sm:gap-8">
                       <div className="h-56 w-full max-w-[240px]">
@@ -857,7 +828,6 @@ export default function Stats() {
                     <ChartEmpty
                       icon={<ChartPie size={22} />}
                       title="No meals in this range"
-                      desc="Try a wider time range or log a meal."
                       to="/diary"
                       cta="Open diary"
                     />
@@ -866,8 +836,7 @@ export default function Stats() {
               </div>
 
               <Card>
-                <h3 className="mb-1 font-bold text-text">Most Logged Foods</h3>
-                <p className="mb-4 text-xs text-muted">Top foods by total calories in the selected range</p>
+                <h3 className="mb-4 font-bold text-text">Most Logged Foods</h3>
                 {topFoodItems.length === 0 ? (
                   <p className="py-6 text-center text-sm text-muted">No foods logged in this range.</p>
                 ) : (
@@ -956,19 +925,11 @@ export default function Stats() {
             />
           </div>
 
-          <ChartCard
-            title="Weight Trend"
-            subtitle="Every weigh-in in the selected range — dashed line is your target"
-          >
+          <ChartCard title="Weight Trend">
             {weightChart.length === 0 ? (
               <ChartEmpty
                 icon={<Scale size={22} />}
                 title="No weigh-ins in this range"
-                desc={
-                  weightsSorted.length > 0
-                    ? 'Switch to a wider range (e.g. All) or log a new weigh-in.'
-                    : 'Log your first weigh-in to see your weight trend here.'
-                }
                 to="/weight"
                 cta="Log weight"
               />
@@ -1025,19 +986,11 @@ export default function Stats() {
             )}
           </ChartCard>
 
-          <ChartCard
-            title="Body Measurements"
-            subtitle="Chest, waist, hips, biceps, thighs and neck over time (cm)"
-          >
+          <ChartCard title="Body Measurements">
             {measurementsInRange.length === 0 || activeMeasurementLines.length === 0 ? (
               <ChartEmpty
                 icon={<Ruler size={22} />}
                 title="No measurements in this range"
-                desc={
-                  measurementsSorted.length > 0
-                    ? 'Switch to a wider range or log new measurements.'
-                    : 'Log your chest, waist, hips, biceps and thighs to see the trend chart.'
-                }
                 to="/measurements"
                 cta="Log measurements"
               />
@@ -1088,10 +1041,7 @@ export default function Stats() {
 
           {latestMeasurement && (
             <Card>
-              <h3 className="mb-1 font-bold text-text">Latest Measurements</h3>
-              <p className="mb-4 text-xs text-muted">
-                Logged {fmtDateLabel(latestMeasurement.date)} — values in cm
-              </p>
+              <h3 className="mb-4 font-bold text-text">Latest Measurements</h3>
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                 {MEASUREMENT_LINES.map((f) => {
                   const value = latestMeasurement[f.key]
@@ -1149,12 +1099,11 @@ export default function Stats() {
           </div>
 
           <div className="grid gap-5 lg:grid-cols-2">
-            <ChartCard title="Daily Water Intake" subtitle="Millilitres per day against your daily goal">
+            <ChartCard title="Daily Water Intake">
               {!hasAnyWater || summary.waterDays === 0 ? (
                 <ChartEmpty
                   icon={<Droplets size={22} />}
                   title="No water logged in this range"
-                  desc="Log a glass of water to see your hydration trend."
                   to="/water"
                   cta="Log water"
                 />
@@ -1196,12 +1145,11 @@ export default function Stats() {
               )}
             </ChartCard>
 
-            <ChartCard title="Daily Steps" subtitle="Steps recorded each day">
+            <ChartCard title="Daily Steps">
               {!hasAnySteps || summary.stepDays === 0 ? (
                 <ChartEmpty
                   icon={<Footprints size={22} />}
                   title="No steps logged in this range"
-                  desc="Add your steps on the Activity page to see the chart."
                   to="/activity"
                   cta="Log steps"
                 />
@@ -1236,12 +1184,11 @@ export default function Stats() {
             </ChartCard>
           </div>
 
-          <ChartCard title="Calories Burned" subtitle="Activity calories burned per day">
+          <ChartCard title="Calories Burned">
             {!hasAnyActivity || summary.totalBurned === 0 ? (
               <ChartEmpty
                 icon={<Flame size={22} />}
                 title="No activity logged in this range"
-                desc="Log a workout, walk or run to see calories burned here."
                 to="/activity"
                 cta="Log activity"
               />
@@ -1270,13 +1217,11 @@ export default function Stats() {
           </ChartCard>
 
           <Card>
-            <h3 className="mb-1 font-bold text-text">Activity Breakdown</h3>
-            <p className="mb-4 text-xs text-muted">Totals by activity type in the selected range</p>
+            <h3 className="mb-4 font-bold text-text">Activity Breakdown</h3>
             {activityRows.length === 0 ? (
               <EmptyState
                 icon={<Zap size={22} />}
                 title="No activities logged"
-                desc="Log exercises to see your breakdown by type."
                 action={
                   <Link to="/activity">
                     <Button size="sm" variant="outline">
@@ -1325,7 +1270,6 @@ export default function Stats() {
               <EmptyState
                 icon={<Dumbbell size={22} />}
                 title="No workouts logged yet"
-                desc="Build a workout and finish it to see your volume, sets and personal records here."
                 action={
                   <Link to="/workout">
                     <Button size="sm">Start a workout</Button>
@@ -1340,37 +1284,29 @@ export default function Stats() {
                   icon={<Dumbbell size={20} />}
                   label="Workouts"
                   value={`${summary.sessions}`}
-                  sub={`In the selected ${rangeLabel} range`}
                 />
                 <StatCard
                   icon={<TrendingUp size={20} />}
                   label="Total volume"
                   value={`${fmtNum(summary.totalVolume)} kg`}
-                  sub="Weight × reps on completed sets"
                 />
                 <StatCard
                   icon={<CalendarCheck size={20} />}
                   label="Sets completed"
                   value={`${summary.totalSets}`}
-                  sub={`${workoutsInRange.length} session${workoutsInRange.length === 1 ? '' : 's'} recorded`}
                 />
                 <StatCard
                   icon={<Trophy size={20} />}
                   label="Personal records"
                   value={`${prs.length}`}
-                  sub="All-time best sessions per exercise"
                 />
               </div>
 
-              <ChartCard
-                title="Volume per Workout"
-                subtitle="Total kilos lifted (weight × reps) in each session"
-              >
+              <ChartCard title="Volume per Workout">
                 {sessionChart.length === 0 ? (
                   <ChartEmpty
                     icon={<Dumbbell size={22} />}
                     title="No workouts in this range"
-                    desc="Switch to a wider range or start a workout."
                     to="/workout"
                     cta="Start workout"
                   />
@@ -1399,8 +1335,7 @@ export default function Stats() {
 
               <div className="grid gap-5 lg:grid-cols-2">
                 <Card>
-                  <h3 className="mb-1 font-bold text-text">Top Exercises by Volume</h3>
-                  <p className="mb-4 text-xs text-muted">Where most of your lifting volume comes from</p>
+                  <h3 className="mb-4 font-bold text-text">Top Exercises by Volume</h3>
                   {exerciseVols.length === 0 ? (
                     <p className="py-6 text-center text-sm text-muted">
                       No completed sets in this range.
@@ -1435,12 +1370,9 @@ export default function Stats() {
                 </Card>
 
                 <Card>
-                  <h3 className="mb-1 flex items-center gap-2 font-bold text-text">
+                  <h3 className="mb-4 flex items-center gap-2 font-bold text-text">
                     <Trophy size={17} className="text-accent" /> Personal Records
                   </h3>
-                  <p className="mb-4 text-xs text-muted">
-                    Highest-volume session per exercise (all time) — top set weight × reps, sets, and total volume across completed sets
-                  </p>
                   {prs.length === 0 ? (
                     <p className="py-6 text-center text-sm text-muted">
                       Complete workout sets to set your first personal record.
@@ -1451,9 +1383,11 @@ export default function Stats() {
                         <thead>
                           <tr className="border-b border-border text-xs uppercase tracking-wider text-muted">
                             <th className="pb-3 pr-3 font-semibold">Exercise</th>
+                            <th className="pb-3 pr-3 font-semibold">Heaviest</th>
+                            <th className="pb-3 pr-3 font-semibold">Est. 1RM</th>
                             <th className="pb-3 pr-3 font-semibold">Best set</th>
                             <th className="pb-3 pr-3 font-semibold">Sets</th>
-                            <th className="pb-3 pr-3 font-semibold">Volume</th>
+                            <th className="pb-3 pr-3 font-semibold">Best volume</th>
                             <th className="pb-3 font-semibold">Date</th>
                           </tr>
                         </thead>
@@ -1462,6 +1396,12 @@ export default function Stats() {
                             <tr key={p.exerciseId} className="hover:bg-tile/60">
                               <td className="py-2.5 pr-3 font-medium text-text">{p.exerciseName}</td>
                               <td className="py-2.5 pr-3 font-bold text-text">
+                                {p.heaviestKg > 0 ? `${fmtNum(p.heaviestKg, 1)} kg` : 'Bodyweight'}
+                              </td>
+                              <td className="py-2.5 pr-3 font-bold text-text">
+                                {p.epley1RM > 0 ? `${fmtNum(p.epley1RM, 1)} kg` : '—'}
+                              </td>
+                              <td className="py-2.5 pr-3 text-text">
                                 {p.weightKg > 0 ? `${fmtNum(p.weightKg, 1)} kg × ${p.reps}` : `Bodyweight × ${p.reps}`}
                               </td>
                               <td className="py-2.5 pr-3 font-bold text-text">{p.sets}</td>
@@ -1477,8 +1417,7 @@ export default function Stats() {
               </div>
 
               <Card>
-                <h3 className="mb-1 font-bold text-text">Workout History</h3>
-                <p className="mb-4 text-xs text-muted">Every session in the selected range</p>
+                <h3 className="mb-4 font-bold text-text">Workout History</h3>
                 {sessionChart.length === 0 ? (
                   <p className="py-6 text-center text-sm text-muted">No workout sessions in this range.</p>
                 ) : (

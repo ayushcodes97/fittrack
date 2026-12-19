@@ -11,7 +11,6 @@ import type {
   WaterEntry,
   WeightEntry,
   WorkoutSession,
-  WorkoutSet,
 } from '../types'
 import {
   initialProfile,
@@ -43,7 +42,6 @@ interface PersistedState {
   exercises: ExerciseEntry[]
   weights: WeightEntry[]
   workoutSessions: WorkoutSession[]
-  workoutSets: WorkoutSet[]
   recipes: Recipe[]
   customFoods: Food[]
   myDietIds: string[]
@@ -62,7 +60,6 @@ function defaultState(): PersistedState {
     exercises: [],
     weights: [],
     workoutSessions: [],
-    workoutSets: [],
     recipes: [],
     customFoods: [],
     myDietIds: [],
@@ -79,6 +76,14 @@ function normalizeSteps(raw: unknown): Record<string, number> {
     if (/^\d{4}-\d{2}-\d{2}$/.test(date) && Number.isFinite(n) && n >= 0) out[date] = Math.round(n)
   }
   return out
+}
+
+/** Keep only plain object entries from a persisted array field. */
+function objectItems<T>(raw: unknown, fallback: T[]): T[] {
+  if (!Array.isArray(raw)) return fallback
+  return raw.filter(
+    (item): item is T => typeof item === 'object' && item !== null && !Array.isArray(item),
+  )
 }
 
 function loadState(): PersistedState {
@@ -118,17 +123,18 @@ function loadState(): PersistedState {
     if (profile.waterTarget < 0) profile.waterTarget = 0
     return {
       profile,
-      mealEntries: Array.isArray(parsed.mealEntries) ? parsed.mealEntries : base.mealEntries,
-      waterEntries: Array.isArray(parsed.waterEntries) ? parsed.waterEntries : base.waterEntries,
-      exercises: Array.isArray(parsed.exercises) ? parsed.exercises : base.exercises,
-      weights: Array.isArray(parsed.weights) ? parsed.weights : base.weights,
-      workoutSessions: Array.isArray(parsed.workoutSessions) ? parsed.workoutSessions : base.workoutSessions,
-      workoutSets: Array.isArray(parsed.workoutSets) ? parsed.workoutSets : base.workoutSets,
-      recipes: Array.isArray(parsed.recipes) ? parsed.recipes : base.recipes,
-      customFoods: Array.isArray(parsed.customFoods) ? parsed.customFoods : [],
-      myDietIds: Array.isArray(parsed.myDietIds) ? parsed.myDietIds : [],
+      mealEntries: objectItems(parsed.mealEntries, base.mealEntries),
+      waterEntries: objectItems(parsed.waterEntries, base.waterEntries),
+      exercises: objectItems(parsed.exercises, base.exercises),
+      weights: objectItems(parsed.weights, base.weights),
+      workoutSessions: objectItems(parsed.workoutSessions, base.workoutSessions),
+      recipes: objectItems(parsed.recipes, base.recipes),
+      customFoods: objectItems(parsed.customFoods, []),
+      myDietIds: Array.isArray(parsed.myDietIds)
+        ? parsed.myDietIds.filter((id): id is string => typeof id === 'string')
+        : [],
       steps: normalizeSteps(parsed.steps),
-      measurements: Array.isArray(parsed.measurements) ? parsed.measurements : [],
+      measurements: objectItems(parsed.measurements, []),
     }
   } catch {
     return defaultState()
@@ -146,7 +152,6 @@ interface AppContextValue {
   exercises: ExerciseEntry[]
   weights: WeightEntry[]
   workoutSessions: WorkoutSession[]
-  workoutSets: WorkoutSet[]
   recipes: Recipe[]
   customFoods: Food[]
   myDietIds: string[]
@@ -162,8 +167,6 @@ interface AppContextValue {
   addWeight: (date: string, kg: number) => void
   deleteWeight: (id: string) => void
   addWorkoutSession: (session: Omit<WorkoutSession, 'id' | 'createdAt'>) => void
-  updateWorkoutSet: (setId: string, updates: Partial<WorkoutSet>) => void
-  completeWorkoutSet: (setId: string) => void
   deleteWorkoutSession: (id: string) => void
   addRecipe: (recipe: Omit<Recipe, 'id' | 'createdAt' | 'updatedAt'>) => void
   deleteRecipe: (id: string) => void
@@ -188,7 +191,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
     exercises,
     weights,
     workoutSessions,
-    workoutSets,
     recipes,
     customFoods,
     myDietIds,
@@ -220,9 +222,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [profile, mealEntries, waterEntries])
 
   const addMealEntry = useCallback((date: string, mealType: MealType, foodId: string, servings: number) => {
+    const safeServings = Math.max(0.25, Number.isFinite(servings) ? servings : 0.25)
     setState((prev) => ({
       ...prev,
-      mealEntries: [...prev.mealEntries, { id: uid(), date, mealType, foodId, servings }],
+      mealEntries: [...prev.mealEntries, { id: uid(), date, mealType, foodId, servings: safeServings }],
     }))
     void tapSuccess()
   }, [])
@@ -257,8 +260,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
     (input: { date: string; type: ExerciseType; name: string; duration: number; distance?: number }) => {
       setState((prev) => {
         const meta = EXERCISE_TYPES.find((t) => t.key === input.type)
-        const calories = estimateBurn(meta?.met ?? 5, prev.profile.weightKg, input.duration)
-        return { ...prev, exercises: [...prev.exercises, { id: uid(), ...input, calories }] }
+        const duration = Math.max(0, Number.isFinite(input.duration) ? input.duration : 0)
+        const calories = estimateBurn(meta?.met ?? 5, prev.profile.weightKg, duration)
+        return { ...prev, exercises: [...prev.exercises, { id: uid(), ...input, duration, calories }] }
       })
       void tapSuccess()
     },
@@ -270,6 +274,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const addWeight = useCallback((date: string, kg: number) => {
+    if (!Number.isFinite(kg) || kg < 20 || kg > 400) return
     setState((prev) => {
       const existing = prev.weights.find((w) => w.date === date)
       const weights = existing
@@ -281,7 +286,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const deleteWeight = useCallback((id: string) => {
-    setState((prev) => ({ ...prev, weights: prev.weights.filter((w) => w.id !== id) }))
+    setState((prev) => {
+      const weights = prev.weights.filter((w) => w.id !== id)
+      const latest = weights.reduce<WeightEntry | null>(
+        (acc, w) => (!acc || w.date >= acc.date ? w : acc),
+        null,
+      )
+      return {
+        ...prev,
+        weights,
+        profile: latest ? { ...prev.profile, weightKg: latest.kg } : prev.profile,
+      }
+    })
   }, [])
 
   const addWorkoutSession = useCallback((session: Omit<WorkoutSession, 'id' | 'createdAt'>) => {
@@ -299,31 +315,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
     void tapSuccess()
   }, [])
 
-  const updateWorkoutSet = useCallback((setId: string, updates: Partial<WorkoutSet>) => {
-    setState((prev) => ({
-      ...prev,
-      workoutSets: prev.workoutSets.map((s) => (s.id === setId ? { ...s, ...updates } : s)),
-    }))
-  }, [])
-
-  const completeWorkoutSet = useCallback((setId: string) => {
-    setState((prev) => ({
-      ...prev,
-      workoutSets: prev.workoutSets.map((s) =>
-        s.id === setId ? { ...s, completed: true } : s
-      ),
-    }))
-  }, [])
-
   const deleteWorkoutSession = useCallback((id: string) => {
-    setState((prev) => {
-      const filteredSets = prev.workoutSets.filter((s) => s.workoutId !== id)
-      return {
-        ...prev,
-        workoutSessions: prev.workoutSessions.filter((s) => s.id !== id),
-        workoutSets: filteredSets,
-      }
-    })
+    setState((prev) => ({
+      ...prev,
+      workoutSessions: prev.workoutSessions.filter((s) => s.id !== id),
+    }))
   }, [])
 
   const addRecipe = useCallback((recipe: Omit<Recipe, 'id' | 'createdAt' | 'updatedAt'>) => {
@@ -415,7 +411,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
       exercises,
       weights,
       workoutSessions,
-      workoutSets,
       recipes,
       customFoods,
       myDietIds,
@@ -431,8 +426,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
       addWeight,
       deleteWeight,
       addWorkoutSession,
-      updateWorkoutSet,
-      completeWorkoutSet,
       deleteWorkoutSession,
       addRecipe,
       deleteRecipe,
@@ -452,7 +445,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
       exercises,
       weights,
       workoutSessions,
-      workoutSets,
       recipes,
       customFoods,
       myDietIds,
@@ -468,8 +460,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
       addWeight,
       deleteWeight,
       addWorkoutSession,
-      updateWorkoutSet,
-      completeWorkoutSet,
       deleteWorkoutSession,
       addRecipe,
       deleteRecipe,

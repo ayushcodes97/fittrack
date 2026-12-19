@@ -1,4 +1,4 @@
-import type { ExerciseEntry, ExtendedFood, Food, MacroTotals, MealEntry, Profile, WaterEntry } from '../types'
+import type { ExerciseEntry, ExtendedFood, Food, MacroTotals, MealEntry, Profile, WaterEntry, WorkoutSession } from '../types'
 import { foodById, scaleMacros } from '../data/foods'
 import { lastNDays } from './date'
 
@@ -102,16 +102,27 @@ export function mealMacros(
   return dayMacros(entries.filter((e) => e.mealType === mealType), date, customFoods)
 }
 
-export function burnedOn(exercises: ExerciseEntry[], date: string): number {
-  return exercises
+export function burnedOn(
+  exercises: ExerciseEntry[],
+  date: string,
+  workouts: WorkoutSession[] = [],
+): number {
+  const exerciseKcal = exercises
     .filter((e) => e.date === date)
-    .reduce((sum, e) => sum + (Number.isFinite(e.calories) ? e.calories : 0), 0)
+    .reduce((sum, e) => sum + (Number.isFinite(e.calories) && e.calories > 0 ? e.calories : 0), 0)
+  const workoutKcal = workouts
+    .filter((w) => w.date === date)
+    .reduce((sum, w) => {
+      const kcal = w.calories
+      return sum + (typeof kcal === 'number' && Number.isFinite(kcal) && kcal > 0 ? kcal : 0)
+    }, 0)
+  return exerciseKcal + workoutKcal
 }
 
 export function waterOn(entries: WaterEntry[], date: string): number {
   return entries
     .filter((e) => e.date === date)
-    .reduce((sum, e) => sum + (Number.isFinite(e.amount) ? e.amount : 0), 0)
+    .reduce((sum, e) => sum + (Number.isFinite(e.amount) && e.amount > 0 ? e.amount : 0), 0)
 }
 
 /** Clamped water progress percentage; returns 0 when no valid goal is set. */
@@ -122,6 +133,16 @@ export function waterProgressPct(intake: number, goal: number): number {
 
 /** Estimated calorie burn: MET formula (kcal/min = MET * 3.5 * kg / 200) */
 export function estimateBurn(met: number, weightKg: number, minutes: number): number {
+  if (
+    !Number.isFinite(met) ||
+    !Number.isFinite(weightKg) ||
+    !Number.isFinite(minutes) ||
+    met < 0 ||
+    weightKg < 0 ||
+    minutes < 0
+  ) {
+    return 0
+  }
   return Math.round(met * 3.5 * weightKg * (minutes / 200))
 }
 
@@ -162,12 +183,13 @@ export function dailyPoints(
   exercises: ExerciseEntry[],
   days: number,
   customFoods: Food[] = [],
+  workouts: WorkoutSession[] = [],
 ): DailyPoint[] {
   return lastNDays(days).map((date) => ({
     date,
     ...dayMacros(mealEntries, date, customFoods),
     water: waterOn(waterEntries, date),
-    burned: burnedOn(exercises, date),
+    burned: burnedOn(exercises, date, workouts),
   }))
 }
 

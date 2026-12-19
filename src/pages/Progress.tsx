@@ -52,8 +52,8 @@ export default function Progress() {
   const targets = macroTargets(profile)
 
   const week = useMemo(
-    () => dailyPoints(mealEntries, waterEntries, exercises, 7, customFoods),
-    [mealEntries, waterEntries, exercises, customFoods],
+    () => dailyPoints(mealEntries, waterEntries, exercises, 7, customFoods, workoutSessions),
+    [mealEntries, waterEntries, exercises, customFoods, workoutSessions],
   )
 
   const prs = useMemo(() => computePRs(workoutSessions), [workoutSessions])
@@ -100,7 +100,6 @@ export default function Progress() {
   const losing = change < 0
 
   const daysOnTarget = week.filter((d) => d.calories > 0).length
-  const withinTarget = week.filter((d) => d.calories > 0 && Math.abs(d.calories - targets.calories) <= targets.calories * 0.1).length
 
   const calorieAxisMax = Math.ceil(Math.max(1, targets.calories, ...weekChart.map((d) => d.calories)) * 1.1)
   const proteinAxisMax = Math.ceil(Math.max(1, targets.protein, ...weekChart.map((d) => d.protein)) * 1.1)
@@ -109,7 +108,6 @@ export default function Progress() {
     <div>
       <PageHeader
         title="Progress"
-        subtitle="Your weekly performance at a glance"
         right={
           <Link to="/stats">
             <Button size="sm" variant="outline">
@@ -152,15 +150,11 @@ export default function Progress() {
         <h3 className="mb-4 flex items-center gap-2 font-bold text-text">
           <Dumbbell size={17} className="text-accent" /> Progressive Overload — Personal Records
         </h3>
-        <p className="mb-4 text-xs text-muted">
-          Your highest-volume session per exercise — top set weight × reps, completed sets, and total volume (weight × reps per set).
-        </p>
         {prs.length === 0 ? (
           <div className="flex h-64 items-center justify-center">
             <EmptyState
               icon={<Dumbbell size={22} />}
               title="No PRs yet"
-              desc="Log workouts with completed sets to see your personal records and strength progression here."
               action={
                 <Link to="/workout">
                   <Button size="sm" variant="outline">
@@ -178,8 +172,10 @@ export default function Progress() {
                   <th className="pb-3 font-semibold text-text">Exercise</th>
                   <th className="pb-3 font-semibold text-text">Best Weight</th>
                   <th className="pb-3 font-semibold text-text">Reps</th>
+                  <th className="pb-3 font-semibold text-text">Heaviest</th>
+                  <th className="pb-3 font-semibold text-text">Est. 1RM</th>
                   <th className="pb-3 font-semibold text-text">Sets</th>
-                  <th className="pb-3 font-semibold text-text">Volume</th>
+                  <th className="pb-3 font-semibold text-text">Best volume</th>
                   <th className="pb-3 font-semibold text-text">Date</th>
                 </tr>
               </thead>
@@ -200,6 +196,12 @@ export default function Progress() {
                         {p.weightKg > 0 ? `${fmtNum(p.weightKg, 1)} kg` : 'Bodyweight'}
                       </td>
                       <td className="py-3 font-bold text-text">{p.reps}</td>
+                      <td className="py-3 font-bold text-text">
+                        {p.heaviestKg > 0 ? `${fmtNum(p.heaviestKg, 1)} kg` : 'Bodyweight'}
+                      </td>
+                      <td className="py-3 font-bold text-text">
+                        {p.epley1RM > 0 ? `${fmtNum(p.epley1RM, 1)} kg` : '—'}
+                      </td>
                       <td className="py-3 font-bold text-text">{p.sets}</td>
                       <td className="py-3 font-bold text-text">{fmtNum(Math.round(p.volume))} kg</td>
                       <td className="py-3 text-xs text-muted">{p.date}</td>
@@ -222,7 +224,6 @@ export default function Progress() {
                 <EmptyState
                   icon={<Flame size={22} />}
                   title="No calorie goal yet"
-                  desc="Set your daily calorie target in Profile to compare against it."
                   action={
                     <Link to="/profile">
                       <Button size="sm" variant="outline">
@@ -264,7 +265,6 @@ export default function Progress() {
                 <EmptyState
                   icon={<ChartPie size={22} />}
                   title="No protein goal yet"
-                  desc="Set your daily protein target in Profile to track intake against it."
                   action={
                     <Link to="/profile">
                       <Button size="sm" variant="outline">
@@ -300,7 +300,6 @@ export default function Progress() {
           <h3 className="mb-2 flex items-center gap-2 font-bold text-text">
             <ChartPie size={17} className="text-accent" /> Macro Distribution
           </h3>
-          <p className="mb-2 text-xs text-muted">Share of weekly calories by macro (approx.)</p>
           {macroAvg.calories > 0 ? (
             <div className="flex h-60 flex-col items-center justify-center gap-6 sm:flex-row sm:gap-8">
               <MacroRing
@@ -336,7 +335,6 @@ export default function Progress() {
               <EmptyState
                 icon={<ChartPie size={22} />}
                 title="No food logged this week"
-                desc="Log meals in the diary to see your macro split here."
                 action={
                   <Link to="/diary">
                     <Button size="sm" variant="outline">
@@ -355,23 +353,19 @@ export default function Progress() {
             <Scale size={17} className="text-accent" /> Weight Progress
           </h3>
           {weightChart.length === 0 ? (
-            <>
-              <p className="mb-2 text-xs text-muted">No weigh-ins yet</p>
-              <div className="flex h-64 items-center justify-center">
-                <EmptyState
-                  icon={<Scale size={22} />}
-                  title="Start tracking your weight"
-                  desc="Log your first weigh-in to see the trend, weekly change and progress toward your target."
-                  action={
-                    <Link to="/weight">
-                      <Button size="sm">
-                        Log weight
-                      </Button>
-                    </Link>
-                  }
-                />
-              </div>
-            </>
+            <div className="flex h-64 items-center justify-center">
+              <EmptyState
+                icon={<Scale size={22} />}
+                title="Start tracking your weight"
+                action={
+                  <Link to="/weight">
+                    <Button size="sm">
+                      Log weight
+                    </Button>
+                  </Link>
+                }
+              />
+            </div>
           ) : (
             <>
               <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
@@ -415,7 +409,6 @@ export default function Progress() {
               <EmptyState
                 icon={<Target size={22} />}
                 title="Nothing to compare yet"
-                desc="Set your daily calorie target and log a few meals — this chart will show how each day compares against your goal."
                 action={
                   <Link to="/profile">
                     <Button size="sm">Set goal</Button>
@@ -441,18 +434,12 @@ export default function Progress() {
               </BarChart>
             </ResponsiveContainer>
           </div>
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
-            <span>
-              Logged on <span className="font-semibold text-text">{daysOnTarget}/7</span> days · within ±10% of target on{' '}
-              <span className="font-semibold text-accent">{withinTarget}</span> days
+          <div className="mt-3 flex flex-wrap items-center justify-end gap-4 text-xs text-muted">
+            <span className="flex items-center gap-1.5">
+              <span className="h-2.5 w-2.5 rounded-sm bg-accent" /> Consumed
             </span>
-            <span className="flex items-center gap-4">
-              <span className="flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-sm bg-accent" /> Consumed
-              </span>
-              <span className="flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-sm bg-[var(--color-chart-neutral)]" /> Target
-              </span>
+            <span className="flex items-center gap-1.5">
+              <span className="h-2.5 w-2.5 rounded-sm bg-[var(--color-chart-neutral)]" /> Target
             </span>
           </div>
             </>

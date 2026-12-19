@@ -46,7 +46,7 @@ const SETTINGS: SettingItem[] = [
 export default function Settings() {
   return (
     <div>
-      <PageHeader title="Settings" subtitle="Manage your preferences and account" />
+      <PageHeader title="Settings" />
 
       <Card className="overflow-hidden">
         <div className="divide-y divide-border">

@@ -13,8 +13,7 @@ import {
 import { useApp } from '../store/AppContext'
 import type { Goal, Gender } from '../types'
 import { fmtNum } from '../utils/nutrition'
-import { ACTIVITY_LEVELS, caloriePlan, type ActivityLevel } from '../utils/calories'
-import { autoCalculateTargets } from '../utils/nutritionEngine'
+import { ACTIVITY_LEVELS, autoCalculateTargets, caloriePlan, type ActivityLevel } from '../utils/calories'
 import { Card, PageHeader, Button, Input } from '../components/ui'
 import { tapSoft } from '../utils/haptics'
 import { readAvatarFile } from '../utils/image'
@@ -63,24 +62,29 @@ export default function Profile() {
       {
         ...profile,
         age: Number(age) || 0,
+        gender,
         heightCm: Number(height) || 0,
         weightKg: Number(weight) || 0,
         goal,
       },
       activityLevel,
     )
-  }, [profile, age, height, weight, goal, activityLevel])
+  }, [profile, age, gender, height, weight, goal, activityLevel])
 
   const recommendedTargets = useMemo(() => {
     if (Number(weight) <= 0 || Number(height) <= 0 || Number(age) <= 0) return null
-    return autoCalculateTargets({
-      ...profile,
-      age: Number(age) || 0,
-      heightCm: Number(height) || 0,
-      weightKg: Number(weight) || 0,
-      goal,
-    })
-  }, [profile, age, height, weight, goal])
+    return autoCalculateTargets(
+      {
+        ...profile,
+        age: Number(age) || 0,
+        gender,
+        heightCm: Number(height) || 0,
+        weightKg: Number(weight) || 0,
+        goal,
+      },
+      activityLevel,
+    )
+  }, [profile, age, gender, height, weight, goal, activityLevel])
 
   const bmi = Number(weight) > 0 && Number(height) > 0
     ? Number(weight) / Math.pow(Number(height) / 100, 2)
@@ -210,7 +214,7 @@ export default function Profile() {
 
   return (
     <div>
-      <PageHeader title="Profile" subtitle="Manage your personal details and fitness goals" />
+      <PageHeader title="Profile" />
 
       {/* Profile Header Card */}
       <Card className="mb-5">
@@ -354,7 +358,6 @@ export default function Profile() {
           <h3 className="mb-4 flex items-center gap-2 font-bold text-text">
             <User size={17} className="text-accent" /> Fitness Goal
           </h3>
-          <p className="mb-4 text-sm text-muted">Select your primary fitness objective</p>
           <div className="grid gap-3">
             {goalOptions.map((g) => (
               <button
@@ -435,7 +438,7 @@ export default function Profile() {
           {(plan || recommendedTargets) && (
             <div className="mb-4 rounded-xl bg-tile p-4">
               <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted">
-                Recommended Targets (based on Mifflin-St Jeor + Activity Level)
+                Recommended Targets
               </p>
               <div className="grid gap-3 sm:grid-cols-3">
                 {plan && (

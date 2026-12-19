@@ -128,10 +128,7 @@ export default function Diets() {
 
   return (
     <div>
-      <PageHeader
-        title="Diets"
-        subtitle="Macro rings with a personal match score against your goal"
-      />
+      <PageHeader title="Diets" />
 
       {/* pill tabs */}
       <div className="mb-5 flex rounded-full border border-border bg-tile p-1">
@@ -158,7 +155,6 @@ export default function Diets() {
           <EmptyState
             icon={<Sparkles size={22} />}
             title="No diet plans yet"
-            desc="Browse all diets and add the ones you like to your library."
             action={
               <Button size="sm" onClick={() => setTab('all')}>
                 Explore Diets
@@ -183,7 +179,7 @@ export default function Diets() {
       )}
 
       {/* Detail modal */}
-      <Modal open={open !== null} onClose={() => setOpen(null)} title={open?.name ?? ''} subtitle="Diet plan details" wide>
+      <Modal open={open !== null} onClose={() => setOpen(null)} title={open?.name ?? ''} wide>
         {open && openPct && (
           <div className="space-y-4">
             {/* big ring */}

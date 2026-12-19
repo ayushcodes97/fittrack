@@ -104,7 +104,6 @@ export default function SettingsNotifications() {
         </Link>
         <div>
           <h1 className="font-sans text-[28px] font-extrabold leading-tight tracking-tight text-text sm:text-4xl">Notifications</h1>
-          <p className="mt-1 text-sm text-muted">Manage meal, water, and progress reminders</p>
         </div>
       </div>
 
@@ -175,15 +174,6 @@ export default function SettingsNotifications() {
           </div>
         </Card>
       ))}
-
-      <Card>
-        <h3 className="mb-4 flex items-center gap-2 font-bold text-text">
-          <Bell size={17} className="text-accent" /> Permission Status
-        </h3>
-        <p className="text-sm text-muted">
-          {isNativeApp ? 'Native app permissions are managed in your device settings.' : 'Browser notifications require permission from the address bar.'}
-        </p>
-      </Card>
     </div>
   )
 }

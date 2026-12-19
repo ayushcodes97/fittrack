@@ -32,7 +32,6 @@ export default function SettingsAppearance() {
         </Link>
         <div>
           <h1 className="font-sans text-[28px] font-extrabold leading-tight tracking-tight text-text sm:text-4xl">Appearance</h1>
-          <p className="mt-1 text-sm text-muted">Customize how FITTRACK looks and feels</p>
         </div>
       </div>
 
@@ -74,9 +73,6 @@ export default function SettingsAppearance() {
         <h3 className="mb-4 flex items-center gap-2 font-bold text-text">
           <Palette size={17} className="text-accent" /> Accent Color
         </h3>
-        <p className="mb-4 text-sm text-muted">
-          The accent follows the active theme automatically — mint/teal in light mode and lime in dark mode.
-        </p>
         <div className="flex items-center gap-3 rounded-xl border border-border bg-tile p-3">
           <span
             aria-hidden="true"
@@ -85,7 +81,6 @@ export default function SettingsAppearance() {
           />
           <div className="min-w-0">
             <p className="text-sm font-semibold text-text">Active theme accent</p>
-            <p className="text-xs text-muted">System Default switches with your device theme.</p>
           </div>
         </div>
       </Card>

@@ -264,6 +264,8 @@ export interface WorkoutSession {
   split?: WorkoutSplit
   exercises: WorkoutExercise[]
   durationMinutes: number
+  /** Estimated calories burned, derived from duration and body weight. */
+  calories?: number
   completed: boolean
   createdAt: string
 }

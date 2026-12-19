@@ -7,11 +7,12 @@ import type {
   WaterEntry,
   WeightEntry,
   WorkoutSession,
+  Profile,
 } from '../types'
 import { EXERCISE_TYPES } from '../types'
 import { foodById } from '../data/foods'
 import { addDaysISO, fmtWeekday, fromISO, lastNDays, todayISO } from './date'
-import { fmtNum } from './nutrition'
+import { fmtNum, fmtWater, fmtWeight } from './nutrition'
 
 /* ------------------------------------------------------------------ */
 /*  Daily aggregates                                                   */
@@ -108,14 +109,19 @@ export function buildDailyStats(days: number | 'all', src: StatsSource): StatsDa
   for (const ex of src.exercises) {
     if (!isValidDate(ex.date)) continue
     const cur = actByDate.get(ex.date) ?? { minutes: 0, burned: 0 }
-    cur.minutes += Number.isFinite(ex.duration) ? ex.duration : 0
-    cur.burned += Number.isFinite(ex.calories) ? ex.calories : 0
+    cur.minutes += Number.isFinite(ex.duration) && ex.duration > 0 ? ex.duration : 0
+    cur.burned += Number.isFinite(ex.calories) && ex.calories > 0 ? ex.calories : 0
     actByDate.set(ex.date, cur)
   }
 
   const workoutByDate = new Map<string, { volume: number; sets: number; count: number }>()
   for (const s of src.workouts) {
     if (!isValidDate(s.date)) continue
+    if (typeof s.calories === 'number' && Number.isFinite(s.calories) && s.calories > 0) {
+      const act = actByDate.get(s.date) ?? { minutes: 0, burned: 0 }
+      act.burned += s.calories
+      actByDate.set(s.date, act)
+    }
     const cur = workoutByDate.get(s.date) ?? { volume: 0, sets: 0, count: 0 }
     cur.count += 1
     for (const ex of s.exercises ?? []) {
@@ -133,7 +139,7 @@ export function buildDailyStats(days: number | 'all', src: StatsSource): StatsDa
   const waterByDate = new Map<string, number>()
   for (const w of src.waterEntries) {
     if (!isValidDate(w.date)) continue
-    waterByDate.set(w.date, (waterByDate.get(w.date) ?? 0) + (Number.isFinite(w.amount) ? w.amount : 0))
+    waterByDate.set(w.date, (waterByDate.get(w.date) ?? 0) + (Number.isFinite(w.amount) && w.amount > 0 ? w.amount : 0))
   }
 
   return dates.map((date) => {
@@ -334,19 +340,30 @@ export function exerciseVolumes(sessions: WorkoutSession[]): ExerciseVolume[] {
 export interface PersonalRecord {
   exerciseId: string
   exerciseName: string
-  /** Heaviest completed set in the session (most reps wins a tie) */
+  /** Heaviest completed set in the best-volume session (most reps wins a tie) */
   weightKg: number
-  /** Reps in the heaviest completed set */
+  /** Reps in the heaviest completed set of the best-volume session */
   reps: number
-  /** Completed sets for this exercise in the session */
+  /** Completed sets for this exercise in the best-volume session */
   sets: number
-  /** Σ (weight × reps) across completed sets in the session */
+  /** Σ (weight × reps) across completed sets in the best-volume session */
   volume: number
+  /** Heaviest weight lifted across all sessions */
+  heaviestKg: number
+  /** Best Epley estimated 1RM: weight × (1 + reps / 30) */
+  epley1RM: number
   date: string
 }
 
-interface PRSessionAggregate extends PersonalRecord {
+interface PRSessionAggregate {
+  exerciseId: string
+  exerciseName: string
+  weightKg: number
+  reps: number
+  sets: number
   totalReps: number
+  volume: number
+  date: string
 }
 
 function isBetterPR(candidate: PRSessionAggregate, existing: PRSessionAggregate): boolean {
@@ -360,10 +377,12 @@ function isBetterPR(candidate: PRSessionAggregate, existing: PRSessionAggregate)
 /**
  * Best session per exercise by total completed volume (weight × reps × sets).
  * Only completed sets with reps are counted; bodyweight sets (weight 0) are
- * ranked by total reps when volume is tied.
+ * ranked by total reps when volume is tied. Also tracks the heaviest weight
+ * lifted and the best Epley estimated 1RM across all sessions.
  */
 export function computePRs(sessions: WorkoutSession[]): PersonalRecord[] {
   const best = new Map<string, PRSessionAggregate>()
+  const allTime = new Map<string, { heaviestKg: number; epley1RM: number }>()
   for (const s of sessions) {
     const perSession = new Map<string, PRSessionAggregate>()
     for (const ex of s.exercises ?? []) {
@@ -372,6 +391,13 @@ export function computePRs(sessions: WorkoutSession[]): PersonalRecord[] {
         const weightKg = Number.isFinite(set.weightKg) && set.weightKg > 0 ? set.weightKg : 0
         const reps = Number.isFinite(set.reps) && set.reps > 0 ? set.reps : 0
         if (reps <= 0) continue
+        const overall = allTime.get(ex.exerciseId) ?? { heaviestKg: 0, epley1RM: 0 }
+        if (weightKg > overall.heaviestKg) overall.heaviestKg = weightKg
+        if (weightKg > 0) {
+          const epley = weightKg * (1 + reps / 30)
+          if (epley > overall.epley1RM) overall.epley1RM = epley
+        }
+        allTime.set(ex.exerciseId, overall)
         const cur = perSession.get(ex.exerciseId) ?? {
           exerciseId: ex.exerciseId,
           exerciseName: ex.exerciseName,
@@ -399,7 +425,14 @@ export function computePRs(sessions: WorkoutSession[]): PersonalRecord[] {
     }
   }
   return Array.from(best.values())
-    .map(({ totalReps: _totalReps, ...record }) => record)
+    .map(({ totalReps: _totalReps, ...record }) => {
+      const overall = allTime.get(record.exerciseId)
+      return {
+        ...record,
+        heaviestKg: Math.round((overall?.heaviestKg ?? record.weightKg) * 100) / 100,
+        epley1RM: Math.round((overall?.epley1RM ?? 0) * 10) / 10,
+      }
+    })
     .sort(
       (a, b) =>
         b.volume - a.volume ||
@@ -446,7 +479,7 @@ const MEASUREMENT_FIELDS: { key: keyof Omit<BodyMeasurement, 'id' | 'date'>; lab
 
 /** Every stored record from every tracker, newest first */
 export function collectRecords(
-  src: StatsSource & { measurements: BodyMeasurement[] },
+  src: StatsSource & { measurements: BodyMeasurement[]; profile: Profile },
 ): UserRecord[] {
   const out: UserRecord[] = []
   const foodName = (id: string) =>
@@ -471,7 +504,7 @@ export function collectRecords(
       time: w.time,
       title: 'Water intake',
       detail: w.time ? `Logged at ${w.time}` : 'Logged',
-      value: `${fmtNum(w.amount)} ml`,
+      value: fmtWater(src.profile, w.amount),
     })
   }
 
@@ -482,7 +515,7 @@ export function collectRecords(
       date: w.date,
       title: 'Weigh-in',
       detail: 'Body weight',
-      value: `${fmtNum(w.kg, 1)} kg`,
+      value: fmtWeight(src.profile, w.kg),
     })
   }
 
@@ -516,7 +549,7 @@ export function collectRecords(
       date: s.date,
       title: s.name || 'Workout',
       detail: `${s.exercises?.length ?? 0} exercise${(s.exercises?.length ?? 0) === 1 ? '' : 's'} · ${sets} set${sets === 1 ? '' : 's'} completed${s.durationMinutes > 0 ? ` · ${s.durationMinutes} min` : ''}`,
-      value: volume > 0 ? `${fmtNum(volume)} kg total volume` : `${sets} sets`,
+      value: volume > 0 ? `${fmtWeight(src.profile, volume, 0)} total volume` : `${sets} sets`,
     })
   }
 

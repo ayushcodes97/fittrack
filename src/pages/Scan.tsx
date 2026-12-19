@@ -166,10 +166,7 @@ export default function Scan() {
 
   return (
     <div>
-      <PageHeader
-        title="Scan Food"
-        subtitle="Take a photo — identify the dish and portion, then confirm nutrition"
-      />
+      <PageHeader title="Scan Food" />
 
       {/* Scan area */}
       <Card className="mb-5">
@@ -180,7 +177,6 @@ export default function Scan() {
             </div>
             <div className="text-center">
               <p className="font-bold text-text">Take a photo of your food</p>
-              <p className="mt-1 text-xs text-muted">Use the camera, or pick an image from your gallery</p>
             </div>
             <div className="mt-2 flex w-full flex-col gap-2 sm:flex-row sm:justify-center">
               <Button
@@ -311,8 +307,8 @@ export default function Scan() {
             onServingGramsChange={setServingGramsInput}
             servingHint={
               result.estimateKind === 'portion'
-                ? `Estimated from your photo (${fmtNum(Math.round(result.servingGrams))} g). Adjust if needed — nutrition is recalculated from per-100 g values.`
-                : `Typical serving: ${result.servingLabel}. Adjust quantity or serving size — nutrition is recalculated from per-100 g values.`
+                ? `Estimated portion: ${fmtNum(Math.round(result.servingGrams))} g`
+                : `Serving: ${result.servingLabel}`
             }
           />
 
@@ -367,12 +363,12 @@ export default function Scan() {
 
           {added && (
             <p className="mt-3 text-center text-xs text-muted">
-              Logged {fmtNum(quantity ?? 0, 2)} × {fmtNum(servingGrams ?? 0, 1)} g as a one-off diary entry.
+              Logged to diary.
             </p>
           )}
           {saved && (
             <p className="mt-3 text-center text-xs text-muted">
-              Saved per-100 g nutrition to your food database — it now appears in Food Search too.
+              Saved to your food database.
             </p>
           )}
         </Card>

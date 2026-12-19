@@ -251,7 +251,7 @@ export default function Barcode() {
 
   return (
     <div className="space-y-5">
-      <PageHeader title="Barcode Scanner" subtitle="Scan a packaged food barcode or type it in for nutrition information" />
+      <PageHeader title="Barcode Scanner" />
 
       <Card>
         {/* Camera preview (always mounted so the camera stream can attach) */}
@@ -288,14 +288,10 @@ export default function Barcode() {
               </>
             )}
           </Button>
-          {cameraOn ? (
+          {cameraOn && (
             <Button type="button" variant="outline" className="w-full" onClick={stopCamera}>
               Stop camera
             </Button>
-          ) : (
-            <p className="hidden items-center text-xs text-muted sm:flex">
-              Point your camera at a barcode, or type the number below.
-            </p>
           )}
         </div>
 
@@ -337,7 +333,7 @@ export default function Barcode() {
 
         {!result && !lookingUp && !error && !cameraError && (
           <p className="mt-3 text-center text-xs text-muted">
-            Scan or type a barcode to look up product details and nutrition.
+            Scan or enter a barcode.
           </p>
         )}
 
@@ -370,7 +366,7 @@ export default function Barcode() {
             servingGrams={servingGramsInput}
             onQuantityChange={setQuantityInput}
             onServingGramsChange={setServingGramsInput}
-            servingHint={`Product serving: ${result.servingLabel}. Adjust quantity or serving size — nutrition is recalculated from per-100 g values.`}
+            servingHint={`Serving: ${result.servingLabel}`}
           />
 
           {macros && (
@@ -425,12 +421,12 @@ export default function Barcode() {
 
           {added && (
             <p className="mt-3 text-center text-xs text-muted">
-              Logged {fmtNum(quantity ?? 0, 2)} × {fmtNum(servingGrams ?? 0, 1)} g as a one-off diary entry.
+              Logged to diary.
             </p>
           )}
           {saved && (
             <p className="mt-3 text-center text-xs text-muted">
-              Saved per-100 g nutrition to your food database — it now appears in Food Search too.
+              Saved to your food database.
             </p>
           )}
         </Card>

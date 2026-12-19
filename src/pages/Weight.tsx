@@ -29,10 +29,12 @@ export default function Weight() {
     kg: w.kg,
   }))
 
+  const parsedInput = Number(input)
+  const validInput = input.trim() !== '' && Number.isFinite(parsedInput) && parsedInput >= 20 && parsedInput <= 400
+
   const handleAdd = () => {
-    const kg = Number(input)
-    if (!kg || kg <= 0) return
-    addWeight(todayISO(), kg)
+    if (!validInput) return
+    addWeight(todayISO(), parsedInput)
     setModalOpen(false)
     setInput('')
   }
@@ -41,7 +43,6 @@ export default function Weight() {
     <div>
       <PageHeader
         title="Weight Tracker"
-        subtitle="Track your journey to the goal"
         right={
           <Button size="sm" onClick={() => setModalOpen(true)}>
             <Plus size={14} /> Add weight
@@ -115,7 +116,7 @@ export default function Weight() {
           </div>
           <div className="h-72">
             {chart.length === 0 ? (
-              <EmptyState icon={<Scale size={22} />} title="No data yet" desc="Add your first weigh-in to see the trend." />
+              <EmptyState icon={<Scale size={22} />} title="No data yet" />
             ) : (
               <ResponsiveContainer width="100%" height="100%">
                 <AreaChart data={chart} margin={{ top: 10, right: 6, left: -14, bottom: 0 }}>
@@ -160,7 +161,6 @@ export default function Weight() {
             <EmptyState
               icon={<Scale size={22} />}
               title="No weigh-ins yet"
-              desc="Log your weight regularly to track progress."
               action={
                 <Button size="sm" variant="outline" onClick={() => setModalOpen(true)}>
                   <Plus size={14} /> Add weight
@@ -209,7 +209,7 @@ export default function Weight() {
       </div>
 
       {/* Add weight modal */}
-      <Modal open={modalOpen} onClose={() => setModalOpen(false)} title="Add weight" subtitle="Log today's measurement">
+      <Modal open={modalOpen} onClose={() => setModalOpen(false)} title="Add weight">
         <div className="space-y-5">
           <div className="rounded-2xl border border-border bg-tile p-4">
             <label className="mb-2 block text-xs font-semibold uppercase tracking-wide text-muted">
@@ -224,10 +224,11 @@ export default function Weight() {
               placeholder={profile.units === 'imperial' ? 'e.g. 168' : 'e.g. 76.2'}
               className="h-12 w-full rounded-xl border border-border bg-tile px-4 text-lg font-bold text-text outline-none focus:border-accent/60"
               step={0.1}
-              min={0}
+              min={20}
+              max={400}
             />
           </div>
-          <Button className="w-full" onClick={handleAdd} disabled={!input || Number(input) <= 0}>
+          <Button className="w-full" onClick={handleAdd} disabled={!validInput}>
             Save
           </Button>
         </div>

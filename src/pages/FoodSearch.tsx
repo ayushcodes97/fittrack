@@ -236,11 +236,6 @@ export default function FoodSearch() {
     <div>
       <PageHeader
         title="Food Search"
-        subtitle={
-          presetMeal
-            ? `Add to ${MEAL_TYPES.find((m) => m.key === presetMeal)?.label.toLowerCase()}`
-            : 'Search the food database and log your meals'
-        }
         right={
           <Link to={`/diary?date=${date}`}>
             <Button size="sm" variant="outline">
@@ -283,7 +278,7 @@ export default function FoodSearch() {
                 <>
                   <p className="text-sm font-semibold text-text">AI food lookup is temporarily unavailable</p>
                   <p className="mt-0.5 text-xs text-muted">
-                    Please try again later, or browse the categories below.
+                    Try again later or browse categories below.
                   </p>
                 </>
               ) : (
@@ -345,7 +340,7 @@ export default function FoodSearch() {
                 servingGrams={aiServingGramsInput}
                 onQuantityChange={setAiQuantityInput}
                 onServingGramsChange={setAiServingGramsInput}
-                servingHint={`Typical serving: ${aiResult.servingLabel}. Adjust quantity or serving size — nutrition is recalculated from per-100 g values.`}
+                servingHint={`Typical serving: ${aiResult.servingLabel}`}
               />
 
               {aiMacros && (
@@ -404,7 +399,7 @@ export default function FoodSearch() {
 
               {aiSaved && (
                 <p className="mt-3 text-center text-xs text-muted">
-                  Saved per-100 g nutrition — it now appears in Food Search too.
+                  Saved to your food database.
                 </p>
               )}
               <button
@@ -441,13 +436,7 @@ export default function FoodSearch() {
           <EmptyState
             icon={<Search size={22} />}
             title="No foods found"
-            desc={`Nothing matches "${query}"${category !== 'All' ? ` in ${category}` : ''}. ${
-              aiError
-                ? 'Try a shorter or simpler dish name.'
-                : aiResult
-                  ? 'The suggestion above includes nutrition information you can log.'
-                  : 'Try a different name, or browse the categories above.'
-            }`}
+            desc={`Nothing matches "${query}"${category !== 'All' ? ` in ${category}` : ''}.`}
             action={
               <Button
                 size="sm"

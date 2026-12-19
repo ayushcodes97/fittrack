@@ -67,3 +67,26 @@ export function caloriePlan(profile: Profile, level: ActivityLevel): CaloriePlan
     },
   }
 }
+
+/** Suggested daily targets derived from caloriePlan, clamped to a safe calorie floor. */
+export function autoCalculateTargets(profile: Profile, level: ActivityLevel): Partial<Profile> | null {
+  const plan = caloriePlan(profile, level)
+  if (!plan) return null
+  const goalKey =
+    profile.goal === 'lose' ? 'cutting' : profile.goal === 'gain' ? 'bulking' : 'maintenance'
+  const floor = Math.max(Math.round(plan.bmr), profile.gender === 'male' ? 1500 : 1200)
+  const calories = Math.max(0, floor, plan[goalKey])
+  const protein = Math.max(0, plan.protein[goalKey])
+  const fat = Math.max(0, Math.round((calories * 0.3) / 9))
+  const carbs = Math.max(0, Math.round((calories - protein * 4 - fat * 9) / 4))
+  const fiber = Math.max(0, Math.round((calories / 1000) * 14))
+  const water = Math.max(0, Math.round(profile.weightKg * 35))
+  return {
+    calorieTarget: calories,
+    proteinTarget: protein,
+    carbsTarget: carbs,
+    fatTarget: fat,
+    fiberTarget: fiber,
+    waterTarget: water,
+  }
+}

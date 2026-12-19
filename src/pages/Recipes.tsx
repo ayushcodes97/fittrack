@@ -94,7 +94,6 @@ export default function Recipes() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-text">Recipe Builder</h1>
-          <p className="text-sm text-muted">Create and save your own recipes with macro calculation</p>
         </div>
         <button
           onClick={() => setShowForm(true)}
@@ -195,7 +194,6 @@ export default function Recipes() {
           <EmptyState
             icon={<Utensils size={48} className="mx-auto mb-4 text-muted" />}
             title="No recipes yet"
-            desc="Create your first recipe by tapping 'New Recipe'"
             action={
               <button
                 onClick={() => setShowForm(true)}

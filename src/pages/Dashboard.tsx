@@ -42,7 +42,7 @@ import { fmtWeekday, isToday, lastNDays } from '../utils/date'
 import { burnedOn, dayMacros, fmtNum, macroTargets, mealMacros, waterOn, waterProgressPct } from '../utils/nutrition'
 
 export default function Dashboard() {
-  const { profile, mealEntries, waterEntries, exercises, weights, customFoods } = useApp()
+  const { profile, mealEntries, waterEntries, exercises, weights, workoutSessions, customFoods } = useApp()
   const navigate = useNavigate()
   const [loading, setLoading] = useState(true)
 
@@ -54,7 +54,7 @@ export default function Dashboard() {
   const today = useMemo(() => lastNDays(1)[0], [])
   const targets = macroTargets(profile)
   const consumed = dayMacros(mealEntries, today, customFoods)
-  const burned = burnedOn(exercises, today)
+  const burned = burnedOn(exercises, today, workoutSessions)
   const water = waterOn(waterEntries, today)
   const hasWaterGoal = Number.isFinite(profile.waterTarget) && profile.waterTarget > 0
   const waterPct = waterProgressPct(water, profile.waterTarget)
@@ -281,7 +281,6 @@ export default function Dashboard() {
             <EmptyState
               icon={<Bike size={22} />}
               title="No workouts today"
-              desc="Log your first workout to see it here."
               action={
                 <Button size="sm" onClick={() => navigate('/activity')}>
                   <Plus size={14} /> Add workout
@@ -331,7 +330,6 @@ export default function Dashboard() {
                 <EmptyState
                   icon={<Flame size={22} />}
                   title="No calorie goal yet"
-                  desc="Set your daily calorie target in Profile to see your weekly overview."
                   action={
                     <Link to="/profile">
                       <Button size="sm" variant="outline">
@@ -389,7 +387,7 @@ export default function Dashboard() {
             sub={profile.targetWeightKg <= 0 ? 'Set a weight target in Profile' : 'Log your first weigh-in'}
           />
         )}
-        <StatCard icon={<Flame size={20} />} label="Calorie balance" value={`${fmtNum(Math.round(consumed.calories - burned))} kcal`} sub="Consumed − burned" />
+        <StatCard icon={<Flame size={20} />} label="Calorie balance" value={`${fmtNum(Math.round(consumed.calories - burned))} kcal`} />
       </div>
     </div>
   )

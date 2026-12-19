@@ -19,7 +19,7 @@ const typeIcons: Record<ExerciseType, LucideIcon> = {
 }
 
 export default function Activity() {
-  const { exercises, addExercise, deleteExercise, profile, steps, setSteps } = useApp()
+  const { exercises, addExercise, deleteExercise, profile, steps, setSteps, workoutSessions } = useApp()
   const today = todayISO()
 
   const [modalOpen, setModalOpen] = useState(false)
@@ -65,7 +65,7 @@ export default function Activity() {
   }
   const weekChart = week.map((date) => ({
     label: isToday(date) ? 'Today' : fmtWeekday(date),
-    burned: Math.round(burnedOn(exercises, date)),
+    burned: Math.round(burnedOn(exercises, date, workoutSessions)),
   }))
   const weekWorkouts = exercises.filter((e) => week.includes(e.date))
   const weekMinutes = weekWorkouts.reduce((s, e) => s + e.duration, 0)
@@ -129,7 +129,6 @@ export default function Activity() {
     <div>
       <PageHeader
         title="Exercise Tracker"
-        subtitle="Log workouts and watch the calories burn"
         right={
           <Button size="sm" onClick={() => openModal('running')}>
             <Plus size={14} /> Add exercise
@@ -165,9 +164,9 @@ export default function Activity() {
 
       {/* Week summary */}
       <div className="mb-5 grid gap-4 sm:grid-cols-3">
-        <StatCard icon={<Dumbbell size={20} />} label="Workouts this week" value={fmtNum(weekWorkouts.length)} sub="Sessions completed" />
-        <StatCard icon={<Timer size={20} />} label="Total time" value={`${fmtNum(weekMinutes)} min`} sub="Active minutes" />
-        <StatCard icon={<Zap size={20} />} label="Calories burned" value={`${fmtNum(weekCalories)} kcal`} sub="This week" />
+        <StatCard icon={<Dumbbell size={20} />} label="Workouts this week" value={fmtNum(weekWorkouts.length)} />
+        <StatCard icon={<Timer size={20} />} label="Total time" value={`${fmtNum(weekMinutes)} min`} />
+        <StatCard icon={<Zap size={20} />} label="Calories burned" value={`${fmtNum(weekCalories)} kcal`} />
       </div>
 
       {/* Steps card — manual on web, synced from Health Connect / HealthKit on mobile */}
@@ -250,7 +249,7 @@ export default function Activity() {
               </div>
             ) : (
               <p className="flex h-44 items-center justify-center rounded-xl border border-dashed border-border bg-tile px-4 text-center text-xs text-muted">
-                No steps recorded yet — add steps above or connect a health device in Profile.
+                No steps recorded yet.
               </p>
             )}
           </div>
@@ -279,7 +278,7 @@ export default function Activity() {
             </div>
           ) : (
             <p className="flex h-64 items-center justify-center rounded-xl border border-dashed border-border bg-tile px-4 text-center text-xs text-muted">
-              No workouts this week yet — log your first session above and your burn will show up here.
+              No workouts this week yet.
             </p>
           )}
         </Card>
@@ -294,7 +293,6 @@ export default function Activity() {
             <EmptyState
               icon={<Bike size={22} />}
               title="No workouts yet"
-              desc="Pick an exercise type above to log your first session."
             />
           ) : (
             <ul className="max-h-[26rem] space-y-2 overflow-y-auto pr-1">
@@ -332,7 +330,7 @@ export default function Activity() {
       </div>
 
       {/* Add exercise modal */}
-      <Modal open={modalOpen} onClose={() => setModalOpen(false)} title="Add exercise" subtitle="Log today's workout">
+      <Modal open={modalOpen} onClose={() => setModalOpen(false)} title="Add exercise">
         <div className="space-y-5">
           {/* Type */}
           <div>
@@ -426,7 +424,6 @@ export default function Activity() {
         open={report !== null}
         onClose={() => setReportType(null)}
         title={report ? `${report.meta.label} Report` : ''}
-        subtitle={report ? report.meta.hint : undefined}
       >
         {report && (
           <div className="space-y-4">

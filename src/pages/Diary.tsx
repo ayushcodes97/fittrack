@@ -72,7 +72,7 @@ export default function Diary() {
     <div>
       <PageHeader
         title="Food Diary"
-        subtitle={`${fmtDateLabel(date)} · ${isToday(date) ? "today's meals" : 'meals & macros'}`}
+        subtitle={fmtDateLabel(date)}
         right={
           <Link to={`/search?date=${date}`}>
             <Button size="sm">
@@ -186,7 +186,6 @@ export default function Diary() {
                   <EmptyState
                     icon={<Icon size={20} />}
                     title={`No ${meal.label.toLowerCase()} logged`}
-                    desc={`Add what you had for ${meal.label.toLowerCase()} to track your macros.`}
                     action={
                       <Button size="sm" variant="outline" onClick={() => navigate(`/search?meal=${meal.key}&date=${date}`)}>
                         Add {meal.label.toLowerCase()}

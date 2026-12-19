@@ -10,7 +10,7 @@ import {
   Timer as TimerIcon,
   ChevronLeft,
 } from 'lucide-react'
-import { useApp } from '../store/AppContext'
+import { uid, useApp } from '../store/AppContext'
 import { tapSoft } from '../utils/haptics'
 import {
   EXERCISES,
@@ -22,6 +22,7 @@ import {
   workoutSplitForMuscleGroup,
 } from '../data/exercises'
 import { todayISO, fmtDuration } from '../utils/date'
+import { estimateBurn } from '../utils/nutrition'
 import type { WorkoutSession, WorkoutSplit } from '../types'
 
 type SetField = 'weight' | 'reps' | 'durationMin' | 'distanceKm' | 'speedKph' | 'inclinePct'
@@ -115,22 +116,91 @@ type ExerciseInWorkout = {
   completed: boolean
 }
 
+/* In-progress workout is stored separately from the main database so a reload
+ * mid-session restores it, and finishing clears it. */
+const WORKOUT_DRAFT_KEY = 'fittrack-workout-draft'
+
+interface WorkoutDraft {
+  exercises: ExerciseInWorkout[]
+  startedAt: number | null
+}
+
+function isDraftExercise(value: unknown): value is ExerciseInWorkout {
+  if (!value || typeof value !== 'object') return false
+  const ex = value as Partial<ExerciseInWorkout>
+  return (
+    typeof ex.exerciseId === 'string' &&
+    typeof ex.name === 'string' &&
+    typeof ex.split === 'string' &&
+    Array.isArray(ex.sets)
+  )
+}
+
+function loadWorkoutDraft(): WorkoutDraft {
+  try {
+    const raw = localStorage.getItem(WORKOUT_DRAFT_KEY)
+    if (!raw) return { exercises: [], startedAt: null }
+    const parsed: unknown = JSON.parse(raw)
+    const list = Array.isArray(parsed)
+      ? parsed
+      : parsed && typeof parsed === 'object' && Array.isArray((parsed as { exercises?: unknown }).exercises)
+        ? (parsed as { exercises: unknown[] }).exercises
+        : []
+    const exercises = list.filter(isDraftExercise)
+    const savedStart =
+      !Array.isArray(parsed) && parsed && typeof parsed === 'object'
+        ? (parsed as { startedAt?: unknown }).startedAt
+        : null
+    const startedAt =
+      typeof savedStart === 'number' && Number.isFinite(savedStart)
+        ? savedStart
+        : exercises.length > 0
+          ? Date.now()
+          : null
+    return { exercises, startedAt }
+  } catch {
+    return { exercises: [], startedAt: null }
+  }
+}
+
 export default function Workout() {
-  const { addWorkoutSession, updateWorkoutSet, completeWorkoutSet, workoutSessions } = useApp()
+  const { addWorkoutSession, workoutSessions, profile } = useApp()
   const navigate = useNavigate()
 
-  const [workoutExercises, setWorkoutExercises] = useState<ExerciseInWorkout[]>([])
-  const [activeExerciseIndex, setActiveExerciseIndex] = useState<number | null>(null)
+  const [initialDraft] = useState<WorkoutDraft>(loadWorkoutDraft)
+  const [workoutExercises, setWorkoutExercises] = useState<ExerciseInWorkout[]>(initialDraft.exercises)
+  const [startedAt, setStartedAt] = useState<number | null>(initialDraft.startedAt)
+  const [activeExerciseIndex, setActiveExerciseIndex] = useState<number | null>(
+    initialDraft.exercises.length > 0 ? 0 : null,
+  )
   const [isRestTimerActive, setIsRestTimerActive] = useState(false)
   const [restSecondsLeft, setRestSecondsLeft] = useState(90)
   const [showExerciseSelector, setShowExerciseSelector] = useState(false)
   const [selectedSplit, setSelectedSplit] = useState<WorkoutSplit>('push')
+  const [inputDraft, setInputDraft] = useState<{ key: string; value: string } | null>(null)
+
+  // Persist the in-progress workout so a reload doesn't lose it
+  useEffect(() => {
+    try {
+      if (workoutExercises.length === 0) {
+        localStorage.removeItem(WORKOUT_DRAFT_KEY)
+      } else {
+        localStorage.setItem(
+          WORKOUT_DRAFT_KEY,
+          JSON.stringify({ exercises: workoutExercises, startedAt }),
+        )
+      }
+    } catch {
+      // storage full/blocked — keep the session in memory
+    }
+  }, [workoutExercises, startedAt])
 
   // Reload the exercises from the most recent saved session as a template
   const repeatLastWorkout = () => {
     const last = workoutSessions[workoutSessions.length - 1]
     if (!last || !Array.isArray(last.exercises) || last.exercises.length === 0) return
     tapSoft()
+    setStartedAt((prev) => prev ?? Date.now())
     setWorkoutExercises(
       last.exercises.map((ex) => ({
         exerciseId: ex.exerciseId,
@@ -140,8 +210,8 @@ export default function Workout() {
           workoutSplitForMuscleGroup(
             exerciseById(ex.exerciseId)?.muscleGroup ?? 'strength',
           ),
-        sets: (ex.sets ?? []).map((s, i) => ({
-          id: `${ex.exerciseId}-${i}-${Date.now()}`,
+        sets: (ex.sets ?? []).map((s) => ({
+          id: uid(),
           weight: s.weightKg ?? 0,
           reps: s.reps ?? 0,
           completed: false,
@@ -176,7 +246,6 @@ export default function Workout() {
   }, [isRestTimerActive, restSecondsLeft])
 
   const activeExercise = activeExerciseIndex !== null ? workoutExercises[activeExerciseIndex] : null
-  const currentSet = activeExercise?.sets[activeExercise?.currentSetIndex ?? 0]
 
   const addExercise = () => {
     tapSoft()
@@ -196,6 +265,7 @@ export default function Workout() {
     tapSoft()
     const ex = exerciseById(exerciseId)
     if (!ex) return
+    setStartedAt((prev) => prev ?? Date.now())
     setWorkoutExercises((prev) => [
       ...prev,
       {
@@ -204,7 +274,7 @@ export default function Workout() {
         split: workoutSplitForMuscleGroup(ex.muscleGroup),
         sets: [
           {
-            id: '1',
+            id: uid(),
             weight: 0,
             reps: 0,
             completed: false,
@@ -222,75 +292,70 @@ export default function Workout() {
     setShowExerciseSelector(false)
   }
 
-  const updateSet = (field: SetField, value: number) => {
-    if (!activeExercise || !currentSet) return
-    tapSoft()
-    const next = roundField(Math.max(0, value))
-    updateWorkoutSet(currentSet.id, { [field]: next })
+  const updateSetField = (exIndex: number, setId: string, field: SetField, value: number) => {
+    const next = roundField(Math.max(0, Number.isFinite(value) ? value : 0))
     setWorkoutExercises((prev) =>
       prev.map((ex, idx) => {
-        if (idx !== activeExerciseIndex) return ex
+        if (idx !== exIndex) return ex
         return {
           ...ex,
-          sets: ex.sets.map((s) =>
-            s.id === currentSet.id ? { ...s, [field]: next } : s
-          ),
+          sets: ex.sets.map((s) => (s.id === setId ? { ...s, [field]: next } : s)),
         }
-      })
+      }),
     )
   }
 
-  const increment = (field: SetField) => {
-    if (!currentSet) return
-    updateSet(field, currentSet[field] + SET_FIELD_STEP[field])
-  }
-
-  const decrement = (field: SetField) => {
-    if (!currentSet) return
-    updateSet(field, currentSet[field] - SET_FIELD_STEP[field])
-  }
-
-  const addSet = () => {
-    if (!activeExercise) return
+  const increment = (exIndex: number, setId: string, field: SetField, current: number) => {
     tapSoft()
+    updateSetField(exIndex, setId, field, current + SET_FIELD_STEP[field])
+  }
+
+  const decrement = (exIndex: number, setId: string, field: SetField, current: number) => {
+    tapSoft()
+    updateSetField(exIndex, setId, field, current - SET_FIELD_STEP[field])
+  }
+
+  const addSet = (exIndex?: number) => {
+    const targetIndex = exIndex ?? activeExerciseIndex
+    if (targetIndex === null) return
+    const targetExercise = workoutExercises[targetIndex]
+    if (!targetExercise) return
+    tapSoft()
+    const template =
+      targetExercise.sets[targetExercise.currentSetIndex] ??
+      targetExercise.sets[targetExercise.sets.length - 1]
     const newSet: SetEntry = {
-      id: Date.now().toString(),
-      weight: currentSet?.weight || 0,
-      reps: currentSet?.reps || 0,
+      id: uid(),
+      weight: template?.weight || 0,
+      reps: template?.reps || 0,
       completed: false,
       restTimer: 90,
-      durationMin: currentSet?.durationMin || 0,
-      distanceKm: currentSet?.distanceKm || 0,
-      speedKph: currentSet?.speedKph || 0,
-      inclinePct: currentSet?.inclinePct || 0,
+      durationMin: template?.durationMin || 0,
+      distanceKm: template?.distanceKm || 0,
+      speedKph: template?.speedKph || 0,
+      inclinePct: template?.inclinePct || 0,
     }
     setWorkoutExercises((prev) =>
       prev.map((ex, idx) => {
-        if (idx !== activeExerciseIndex) return ex
+        if (idx !== targetIndex) return ex
         return {
           ...ex,
           sets: [...ex.sets, newSet],
           currentSetIndex: ex.sets.length,
         }
-      })
+      }),
     )
   }
 
-  const completeSet = () => {
-    if (!activeExercise || !currentSet) return
+  const completeSet = (exIndex: number, setId: string) => {
     tapSoft()
-    
-    // Mark current set as completed
     setWorkoutExercises((prev) =>
       prev.map((ex, idx) => {
-        if (idx !== activeExerciseIndex) return ex
-        const sets = ex.sets.map((s) =>
-          s.id === currentSet.id ? { ...s, completed: true } : s
-        )
+        if (idx !== exIndex) return ex
+        const sets = ex.sets.map((s) => (s.id === setId ? { ...s, completed: true } : s))
         const nextSetIndex = sets.findIndex((s) => !s.completed)
-        
+
         if (nextSetIndex === -1) {
-          // All sets completed
           return {
             ...ex,
             sets,
@@ -298,8 +363,7 @@ export default function Workout() {
             currentSetIndex: ex.sets.length - 1,
           }
         }
-        
-        // Start rest timer for next set
+
         return {
           ...ex,
           sets,
@@ -307,9 +371,9 @@ export default function Workout() {
           isResting: true,
           restTimeLeft: 90,
         }
-      })
+      }),
     )
-    
+
     setIsRestTimerActive(true)
     setRestSecondsLeft(90)
   }
@@ -321,9 +385,17 @@ export default function Workout() {
 
   const finishWorkout = () => {
     tapSoft()
-    if (workoutExercises.length > 0) {
+    const completedCount = workoutExercises.reduce(
+      (acc, ex) => acc + ex.sets.filter((s) => s.completed).length,
+      0,
+    )
+    if (workoutExercises.length > 0 && completedCount > 0) {
       const splits = new Set(workoutExercises.map((exercise) => exercise.split))
       const split = splits.size === 1 ? [...splits][0] : undefined
+      const durationMinutes = startedAt
+        ? Math.max(1, Math.round((Date.now() - startedAt) / 60000))
+        : 0
+      const calories = estimateBurn(5, profile.weightKg, durationMinutes)
       const session: Omit<WorkoutSession, 'id' | 'createdAt'> = {
         name: split ? `${workoutSplitById(split).label} Workout` : 'Mixed Workout',
         date: todayISO(),
@@ -350,11 +422,21 @@ export default function Workout() {
           currentSetIndex: ex.currentSetIndex,
           completed: ex.completed,
         })),
-        durationMinutes: 0,
+        durationMinutes,
+        calories,
         completed: true,
       }
       addWorkoutSession(session)
     }
+    try {
+      localStorage.removeItem(WORKOUT_DRAFT_KEY)
+    } catch {
+      // ignore storage errors
+    }
+    setWorkoutExercises([])
+    setStartedAt(null)
+    setActiveExerciseIndex(null)
+    setInputDraft(null)
     navigate('/')
   }
 
@@ -385,7 +467,6 @@ export default function Workout() {
         >
           <div className="mb-5">
             <h2 id="exercise-picker-title" className="text-xl font-bold text-text">Add Exercise</h2>
-            <p className="mt-1 text-sm text-muted">Choose a training split, then select your exercise.</p>
           </div>
 
           <div className="mb-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -552,7 +633,6 @@ export default function Workout() {
             <div className="flex flex-col items-center justify-center px-2 py-12 text-center sm:py-16">
               <Dumbbell size={56} className="mb-4 shrink-0 text-muted" />
               <h3 className="font-bold text-text">No exercises yet</h3>
-              <p className="mt-1 max-w-xs text-sm text-muted">Tap "Add Exercise" to start your workout</p>
               <button
                 onClick={addExercise}
                 className="press mt-5 inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-accent px-5 text-sm font-medium text-accent-ink transition-colors hover:bg-accent/90 shadow-lg shadow-black/40"
@@ -649,10 +729,7 @@ export default function Workout() {
                               {!set.completed && (
                                 <button
                                   type="button"
-                                  onClick={() => {
-                                    completeSet()
-                                    if (set.id) completeWorkoutSet(set.id)
-                                  }}
+                                  onClick={() => completeSet(exIndex, set.id)}
                                   className="press inline-flex h-10 shrink-0 items-center justify-center rounded-lg bg-accent px-3 text-xs font-bold text-accent-ink shadow-sm shadow-black/40 transition-colors hover:bg-accent/90"
                                 >
                                   Done
@@ -663,34 +740,56 @@ export default function Workout() {
 
                           {!set.completed && (
                             <div className="mt-2.5 grid min-w-0 grid-cols-2 gap-2">
-                              {setFields.map(({ field, label, decimals }) => (
-                                <div key={field} className="min-w-0">
-                                  <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-muted">
-                                    {label}
-                                  </p>
-                                  <div className="grid grid-cols-[2.5rem_minmax(0,1fr)_2.5rem] items-center gap-0.5">
-                                    <button
-                                      type="button"
-                                      onClick={() => decrement(field)}
-                                      aria-label={`Decrease ${label} for set ${setIndex + 1}`}
-                                      className="press flex h-10 w-10 items-center justify-center rounded-lg border border-border bg-tile text-text transition-colors hover:bg-accent/10"
-                                    >
-                                      <Minus size={14} />
-                                    </button>
-                                    <span className="min-w-0 truncate text-center font-mono text-sm font-semibold tabular-nums text-text">
-                                      {fmtFieldValue(set[field], decimals)}
-                                    </span>
-                                    <button
-                                      type="button"
-                                      onClick={() => increment(field)}
-                                      aria-label={`Increase ${label} for set ${setIndex + 1}`}
-                                      className="press flex h-10 w-10 items-center justify-center rounded-lg border border-border bg-tile text-text transition-colors hover:bg-accent/10"
-                                    >
-                                      <Plus size={14} />
-                                    </button>
+                              {setFields.map(({ field, label, decimals }) => {
+                                const draftKey = `${set.id}-${field}`
+                                const draftValue = inputDraft?.key === draftKey ? inputDraft.value : null
+                                return (
+                                  <div key={field} className="min-w-0">
+                                    <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-muted">
+                                      {label}
+                                    </p>
+                                    <div className="grid grid-cols-[2.5rem_minmax(0,1fr)_2.5rem] items-center gap-0.5">
+                                      <button
+                                        type="button"
+                                        onClick={() => decrement(exIndex, set.id, field, set[field])}
+                                        aria-label={`Decrease ${label} for set ${setIndex + 1}`}
+                                        className="press flex h-10 w-10 items-center justify-center rounded-lg border border-border bg-tile text-text transition-colors hover:bg-accent/10"
+                                      >
+                                        <Minus size={14} />
+                                      </button>
+                                      <input
+                                        type="number"
+                                        inputMode={decimals > 0 ? 'decimal' : 'numeric'}
+                                        min={0}
+                                        step={SET_FIELD_STEP[field]}
+                                        value={draftValue ?? fmtFieldValue(set[field], decimals)}
+                                        onChange={(e) => {
+                                          const raw = e.target.value
+                                          setInputDraft({ key: draftKey, value: raw })
+                                          if (raw.trim() === '') return
+                                          const parsed = Number(raw)
+                                          if (Number.isFinite(parsed)) {
+                                            updateSetField(exIndex, set.id, field, parsed)
+                                          }
+                                        }}
+                                        onBlur={() =>
+                                          setInputDraft((cur) => (cur?.key === draftKey ? null : cur))
+                                        }
+                                        aria-label={`${label} for set ${setIndex + 1}`}
+                                        className="h-10 w-full min-w-0 rounded-lg border border-border bg-tile px-1 text-center font-mono text-sm font-semibold tabular-nums text-text outline-none focus:border-accent/60"
+                                      />
+                                      <button
+                                        type="button"
+                                        onClick={() => increment(exIndex, set.id, field, set[field])}
+                                        aria-label={`Increase ${label} for set ${setIndex + 1}`}
+                                        className="press flex h-10 w-10 items-center justify-center rounded-lg border border-border bg-tile text-text transition-colors hover:bg-accent/10"
+                                      >
+                                        <Plus size={14} />
+                                      </button>
+                                    </div>
                                   </div>
-                                </div>
-                              ))}
+                                )
+                              })}
                             </div>
                           )}
                         </div>
@@ -699,7 +798,7 @@ export default function Workout() {
                     {!allCompleted && nextSet && (
                       <button
                         type="button"
-                        onClick={addSet}
+                        onClick={() => addSet(exIndex)}
                         className="press inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-dashed border-border bg-transparent px-4 py-2.5 text-sm font-medium text-accent transition-colors hover:bg-accent/10"
                       >
                         <Plus size={16} className="shrink-0" /> Add Set
@@ -744,7 +843,7 @@ export default function Workout() {
               </button>
               <button
                 type="button"
-                onClick={addSet}
+                onClick={() => addSet()}
                 className="press inline-flex h-12 min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-accent px-3 text-sm font-medium text-accent-ink shadow-lg shadow-black/40 transition-colors hover:bg-accent/90 sm:gap-2"
               >
                 <Plus size={16} className="shrink-0" />

@@ -73,10 +73,7 @@ export default function BodyMeasurements() {
 
   return (
     <div>
-      <PageHeader
-        title="Body Measurements"
-        subtitle="Track your body transformation over time"
-      />
+      <PageHeader title="Body Measurements" />
 
       {/* Log form */}
       <Card className="mb-5">
@@ -149,9 +146,6 @@ export default function BodyMeasurements() {
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 className="font-bold text-text">Measurement Trend</h3>
-            <p className="text-xs text-muted">
-              All measurements in cm — hover a point to see exact values
-            </p>
           </div>
           <span className="text-xs text-muted">
             {sorted.length} {sorted.length === 1 ? 'record' : 'records'}
@@ -159,7 +153,7 @@ export default function BodyMeasurements() {
         </div>
         {chartData.length === 0 || activeFields.length === 0 ? (
           <div className="flex h-64 items-center justify-center text-sm text-muted">
-            No measurements logged yet. Add your first entry above to see the trend.
+            No measurements logged yet.
           </div>
         ) : (
           <div className="h-72">

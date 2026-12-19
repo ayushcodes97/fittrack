@@ -255,14 +255,14 @@ export function EmptyState({
 }: {
   icon: ReactNode
   title: string
-  desc: string
+  desc?: string
   action?: ReactNode
 }) {
   return (
     <div className="flex flex-col items-center gap-2 px-4 py-8 text-center">
       <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-accent-dim text-accent">{icon}</div>
       <p className="mt-1 font-semibold text-text">{title}</p>
-      <p className="max-w-xs text-sm text-muted">{desc}</p>
+      {desc && <p className="max-w-xs text-sm text-muted">{desc}</p>}
       {action && <div className="mt-2">{action}</div>}
     </div>
   )
