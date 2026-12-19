@@ -158,13 +158,13 @@ export default function Layout() {
       </aside>
 
       {/* ---------- Mobile top bar ---------- */}
-      <header className="glass-strong chrome-edge sticky top-0 z-40 flex items-center justify-between border-b px-4 pb-3 pt-[calc(0.75rem+var(--safe-top))] lg:hidden">
+      <header className="glass-strong sticky top-0 z-40 flex items-center justify-between px-4 pb-3 pt-[calc(0.75rem+var(--safe-top))] lg:hidden">
         <Logo />
         <NavLink
           to="/settings"
           onClick={() => void tapSoft()}
           className={({ isActive }) =>
-            `press flex items-center gap-2 rounded-xl border px-3 py-2 text-sm font-semibold transition-colors ${
+            `press flex h-10 w-10 items-center justify-center rounded-xl border transition-colors ${
               isActive
                 ? 'border-accent/50 bg-accent-dim text-accent'
                 : 'border-border bg-tile text-text hover:border-accent/40'
@@ -172,8 +172,7 @@ export default function Layout() {
           }
           aria-label="Open settings"
         >
-          <Cog size={17} />
-          Settings
+          <Cog size={18} />
         </NavLink>
       </header>
 
