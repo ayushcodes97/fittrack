@@ -10,6 +10,7 @@ import type {
   Recipe,
   WaterEntry,
   WeightEntry,
+  WorkoutRoutine,
   WorkoutSession,
 } from '../types'
 import {
@@ -42,6 +43,7 @@ interface PersistedState {
   exercises: ExerciseEntry[]
   weights: WeightEntry[]
   workoutSessions: WorkoutSession[]
+  workoutRoutines: WorkoutRoutine[]
   recipes: Recipe[]
   customFoods: Food[]
   myDietIds: string[]
@@ -60,6 +62,7 @@ function defaultState(): PersistedState {
     exercises: [],
     weights: [],
     workoutSessions: [],
+    workoutRoutines: [],
     recipes: [],
     customFoods: [],
     myDietIds: [],
@@ -128,6 +131,12 @@ function loadState(): PersistedState {
       exercises: objectItems(parsed.exercises, base.exercises),
       weights: objectItems(parsed.weights, base.weights),
       workoutSessions: objectItems(parsed.workoutSessions, base.workoutSessions),
+      workoutRoutines: objectItems(parsed.workoutRoutines, base.workoutRoutines).filter(
+        (routine) =>
+          typeof routine.id === 'string' &&
+          typeof routine.name === 'string' &&
+          Array.isArray(routine.exercises),
+      ),
       recipes: objectItems(parsed.recipes, base.recipes),
       customFoods: objectItems(parsed.customFoods, []),
       myDietIds: Array.isArray(parsed.myDietIds)
@@ -152,6 +161,7 @@ interface AppContextValue {
   exercises: ExerciseEntry[]
   weights: WeightEntry[]
   workoutSessions: WorkoutSession[]
+  workoutRoutines: WorkoutRoutine[]
   recipes: Recipe[]
   customFoods: Food[]
   myDietIds: string[]
@@ -168,6 +178,8 @@ interface AppContextValue {
   deleteWeight: (id: string) => void
   addWorkoutSession: (session: Omit<WorkoutSession, 'id' | 'createdAt'>) => void
   deleteWorkoutSession: (id: string) => void
+  addWorkoutRoutine: (routine: Omit<WorkoutRoutine, 'id' | 'createdAt' | 'updatedAt'>) => void
+  deleteWorkoutRoutine: (id: string) => void
   addRecipe: (recipe: Omit<Recipe, 'id' | 'createdAt' | 'updatedAt'>) => void
   deleteRecipe: (id: string) => void
   updateProfile: (patch: Partial<Profile>) => void
@@ -191,6 +203,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     exercises,
     weights,
     workoutSessions,
+    workoutRoutines,
     recipes,
     customFoods,
     myDietIds,
@@ -322,6 +335,33 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }))
   }, [])
 
+  const addWorkoutRoutine = useCallback(
+    (routine: Omit<WorkoutRoutine, 'id' | 'createdAt' | 'updatedAt'>) => {
+      setState((prev) => {
+        const now = new Date().toISOString()
+        const newRoutine: WorkoutRoutine = {
+          ...routine,
+          id: uid(),
+          createdAt: now,
+          updatedAt: now,
+        }
+        return {
+          ...prev,
+          workoutRoutines: [...prev.workoutRoutines, newRoutine],
+        }
+      })
+      void tapSuccess()
+    },
+    [],
+  )
+
+  const deleteWorkoutRoutine = useCallback((id: string) => {
+    setState((prev) => ({
+      ...prev,
+      workoutRoutines: prev.workoutRoutines.filter((routine) => routine.id !== id),
+    }))
+  }, [])
+
   const addRecipe = useCallback((recipe: Omit<Recipe, 'id' | 'createdAt' | 'updatedAt'>) => {
     setState((prev) => {
       const now = new Date().toISOString()
@@ -411,6 +451,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       exercises,
       weights,
       workoutSessions,
+      workoutRoutines,
       recipes,
       customFoods,
       myDietIds,
@@ -427,6 +468,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       deleteWeight,
       addWorkoutSession,
       deleteWorkoutSession,
+      addWorkoutRoutine,
+      deleteWorkoutRoutine,
       addRecipe,
       deleteRecipe,
       updateProfile,
@@ -445,6 +488,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       exercises,
       weights,
       workoutSessions,
+      workoutRoutines,
       recipes,
       customFoods,
       myDietIds,
@@ -461,6 +505,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       deleteWeight,
       addWorkoutSession,
       deleteWorkoutSession,
+      addWorkoutRoutine,
+      deleteWorkoutRoutine,
       addRecipe,
       deleteRecipe,
       updateProfile,

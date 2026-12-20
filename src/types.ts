@@ -293,6 +293,33 @@ export interface Exercise {
   instructions: string
 }
 
+/** One set prescription inside a saved workout routine. */
+export interface WorkoutRoutineSet {
+  id: string
+  weightKg: number
+  reps: number
+  restSeconds: number
+}
+
+/** An exercise and its set prescriptions inside a saved routine. */
+export interface WorkoutRoutineExercise {
+  id: string
+  exerciseId: string
+  exerciseName: string
+  muscleGroup: string
+  split: WorkoutSplit
+  sets: WorkoutRoutineSet[]
+}
+
+/** Reusable workout routine saved in the local database. */
+export interface WorkoutRoutine {
+  id: string
+  name: string
+  exercises: WorkoutRoutineExercise[]
+  createdAt: string
+  updatedAt: string
+}
+
 /** Body measurement record */
 export interface BodyMeasurement {
   id: string

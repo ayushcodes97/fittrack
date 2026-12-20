@@ -9,7 +9,9 @@ import {
   Dumbbell,
   Timer as TimerIcon,
   ChevronLeft,
+  Play,
 } from 'lucide-react'
+import RoutineBuilder, { type WorkoutRoutineDraft } from '../components/RoutineBuilder'
 import { uid, useApp } from '../store/AppContext'
 import { tapSoft } from '../utils/haptics'
 import {
@@ -23,7 +25,7 @@ import {
 } from '../data/exercises'
 import { todayISO, fmtDuration } from '../utils/date'
 import { estimateBurn } from '../utils/nutrition'
-import type { WorkoutSession, WorkoutSplit } from '../types'
+import type { WorkoutRoutine, WorkoutSession, WorkoutSplit } from '../types'
 
 type SetField = 'weight' | 'reps' | 'durationMin' | 'distanceKm' | 'speedKph' | 'inclinePct'
 type CardioField = Exclude<SetField, 'weight' | 'reps'>
@@ -164,7 +166,14 @@ function loadWorkoutDraft(): WorkoutDraft {
 }
 
 export default function Workout() {
-  const { addWorkoutSession, workoutSessions, profile } = useApp()
+  const {
+    addWorkoutSession,
+    workoutSessions,
+    workoutRoutines,
+    addWorkoutRoutine,
+    deleteWorkoutRoutine,
+    profile,
+  } = useApp()
   const navigate = useNavigate()
 
   const [initialDraft] = useState<WorkoutDraft>(loadWorkoutDraft)
@@ -176,6 +185,7 @@ export default function Workout() {
   const [isRestTimerActive, setIsRestTimerActive] = useState(false)
   const [restSecondsLeft, setRestSecondsLeft] = useState(90)
   const [showExerciseSelector, setShowExerciseSelector] = useState(false)
+  const [showRoutineBuilder, setShowRoutineBuilder] = useState(false)
   const [selectedSplit, setSelectedSplit] = useState<WorkoutSplit>('push')
   const [inputDraft, setInputDraft] = useState<{ key: string; value: string } | null>(null)
 
@@ -230,6 +240,59 @@ export default function Workout() {
     setActiveExerciseIndex(0)
   }
 
+  const saveRoutine = (routine: WorkoutRoutineDraft) => {
+    addWorkoutRoutine(routine)
+    setShowRoutineBuilder(false)
+    window.scrollTo({ top: 0 })
+  }
+
+  // Load a saved routine into the active workout builder.
+  const startRoutine = (routine: WorkoutRoutine) => {
+    const exercises: ExerciseInWorkout[] = routine.exercises
+      .map((routineExercise) => {
+        const catalog = exerciseById(routineExercise.exerciseId)
+        const name = routineExercise.exerciseName || catalog?.name || routineExercise.exerciseId
+        const muscleGroup = routineExercise.muscleGroup || catalog?.muscleGroup || 'abs'
+        const routineSets =
+          routineExercise.sets.length > 0
+            ? routineExercise.sets
+            : [{ id: '', weightKg: 0, reps: 0, restSeconds: 90 }]
+        return {
+          exerciseId: routineExercise.exerciseId,
+          name,
+          split: routineExercise.split ?? workoutSplitForMuscleGroup(muscleGroup),
+          sets: routineSets.map((set) => ({
+            id: uid(),
+            weight: set.weightKg,
+            reps: set.reps,
+            completed: false,
+            restTimer: set.restSeconds,
+            ...EMPTY_CARDIO_VALUES,
+          })),
+          currentSetIndex: 0,
+          isResting: false,
+          restTimeLeft: 90,
+          completed: false,
+        }
+      })
+      .filter((exercise) => Boolean(exercise.exerciseId))
+
+    if (exercises.length === 0) return
+    tapSoft()
+    setStartedAt(Date.now())
+    setWorkoutExercises(exercises)
+    setActiveExerciseIndex(0)
+    setInputDraft(null)
+    setIsRestTimerActive(false)
+    setRestSecondsLeft(90)
+    window.scrollTo({ top: 0 })
+  }
+
+  const removeRoutine = (id: string) => {
+    tapSoft()
+    deleteWorkoutRoutine(id)
+  }
+
   // Rest timer
   useEffect(() => {
     if (!isRestTimerActive || restSecondsLeft <= 0) return
@@ -246,6 +309,9 @@ export default function Workout() {
   }, [isRestTimerActive, restSecondsLeft])
 
   const activeExercise = activeExerciseIndex !== null ? workoutExercises[activeExerciseIndex] : null
+  const activeRestSeconds = activeExercise
+    ? Math.max(0, Math.round(activeExercise.sets[activeExercise.currentSetIndex]?.restTimer ?? 90))
+    : 90
 
   const addExercise = () => {
     tapSoft()
@@ -349,6 +415,8 @@ export default function Workout() {
 
   const completeSet = (exIndex: number, setId: string) => {
     tapSoft()
+    const completedSet = workoutExercises[exIndex]?.sets.find((set) => set.id === setId)
+    const restSeconds = Math.max(0, Math.round(completedSet?.restTimer ?? 90))
     setWorkoutExercises((prev) =>
       prev.map((ex, idx) => {
         if (idx !== exIndex) return ex
@@ -369,18 +437,28 @@ export default function Workout() {
           sets,
           currentSetIndex: nextSetIndex,
           isResting: true,
-          restTimeLeft: 90,
+          restTimeLeft: restSeconds,
         }
       }),
     )
 
-    setIsRestTimerActive(true)
-    setRestSecondsLeft(90)
+    if (restSeconds > 0) {
+      setIsRestTimerActive(true)
+      setRestSecondsLeft(restSeconds)
+    } else {
+      setIsRestTimerActive(false)
+      setRestSecondsLeft(0)
+    }
   }
 
   const startRestTimer = () => {
+    if (activeExerciseIndex === null) return
+    const activeExerciseItem = workoutExercises[activeExerciseIndex]
+    const currentSet = activeExerciseItem?.sets[activeExerciseItem.currentSetIndex]
+    const restSeconds = Math.max(0, Math.round(currentSet?.restTimer ?? 90))
+    if (restSeconds <= 0) return
     setIsRestTimerActive(true)
-    setRestSecondsLeft(90)
+    setRestSecondsLeft(restSeconds)
   }
 
   const finishWorkout = () => {
@@ -454,6 +532,15 @@ export default function Workout() {
   const progress = totalSets > 0 ? (completedSets / totalSets) * 100 : 0
   const selectedSplitMeta = workoutSplitById(selectedSplit)
   const splitExercises = exercisesBySplit(selectedSplit)
+
+  if (showRoutineBuilder) {
+    return (
+      <RoutineBuilder
+        onCancel={() => setShowRoutineBuilder(false)}
+        onSave={saveRoutine}
+      />
+    )
+  }
 
   if (showExerciseSelector) {
     return createPortal(
@@ -567,6 +654,75 @@ export default function Workout() {
       </nav>
 
       <div className="mx-auto w-full max-w-2xl space-y-4 px-4 py-4 sm:space-y-5 sm:px-6 sm:py-6">
+        {/* Saved routines */}
+        <section aria-labelledby="my-routines-title">
+          <div className="flex items-center justify-between gap-3">
+            <h2 id="my-routines-title" className="text-lg font-bold text-text">
+              My Routines
+            </h2>
+            <button
+              type="button"
+              onClick={() => {
+                tapSoft()
+                setShowRoutineBuilder(true)
+              }}
+              className="press inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-border bg-tile px-3 text-xs font-semibold text-text transition-colors hover:border-accent/40 hover:bg-accent/10 sm:px-4 sm:text-sm"
+            >
+              <Plus size={16} className="shrink-0" /> New Routine
+            </button>
+          </div>
+
+          {workoutRoutines.length > 0 && (
+            <div className="mt-3 space-y-2">
+              {workoutRoutines.map((routine) => {
+                const totalRoutineSets = routine.exercises.reduce(
+                  (total, exercise) => total + exercise.sets.length,
+                  0,
+                )
+                return (
+                  <div
+                    key={routine.id}
+                    className="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-4 sm:flex-row sm:items-center"
+                  >
+                    <div className="flex min-w-0 flex-1 items-center gap-3">
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent-dim text-accent">
+                        <Dumbbell size={18} />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-bold text-text">{routine.name}</p>
+                        <p className="mt-0.5 truncate text-xs text-muted">
+                          {routine.exercises.length} exercise
+                          {routine.exercises.length === 1 ? '' : 's'} · {totalRoutineSets} set
+                          {totalRoutineSets === 1 ? '' : 's'}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => startRoutine(routine)}
+                        className="press inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-xl bg-accent px-3.5 text-xs font-bold text-accent-ink shadow-sm shadow-black/40 transition-colors hover:bg-accent/90 sm:flex-none"
+                      >
+                        <Play size={14} fill="currentColor" className="shrink-0" />
+                        Start Routine
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => removeRoutine(routine.id)}
+                        aria-label={`Delete ${routine.name}`}
+                        title="Delete routine"
+                        className="press flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border text-muted transition-colors hover:bg-danger/10 hover:text-danger"
+                      >
+                        <Trash2 size={16} />
+                      </button>
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          )}
+        </section>
+
         {/* Progress header */}
         <div className="flex items-center justify-between gap-3 rounded-2xl border border-border bg-surface p-4 sm:p-6">
           <div className="min-w-0">
@@ -839,7 +995,7 @@ export default function Workout() {
                 className="press inline-flex h-12 min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-border bg-tile px-3 text-sm font-medium text-text transition-colors hover:bg-accent/10 sm:gap-2"
               >
                 <TimerIcon size={16} className="shrink-0" />
-                Rest Timer (90s)
+                Rest Timer ({activeRestSeconds}s)
               </button>
               <button
                 type="button"
