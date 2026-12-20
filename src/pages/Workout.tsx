@@ -24,6 +24,7 @@ import {
   workoutSplitForMuscleGroup,
 } from '../data/exercises'
 import { todayISO, fmtDuration } from '../utils/date'
+import { sanitizeNumericInput } from '../utils/numericInput'
 import { estimateBurn } from '../utils/nutrition'
 import type { WorkoutRoutine, WorkoutSession, WorkoutSplit } from '../types'
 
@@ -654,6 +655,43 @@ export default function Workout() {
       </nav>
 
       <div className="mx-auto w-full max-w-2xl space-y-4 px-4 py-4 sm:space-y-5 sm:px-6 sm:py-6">
+        {/* Progress header */}
+        <div className="flex items-center justify-between gap-3 rounded-2xl border border-border bg-surface p-4 sm:p-6">
+          <div className="min-w-0">
+            <h1 className="text-xl font-bold text-text">{workoutExercises.length} Exercises</h1>
+            <p className="text-sm text-muted">{completedSets}/{totalSets} sets completed</p>
+          </div>
+          <div className="relative h-24 w-24 shrink-0 sm:h-28 sm:w-28">
+            <svg viewBox="0 0 100 100" className="block h-full w-full -rotate-90" aria-hidden="true">
+              <circle
+                cx="50"
+                cy="50"
+                r="42"
+                stroke="var(--color-border)"
+                strokeWidth="8"
+                fill="none"
+              />
+              <circle
+                cx="50"
+                cy="50"
+                r="42"
+                stroke="var(--color-accent)"
+                strokeWidth="8"
+                fill="none"
+                strokeDasharray={2 * Math.PI * 42}
+                strokeDashoffset={2 * Math.PI * 42 * (1 - Math.max(0, Math.min(1, progress / 100)))}
+                strokeLinecap="round"
+                opacity={progress > 0 ? 1 : 0}
+                style={{ transition: 'stroke-dashoffset 0.5s cubic-bezier(0.16, 1, 0.3, 1)' }}
+              />
+            </svg>
+            <div className="absolute inset-0 flex flex-col items-center justify-center text-center leading-none">
+              <span className="text-xl font-bold leading-none text-text sm:text-2xl">{Math.round(progress)}%</span>
+              <span className="mt-1 text-[10px] leading-none text-muted sm:text-xs">Complete</span>
+            </div>
+          </div>
+        </div>
+
         {/* Saved routines */}
         <section aria-labelledby="my-routines-title">
           <div className="flex items-center justify-between gap-3">
@@ -722,43 +760,6 @@ export default function Workout() {
             </div>
           )}
         </section>
-
-        {/* Progress header */}
-        <div className="flex items-center justify-between gap-3 rounded-2xl border border-border bg-surface p-4 sm:p-6">
-          <div className="min-w-0">
-            <h1 className="text-xl font-bold text-text">{workoutExercises.length} Exercises</h1>
-            <p className="text-sm text-muted">{completedSets}/{totalSets} sets completed</p>
-          </div>
-          <div className="relative h-24 w-24 shrink-0 sm:h-28 sm:w-28">
-            <svg viewBox="0 0 100 100" className="block h-full w-full -rotate-90" aria-hidden="true">
-              <circle
-                cx="50"
-                cy="50"
-                r="42"
-                stroke="var(--color-border)"
-                strokeWidth="8"
-                fill="none"
-              />
-              <circle
-                cx="50"
-                cy="50"
-                r="42"
-                stroke="var(--color-accent)"
-                strokeWidth="8"
-                fill="none"
-                strokeDasharray={2 * Math.PI * 42}
-                strokeDashoffset={2 * Math.PI * 42 * (1 - Math.max(0, Math.min(1, progress / 100)))}
-                strokeLinecap="round"
-                opacity={progress > 0 ? 1 : 0}
-                style={{ transition: 'stroke-dashoffset 0.5s cubic-bezier(0.16, 1, 0.3, 1)' }}
-              />
-            </svg>
-            <div className="absolute inset-0 flex flex-col items-center justify-center text-center leading-none">
-              <span className="text-xl font-bold leading-none text-text sm:text-2xl">{Math.round(progress)}%</span>
-              <span className="mt-1 text-[10px] leading-none text-muted sm:text-xs">Complete</span>
-            </div>
-          </div>
-        </div>
 
         {/* Rest timer overlay */}
         {isRestTimerActive && restSecondsLeft > 0 && createPortal(
@@ -914,13 +915,12 @@ export default function Workout() {
                                         <Minus size={14} />
                                       </button>
                                       <input
-                                        type="number"
+                                        type="text"
                                         inputMode={decimals > 0 ? 'decimal' : 'numeric'}
-                                        min={0}
-                                        step={SET_FIELD_STEP[field]}
+                                        autoComplete="off"
                                         value={draftValue ?? fmtFieldValue(set[field], decimals)}
                                         onChange={(e) => {
-                                          const raw = e.target.value
+                                          const raw = sanitizeNumericInput(e.target.value, decimals)
                                           setInputDraft({ key: draftKey, value: raw })
                                           if (raw.trim() === '') return
                                           const parsed = Number(raw)

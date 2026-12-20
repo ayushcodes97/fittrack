@@ -22,6 +22,7 @@ import {
 } from '../data/exercises'
 import { uid } from '../store/AppContext'
 import { tapSoft } from '../utils/haptics'
+import { clampNumber, sanitizeNumericInput } from '../utils/numericInput'
 import type {
   Exercise,
   WorkoutRoutine,
@@ -44,13 +45,54 @@ function defaultSets(): WorkoutRoutineSet[] {
   }))
 }
 
-function clampInput(raw: string, min: number, max: number, decimals = 0): number {
-  const value = Number(raw)
-  if (!Number.isFinite(value)) return min
-  const clamped = Math.min(max, Math.max(min, value))
-  if (decimals === 0) return Math.round(clamped)
-  const factor = 10 ** decimals
-  return Math.round(clamped * factor) / factor
+function RoutineSetInput({
+  value,
+  min,
+  max,
+  decimals = 0,
+  ariaLabel,
+  onValueChange,
+}: {
+  value: number
+  min: number
+  max: number
+  decimals?: number
+  ariaLabel: string
+  onValueChange: (value: number) => void
+}) {
+  const [draft, setDraft] = useState<string | null>(null)
+
+  const handleChange = (raw: string) => {
+    const cleaned = sanitizeNumericInput(raw, decimals)
+    setDraft(cleaned)
+    if (cleaned === '') {
+      onValueChange(min)
+      return
+    }
+    const parsed = Number(cleaned)
+    if (Number.isFinite(parsed)) onValueChange(clampNumber(parsed, min, max, decimals))
+  }
+
+  const commitDraft = () => {
+    if (draft === null) return
+    const parsed = draft === '' ? min : Number(draft)
+    setDraft(null)
+    onValueChange(clampNumber(parsed, min, max, decimals))
+  }
+
+  return (
+    <input
+      type="text"
+      inputMode={decimals > 0 ? 'decimal' : 'numeric'}
+      autoComplete="off"
+      value={draft ?? String(value)}
+      onFocus={(event) => event.currentTarget.select()}
+      onChange={(event) => handleChange(event.target.value)}
+      onBlur={commitDraft}
+      aria-label={ariaLabel}
+      className={SET_INPUT_CLASS}
+    />
+  )
 }
 
 export default function RoutineBuilder({
@@ -310,50 +352,31 @@ export default function RoutineBuilder({
                           <span className="text-center text-sm font-semibold text-muted">
                             {setIndex + 1}
                           </span>
-                          <input
-                            type="number"
-                            inputMode="decimal"
+                          <RoutineSetInput
+                            value={set.weightKg}
                             min={0}
                             max={1000}
-                            step={2.5}
-                            value={set.weightKg}
-                            onChange={(event) =>
-                              updateSet(exercise.id, set.id, {
-                                weightKg: clampInput(event.target.value, 0, 1000, 2),
-                              })
+                            decimals={2}
+                            ariaLabel={`Weight for ${exercise.exerciseName} set ${setIndex + 1}`}
+                            onValueChange={(weightKg) =>
+                              updateSet(exercise.id, set.id, { weightKg })
                             }
-                            aria-label={`Weight for ${exercise.exerciseName} set ${setIndex + 1}`}
-                            className={SET_INPUT_CLASS}
                           />
-                          <input
-                            type="number"
-                            inputMode="numeric"
+                          <RoutineSetInput
+                            value={set.reps}
                             min={0}
                             max={999}
-                            step={1}
-                            value={set.reps}
-                            onChange={(event) =>
-                              updateSet(exercise.id, set.id, {
-                                reps: clampInput(event.target.value, 0, 999),
-                              })
-                            }
-                            aria-label={`Reps for ${exercise.exerciseName} set ${setIndex + 1}`}
-                            className={SET_INPUT_CLASS}
+                            ariaLabel={`Reps for ${exercise.exerciseName} set ${setIndex + 1}`}
+                            onValueChange={(reps) => updateSet(exercise.id, set.id, { reps })}
                           />
-                          <input
-                            type="number"
-                            inputMode="numeric"
+                          <RoutineSetInput
+                            value={set.restSeconds}
                             min={0}
                             max={3600}
-                            step={15}
-                            value={set.restSeconds}
-                            onChange={(event) =>
-                              updateSet(exercise.id, set.id, {
-                                restSeconds: clampInput(event.target.value, 0, 3600),
-                              })
+                            ariaLabel={`Rest seconds for ${exercise.exerciseName} set ${setIndex + 1}`}
+                            onValueChange={(restSeconds) =>
+                              updateSet(exercise.id, set.id, { restSeconds })
                             }
-                            aria-label={`Rest seconds for ${exercise.exerciseName} set ${setIndex + 1}`}
-                            className={SET_INPUT_CLASS}
                           />
                           <button
                             type="button"
