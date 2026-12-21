@@ -176,7 +176,7 @@ function DietHeroCard({
       <div aria-hidden="true" className="pointer-events-none absolute -bottom-24 -left-16 h-56 w-56 rounded-full border-[28px] border-white/10" />
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute -bottom-8 right-3 select-none font-display text-[150px] font-semibold italic leading-none text-white/10 sm:text-[180px]"
+        className="pointer-events-none absolute -bottom-8 right-3 select-none font-sans text-[150px] font-extrabold leading-none text-white/10 sm:text-[180px]"
       >
         01
       </span>
@@ -187,7 +187,7 @@ function DietHeroCard({
             <Sparkles size={12} /> {hasTargets ? `Your best match · ${match}%` : 'Featured plan'}
           </span>
 
-          <h2 className="mt-3 font-display text-[32px] font-semibold leading-[1.04] tracking-tight sm:text-[42px]">
+          <h2 className="mt-3 font-sans text-[30px] font-extrabold leading-tight tracking-tight sm:text-4xl">
             {diet.name}
           </h2>
 
@@ -239,7 +239,7 @@ function DietHeroCard({
         <div className="flex items-center justify-center">
           <div className="rounded-[26px] bg-black/15 p-4 ring-1 ring-white/15 backdrop-blur-sm">
             <MacroRing p={pct.protein} c={pct.carbs} f={pct.fat} size={158} stroke={14} trackColor="rgba(255,255,255,0.22)">
-              <p className="font-display text-3xl font-semibold leading-none text-white">{fmtNum(diet.kcal)}</p>
+              <p className="font-sans text-3xl font-extrabold leading-none text-white">{fmtNum(diet.kcal)}</p>
               <p className="mt-1 text-[10px] font-medium text-white/70">kcal / day</p>
             </MacroRing>
           </div>
@@ -256,7 +256,7 @@ function DietHeroCard({
               <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: s.color }} />
               {s.label}
             </div>
-            <p className="mt-1 font-display text-lg font-semibold leading-none text-white">{s.value}</p>
+            <p className="mt-1 font-sans text-lg font-extrabold leading-none text-white">{s.value}</p>
             <p className="mt-1 text-[9px] font-medium text-white/65">{s.pct}% of energy</p>
           </div>
         ))}
@@ -296,7 +296,7 @@ function DietCard({
         <div aria-hidden="true" className="pointer-events-none absolute -right-8 -top-10 h-32 w-32 rounded-full bg-white/20 blur-2xl" />
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute -bottom-5 right-3 select-none font-display text-[86px] font-semibold italic leading-none text-white/15"
+          className="pointer-events-none absolute -bottom-5 right-3 select-none font-sans text-[86px] font-extrabold leading-none text-white/15"
         >
           {String(index).padStart(2, '0')}
         </span>
@@ -314,7 +314,7 @@ function DietCard({
           </div>
           <div className="flex items-end justify-between gap-2">
             <p className="flex items-baseline gap-1">
-              <span className="font-display text-2xl font-semibold leading-none">{fmtNum(diet.kcal)}</span>
+              <span className="font-sans text-2xl font-extrabold leading-none">{fmtNum(diet.kcal)}</span>
               <span className="text-[10px] font-medium text-white/75">kcal / day</span>
             </p>
             <MatchPill match={match} hasTargets={hasTargets} />
@@ -462,7 +462,7 @@ export default function Diets() {
               <Bookmark size={26} />
             </div>
             <div>
-              <h3 className="font-display text-xl font-semibold text-text">Your diet shelf is empty</h3>
+              <h3 className="font-sans text-xl font-bold text-text">Your diet shelf is empty</h3>
               <p className="mx-auto mt-1 max-w-xs text-[13px] leading-relaxed text-muted">
                 Tap the bookmark on any plan you like and it will stay here for quick access.
               </p>
@@ -479,7 +479,7 @@ export default function Diets() {
               <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-accent">
                 {tab === 'all' ? 'The collection' : 'Saved by you'}
               </p>
-              <h2 className="mt-0.5 font-display text-2xl font-semibold leading-tight text-text">
+              <h2 className="mt-0.5 font-sans text-2xl font-extrabold leading-tight text-text">
                 {tab === 'all' ? 'More ways to eat well' : 'Your saved plans'}
               </h2>
             </div>
@@ -520,7 +520,7 @@ export default function Diets() {
               />
               <span
                 aria-hidden="true"
-                className="pointer-events-none absolute -bottom-8 right-1 select-none font-display text-[120px] font-semibold italic leading-none text-white/10"
+                className="pointer-events-none absolute -bottom-8 right-1 select-none font-sans text-[120px] font-extrabold leading-none text-white/10"
               >
                 {String(DIET_PLANS.findIndex((d) => d.id === open.id) + 1).padStart(2, '0')}
               </span>
@@ -535,7 +535,7 @@ export default function Diets() {
                     stroke={13}
                     trackColor="rgba(255,255,255,0.22)"
                   >
-                    <p className="font-display text-2xl font-semibold leading-none text-white">{fmtNum(open.kcal)}</p>
+                    <p className="font-sans text-2xl font-extrabold leading-none text-white">{fmtNum(open.kcal)}</p>
                     <p className="mt-1 text-[9px] font-medium text-white/70">kcal / day</p>
                   </MacroRing>
                 </div>
