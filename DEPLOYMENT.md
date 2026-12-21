@@ -26,7 +26,7 @@
    - `/api/*` rewrite to `api/index.js`, preserving the request path for Express.
    - `api/index.js` function with `maxDuration: 60` seconds.
    - SPA fallback rewrites for `/diary`, `/scan`, `/water`, `/profile`, etc.
-   - Cache headers for `/assets`, `/sw.js`, and `/manifest.webmanifest`.
+   - Cache headers for `/assets` (immutable), `/sw.js` and `/registerSW.js` (no-cache), `/manifest.webmanifest` (no-cache), `/index.html` (no-cache), and `/api/*` (`no-store`).
 5. Deploy and verify:
    - `GET https://<your-app>.vercel.app/api/scan/status` returns `{"ok":true,"aiConfigured":true}` when `GEMINI_API_KEY` is set.
    - `GET https://<your-app>.vercel.app/api/barcode/3017620422003` returns Nutella nutrition data.
@@ -67,7 +67,8 @@ Barcode lookup and local food search work without `GEMINI_API_KEY`; AI photo/nam
 1. Open the deployed HTTPS Vercel URL in Chrome on Android.
 2. Wait for the page to finish loading, then use Chrome menu **Add to Home screen / Install app**.
 3. Launch from the home screen; it opens in standalone mode as **FITTRACK** using the existing logo icons.
-4. Requirements already configured: `manifest.webmanifest`, icons, `display: standalone`, `start_url: /`, `scope: /`, service worker registration in production, and an offline fallback page.
+4. Requirements already configured via `vite-plugin-pwa` in `vite.config.ts`: generated `manifest.webmanifest` with FITTRACK branding, icons, `display: standalone`, `start_url: /`, `scope: /`; generated `sw.js` registered from `src/main.tsx`; precached app shell and static assets; SPA navigation fallback to `/index.html` (API requests excluded); automatic cache cleanup and update reload on new deployments. API responses, auth tokens, and user data are never cached by the service worker.
+5. Local production check: run `npm run build` and `npm run preview`, then open the preview URL and verify the service worker is active in DevTools → Application → Service Workers. Take the network offline and reload to confirm the installed app still opens the FITTRACK shell.
 
 ## 5. GitHub push workflow
 
