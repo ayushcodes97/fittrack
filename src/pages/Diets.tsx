@@ -125,7 +125,7 @@ function MatchPill({
   const base = 'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold'
   const style =
     tone === 'cover'
-      ? 'bg-black/35 text-white ring-1 ring-white/20 backdrop-blur-md'
+      ? 'bg-black/55 text-white ring-1 ring-white/20'
       : hasTargets
         ? 'bg-accent-dim text-accent'
         : 'bg-tile text-muted ring-1 ring-border'
@@ -188,7 +188,7 @@ function DietHeroCard({
 
       {/* decorative layers */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-10" style={DOT_TEXTURE} />
-      <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-24 h-64 w-64 rounded-full bg-white/15 blur-3xl" />
+      <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-24 h-64 w-64 rounded-full bg-[radial-gradient(circle,rgba(255,255,255,0.18),transparent_70%)]" />
       <div aria-hidden="true" className="pointer-events-none absolute -bottom-24 -left-16 h-56 w-56 rounded-full border-[28px] border-white/10" />
       <span
         aria-hidden="true"
@@ -211,7 +211,7 @@ function DietHeroCard({
             {goalParts(diet).map((goal) => (
               <span
                 key={goal}
-                className="rounded-full bg-black/25 px-2.5 py-1 text-[10px] font-semibold text-white/95 ring-1 ring-white/20 backdrop-blur-sm"
+                className="rounded-full bg-black/40 px-2.5 py-1 text-[10px] font-semibold text-white/95 ring-1 ring-white/20"
               >
                 {goal}
               </span>
@@ -233,7 +233,7 @@ function DietHeroCard({
                 void tapSoft()
                 onToggle(diet.id)
               }}
-              className="press inline-flex h-11 cursor-pointer items-center gap-2 rounded-full bg-black/15 px-4 text-xs font-bold text-white ring-1 ring-white/25 backdrop-blur-sm transition-colors hover:bg-black/25"
+              className="press inline-flex h-11 cursor-pointer items-center gap-2 rounded-full bg-black/25 px-4 text-xs font-bold text-white ring-1 ring-white/25 hover:bg-black/35"
             >
               {inMyDiets ? (
                 <>
@@ -249,7 +249,7 @@ function DietHeroCard({
         </div>
 
         <div className="flex items-center justify-center">
-          <div className="rounded-[26px] bg-black/30 p-4 ring-1 ring-white/15 backdrop-blur-md">
+          <div className="rounded-[26px] bg-black/40 p-4 ring-1 ring-white/15">
             <MacroRing p={pct.protein} c={pct.carbs} f={pct.fat} size={158} stroke={14} trackColor="rgba(255,255,255,0.22)">
               <p className="font-sans text-3xl font-extrabold leading-none text-white">{fmtNum(diet.kcal)}</p>
               <p className="mt-1 text-[10px] font-medium text-white/70">kcal / day</p>
@@ -262,7 +262,7 @@ function DietHeroCard({
         {stats.map((s) => (
           <div
             key={s.label}
-            className="rounded-2xl bg-black/30 px-3 py-2.5 ring-1 ring-white/15 backdrop-blur-md"
+            className="rounded-2xl bg-black/40 px-3 py-2.5 ring-1 ring-white/15"
           >
             <div className="flex items-center gap-1.5 text-[10px] font-semibold text-white/75">
               <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: s.color }} />
@@ -301,7 +301,7 @@ function DietCard({
         void tapSoft()
         onOpen(diet)
       }}
-      className="press glass group flex w-full cursor-pointer flex-col overflow-hidden rounded-[26px] border border-border text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-accent/40 active:scale-[0.98]"
+      className="press glass group flex w-full cursor-pointer flex-col overflow-hidden rounded-[26px] border border-border text-left hover:-translate-y-0.5 hover:border-accent/40 active:scale-[0.98]"
     >
       <div className="relative h-[150px] shrink-0 overflow-hidden px-4 py-3.5 text-white" style={{ background: diet.gradient }}>
         <img
@@ -309,7 +309,7 @@ function DietCard({
           alt=""
           loading="lazy"
           decoding="async"
-          className="absolute inset-0 h-full w-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-[1.06]"
+          className="absolute inset-0 h-full w-full object-cover object-center transition-transform duration-300 ease-out group-hover:scale-[1.05]"
           onError={(e) => {
             e.currentTarget.style.display = 'none'
           }}
@@ -331,17 +331,17 @@ function DietCard({
 
         <div className="relative flex h-full flex-col justify-between">
           <div className="flex items-center justify-between gap-2">
-            <span className="max-w-[62%] truncate rounded-full bg-black/40 px-2.5 py-1 text-[9px] font-bold uppercase tracking-[0.12em] text-white/95 ring-1 ring-white/15 backdrop-blur-md">
+            <span className="max-w-[62%] truncate rounded-full bg-black/55 px-2.5 py-1 text-[9px] font-bold uppercase tracking-[0.12em] text-white/95 ring-1 ring-white/15">
               {primaryGoal}
             </span>
             {inMyDiets && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-black/35 px-2 py-0.5 text-[9px] font-bold text-white ring-1 ring-white/20 backdrop-blur-md">
+              <span className="inline-flex items-center gap-1 rounded-full bg-black/50 px-2 py-0.5 text-[9px] font-bold text-white ring-1 ring-white/20">
                 <Bookmark size={9} fill="currentColor" /> Saved
               </span>
             )}
           </div>
           <div className="flex items-end justify-between gap-2">
-            <p className="flex items-baseline gap-1 drop-shadow-[0_1px_6px_rgba(0,0,0,0.55)]">
+            <p className="flex items-baseline gap-1 [text-shadow:0_1px_6px_rgba(0,0,0,0.55)]">
               <span className="font-sans text-2xl font-extrabold leading-none">{fmtNum(diet.kcal)}</span>
               <span className="text-[10px] font-medium text-white/80">kcal / day</span>
             </p>
@@ -441,7 +441,7 @@ export default function Diets() {
                   void tapSoft()
                   setTab(t.key)
                 }}
-                className={`press flex cursor-pointer items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold transition-all ${
+                className={`press flex cursor-pointer items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold ${
                   active ? 'bg-accent text-accent-ink shadow-sm' : 'text-muted hover:text-text'
                 }`}
               >
@@ -477,11 +477,11 @@ export default function Diets() {
         <Card className="relative overflow-hidden p-0">
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute -right-12 -top-16 h-48 w-48 rounded-full bg-accent/10 blur-2xl"
+            className="pointer-events-none absolute -right-12 -top-16 h-48 w-48 rounded-full bg-[radial-gradient(circle,rgba(15,157,122,0.12),transparent_70%)]"
           />
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute -bottom-20 -left-10 h-44 w-44 rounded-full bg-carbs/10 blur-2xl"
+            className="pointer-events-none absolute -bottom-20 -left-10 h-44 w-44 rounded-full bg-[radial-gradient(circle,rgba(122,104,209,0.12),transparent_70%)]"
           />
           <div className="relative flex flex-col items-center gap-3 px-6 py-12 text-center">
             <div className="flex h-16 w-16 items-center justify-center rounded-[22px] bg-accent-dim text-accent ring-1 ring-accent/20">
@@ -566,7 +566,7 @@ export default function Diets() {
               </span>
 
               <div className="relative flex flex-col items-center gap-5 sm:flex-row sm:items-center">
-                <div className="rounded-[22px] bg-black/30 p-3 ring-1 ring-white/15 backdrop-blur-md">
+                <div className="rounded-[22px] bg-black/40 p-3 ring-1 ring-white/15">
                   <MacroRing
                     p={openPct.protein}
                     c={openPct.carbs}

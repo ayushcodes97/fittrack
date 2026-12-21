@@ -10,7 +10,6 @@ import {
   Check,
   ChevronRight,
   Dumbbell,
-  Droplets,
   Footprints,
   Flame,
   GlassWater,
@@ -35,6 +34,7 @@ import {
 } from 'recharts'
 import { Button, Card, EmptyState, ProgressBar, ProgressRing, StatCard } from '../components/ui'
 import { FoodImage } from '../components/FoodImage'
+import { WaterDropIcon } from '../components/WaterDropIcon'
 import { axisTick, chartTooltipStyle, gridStroke } from '../components/chartTheme'
 import { useApp } from '../store/AppContext'
 import { tapSoft, tapSuccess } from '../utils/haptics'
@@ -280,7 +280,7 @@ export default function Dashboard() {
           </div>
           <div className="flex flex-1 flex-col items-center justify-center gap-4">
             <ProgressRing value={water} max={hasWaterGoal ? profile.waterTarget : 0} size={130} stroke={14} color="var(--color-water)" trackColor="var(--color-border)">
-              <Droplets size={22} className="mb-1 text-water" fill="currentColor" strokeWidth={0} />
+              <WaterDropIcon size={26} className="mb-1 text-water" />
               <span className="text-xl font-extrabold text-text">{hasWaterGoal ? `${Math.round(waterPct)}%` : '—'}</span>
               <span className="max-w-[5.75rem] text-center text-[10px] font-medium leading-tight text-muted">
                 {hasWaterGoal ? `${fmtNum(water)} / ${fmtNum(profile.waterTarget)} ml` : `${fmtNum(water)} ml · no goal`}

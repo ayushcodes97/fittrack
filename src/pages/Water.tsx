@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Droplets, GlassWater, Plus, Trash2 } from 'lucide-react'
+import { GlassWater, Plus, Trash2 } from 'lucide-react'
 import { Button, Card, EmptyState, Modal, PageHeader, ProgressBar } from '../components/ui'
+import { WaterDropIcon } from '../components/WaterDropIcon'
 import { useApp } from '../store/AppContext'
 import { fmtDateLabel, fmtTime, isToday, lastNDays, todayISO } from '../utils/date'
 import { fmtNum, fmtWater, waterProgressPct } from '../utils/nutrition'
@@ -136,7 +137,7 @@ export default function Water() {
               {todayEntries.map((entry) => (
                 <li key={entry.id} className="group flex items-center gap-3 rounded-xl bg-tile px-3.5 py-2.5">
                   <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[water]/10 text-[water]">
-                    <Droplets size={15} />
+                    <WaterDropIcon size={18} />
                   </div>
                   <div className="flex-1">
                     <p className="text-sm font-semibold text-text">{fmtNum(entry.amount)} ml</p>
@@ -171,7 +172,7 @@ export default function Water() {
                 >
                   <div className="mb-2 flex items-center justify-between">
                     <span className="text-xs font-semibold text-text">{fmtDateLabel(date)}</span>
-                    {done && <Droplets size={13} className="text-[water]" fill="currentColor" strokeWidth={0} />}
+                    {done && <WaterDropIcon size={15} />}
                   </div>
                   <p className="mb-2 text-sm font-bold tabular-nums text-text">{fmtNum(total)} ml</p>
                   {hasWaterGoal ? (
