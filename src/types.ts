@@ -124,8 +124,10 @@ export interface DietPlan {
   protein: number
   carbs: number
   fat: number
-  /** tailwind gradient classes for the cover art */
+  /** tailwind gradient classes used as the cover fallback art */
   gradient: string
+  /** Local cover photograph for the plan */
+  image: string
   /** Practical rules — how to follow/prepare this plan */
   prep: string[]
   /** Sample day of dishes with per-dish macros */

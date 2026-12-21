@@ -125,7 +125,7 @@ function MatchPill({
   const base = 'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold'
   const style =
     tone === 'cover'
-      ? 'bg-black/20 text-white ring-1 ring-white/20 backdrop-blur-sm'
+      ? 'bg-black/35 text-white ring-1 ring-white/20 backdrop-blur-md'
       : hasTargets
         ? 'bg-accent-dim text-accent'
         : 'bg-tile text-muted ring-1 ring-border'
@@ -167,12 +167,32 @@ function DietHeroCard({
 
   return (
     <section
-      className="relative mb-7 overflow-hidden rounded-[30px] p-5 text-white shadow-[0_24px_50px_-30px_rgba(0,0,0,0.55)] sm:p-7"
+      className="relative isolate mb-7 overflow-hidden rounded-[30px] p-5 text-white shadow-[0_24px_50px_-30px_rgba(0,0,0,0.55)] sm:p-7"
       style={{ background: diet.gradient }}
     >
+      {/* cover photo + scrims keep the copy readable over any dish */}
+      <img
+        src={diet.image}
+        alt=""
+        decoding="async"
+        fetchPriority="high"
+        className="absolute inset-0 -z-20 h-full w-full object-cover object-center"
+        onError={(e) => {
+          e.currentTarget.style.display = 'none'
+        }}
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-r from-black/90 via-black/65 to-black/20"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-t from-black/70 via-black/10 to-black/25"
+      />
+
       {/* decorative layers */}
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-20" style={DOT_TEXTURE} />
-      <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-24 h-64 w-64 rounded-full bg-white/20 blur-3xl" />
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-10" style={DOT_TEXTURE} />
+      <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-24 h-64 w-64 rounded-full bg-white/15 blur-3xl" />
       <div aria-hidden="true" className="pointer-events-none absolute -bottom-24 -left-16 h-56 w-56 rounded-full border-[28px] border-white/10" />
       <span
         aria-hidden="true"
@@ -183,7 +203,7 @@ function DietHeroCard({
 
       <div className="relative grid gap-6 md:grid-cols-[minmax(0,1fr)_auto] md:items-center">
         <div className="min-w-0">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-black/20 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.16em] text-white/90 ring-1 ring-white/20 backdrop-blur-sm">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-black/35 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.16em] text-white/90 ring-1 ring-white/20 backdrop-blur-md">
             <Sparkles size={12} /> {hasTargets ? `Your best match · ${match}%` : 'Featured plan'}
           </span>
 
@@ -199,7 +219,7 @@ function DietHeroCard({
             {goalParts(diet).map((goal) => (
               <span
                 key={goal}
-                className="rounded-full bg-white/10 px-2.5 py-1 text-[10px] font-semibold text-white/90 ring-1 ring-white/15"
+                className="rounded-full bg-black/25 px-2.5 py-1 text-[10px] font-semibold text-white/95 ring-1 ring-white/20 backdrop-blur-sm"
               >
                 {goal}
               </span>
@@ -237,7 +257,7 @@ function DietHeroCard({
         </div>
 
         <div className="flex items-center justify-center">
-          <div className="rounded-[26px] bg-black/15 p-4 ring-1 ring-white/15 backdrop-blur-sm">
+          <div className="rounded-[26px] bg-black/30 p-4 ring-1 ring-white/15 backdrop-blur-md">
             <MacroRing p={pct.protein} c={pct.carbs} f={pct.fat} size={158} stroke={14} trackColor="rgba(255,255,255,0.22)">
               <p className="font-sans text-3xl font-extrabold leading-none text-white">{fmtNum(diet.kcal)}</p>
               <p className="mt-1 text-[10px] font-medium text-white/70">kcal / day</p>
@@ -250,7 +270,7 @@ function DietHeroCard({
         {stats.map((s) => (
           <div
             key={s.label}
-            className="rounded-2xl bg-white/10 px-3 py-2.5 ring-1 ring-white/15 backdrop-blur-sm"
+            className="rounded-2xl bg-black/30 px-3 py-2.5 ring-1 ring-white/15 backdrop-blur-md"
           >
             <div className="flex items-center gap-1.5 text-[10px] font-semibold text-white/75">
               <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: s.color }} />
@@ -291,9 +311,25 @@ function DietCard({
       }}
       className="press glass group flex w-full cursor-pointer flex-col overflow-hidden rounded-[26px] border border-border text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-accent/40 active:scale-[0.98]"
     >
-      <div className="relative h-[100px] shrink-0 overflow-hidden px-4 py-3.5 text-white" style={{ background: diet.gradient }}>
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-20" style={DOT_TEXTURE} />
-        <div aria-hidden="true" className="pointer-events-none absolute -right-8 -top-10 h-32 w-32 rounded-full bg-white/20 blur-2xl" />
+      <div className="relative h-[150px] shrink-0 overflow-hidden px-4 py-3.5 text-white" style={{ background: diet.gradient }}>
+        <img
+          src={diet.image}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          className="absolute inset-0 h-full w-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-[1.06]"
+          onError={(e) => {
+            e.currentTarget.style.display = 'none'
+          }}
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-black/45"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-r from-black/35 via-transparent to-transparent"
+        />
         <span
           aria-hidden="true"
           className="pointer-events-none absolute -bottom-5 right-3 select-none font-sans text-[86px] font-extrabold leading-none text-white/15"
@@ -303,19 +339,19 @@ function DietCard({
 
         <div className="relative flex h-full flex-col justify-between">
           <div className="flex items-center justify-between gap-2">
-            <span className="max-w-[62%] truncate rounded-full bg-black/20 px-2.5 py-1 text-[9px] font-bold uppercase tracking-[0.12em] text-white/90 backdrop-blur-sm">
+            <span className="max-w-[62%] truncate rounded-full bg-black/40 px-2.5 py-1 text-[9px] font-bold uppercase tracking-[0.12em] text-white/95 ring-1 ring-white/15 backdrop-blur-md">
               {primaryGoal}
             </span>
             {inMyDiets && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-white/20 px-2 py-0.5 text-[9px] font-bold text-white ring-1 ring-white/25 backdrop-blur-sm">
+              <span className="inline-flex items-center gap-1 rounded-full bg-black/35 px-2 py-0.5 text-[9px] font-bold text-white ring-1 ring-white/20 backdrop-blur-md">
                 <Bookmark size={9} fill="currentColor" /> Saved
               </span>
             )}
           </div>
           <div className="flex items-end justify-between gap-2">
-            <p className="flex items-baseline gap-1">
+            <p className="flex items-baseline gap-1 drop-shadow-[0_1px_6px_rgba(0,0,0,0.55)]">
               <span className="font-sans text-2xl font-extrabold leading-none">{fmtNum(diet.kcal)}</span>
-              <span className="text-[10px] font-medium text-white/75">kcal / day</span>
+              <span className="text-[10px] font-medium text-white/80">kcal / day</span>
             </p>
             <MatchPill match={match} hasTargets={hasTargets} />
           </div>
@@ -508,16 +544,30 @@ export default function Diets() {
       <Modal open={open !== null} onClose={() => setOpen(null)} title={open?.name ?? ''} subtitle={open?.goal} wide>
         {open && openPct && (
           <div className="space-y-5">
-            {/* Gradient summary */}
+            {/* Photo summary */}
             <div
-              className="relative overflow-hidden rounded-[24px] p-4 text-white sm:p-5"
+              className="relative isolate overflow-hidden rounded-[24px] p-4 text-white sm:p-5"
               style={{ background: open.gradient }}
             >
-              <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-20" style={DOT_TEXTURE} />
+              <img
+                src={open.image}
+                alt=""
+                loading="lazy"
+                decoding="async"
+                className="absolute inset-0 -z-20 h-full w-full object-cover object-center"
+                onError={(e) => {
+                  e.currentTarget.style.display = 'none'
+                }}
+              />
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute -right-10 -top-16 h-44 w-44 rounded-full bg-white/20 blur-2xl"
+                className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-br from-black/90 via-black/70 to-black/35"
               />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-t from-black/55 via-transparent to-black/15"
+              />
+              <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-10" style={DOT_TEXTURE} />
               <span
                 aria-hidden="true"
                 className="pointer-events-none absolute -bottom-8 right-1 select-none font-sans text-[120px] font-extrabold leading-none text-white/10"
@@ -526,7 +576,7 @@ export default function Diets() {
               </span>
 
               <div className="relative flex flex-col items-center gap-5 sm:flex-row sm:items-center">
-                <div className="rounded-[22px] bg-black/15 p-3 ring-1 ring-white/15 backdrop-blur-sm">
+                <div className="rounded-[22px] bg-black/30 p-3 ring-1 ring-white/15 backdrop-blur-md">
                   <MacroRing
                     p={openPct.protein}
                     c={openPct.carbs}

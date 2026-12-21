@@ -5,6 +5,8 @@ import type { DietPlan } from '../types'
  * Macro percentages are derived on-screen from kcal + macro grams.
  * Each plan carries practical prep rules and a sample day of dishes with
  * per-dish macros so the user knows exactly what to cook and eat.
+ * Cover photos live in public/images/diets/ (local Unsplash assets,
+ * stored locally so the PWA keeps working offline).
  */
 export const DIET_PLANS: DietPlan[] = [
   {
@@ -18,6 +20,7 @@ export const DIET_PLANS: DietPlan[] = [
     carbs: 200,
     fat: 78,
     gradient: 'linear-gradient(135deg, #0F9D7A 0%, #0B7F64 60%, #075B48 100%)',
+    image: '/images/diets/mediterranean.jpg',
     prep: [
       'Use extra-virgin olive oil as your main cooking fat — 2–3 tsp per meal, raw where possible.',
       'Fill half the plate with vegetables at lunch and dinner.',
@@ -42,6 +45,7 @@ export const DIET_PLANS: DietPlan[] = [
     carbs: 90,
     fat: 90,
     gradient: 'linear-gradient(135deg, #f8758a 0%, #d94f66 60%, #a03048 100%)',
+    image: '/images/diets/low-carb.jpg',
     prep: [
       'Keep carbs to 1–2 small portions a day — the rest of the plate is protein and greens.',
       'Cook with ghee/olive oil and butter; do not fear healthy fats on this plan.',
@@ -66,6 +70,7 @@ export const DIET_PLANS: DietPlan[] = [
     carbs: 260,
     fat: 53,
     gradient: 'linear-gradient(135deg, #34c77b 0%, #22995a 60%, #146b3d 100%)',
+    image: '/images/diets/vegan.jpg',
     prep: [
       'Combine dal/rajma with rice or roti at every main meal to complete the protein.',
       'Use soy milk, tofu and soy chunks for protein — 1–2 servings daily.',
@@ -90,6 +95,7 @@ export const DIET_PLANS: DietPlan[] = [
     carbs: 300,
     fat: 72,
     gradient: 'linear-gradient(135deg, #5b8def 0%, #3f6bc4 60%, #2a4a8f 100%)',
+    image: '/images/diets/high-protein.jpg',
     prep: [
       'Eat protein in every meal — aim for 30–40 g per sitting.',
       'Put most carbs around your workout (pre and post training).',
@@ -114,6 +120,7 @@ export const DIET_PLANS: DietPlan[] = [
     carbs: 275,
     fat: 61,
     gradient: 'linear-gradient(135deg, #f0a04b 0%, #d97f2a 60%, #a85a17 100%)',
+    image: '/images/diets/indian-balanced.jpg',
     prep: [
       'Use the thali rule: ½ vegetables, ¼ protein (dal/paneer/curd), ¼ carbs (roti/rice).',
       'Add 1 katori curd with lunch or dinner for protein and gut health.',
@@ -138,6 +145,7 @@ export const DIET_PLANS: DietPlan[] = [
     carbs: 30,
     fat: 133,
     gradient: 'linear-gradient(135deg, #8b7cf6 0%, #6a58d6 60%, #4a3ba8 100%)',
+    image: '/images/diets/keto.jpg',
     prep: [
       'Keep carbs under 30 g a day — no rice, roti, sugar or starchy vegetables.',
       'Cook in ghee, butter or coconut oil; add avocado and nuts for healthy fats.',
