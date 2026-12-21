@@ -14,10 +14,7 @@ import {
 import {
   EXERCISES,
   MUSCLE_GROUPS,
-  WORKOUT_SPLITS,
   exerciseById,
-  exercisesBySplit,
-  workoutSplitById,
   workoutSplitForMuscleGroup,
 } from '../data/exercises'
 import { uid } from '../store/AppContext'
@@ -28,7 +25,6 @@ import type {
   WorkoutRoutine,
   WorkoutRoutineExercise,
   WorkoutRoutineSet,
-  WorkoutSplit,
 } from '../types'
 
 export type WorkoutRoutineDraft = Omit<WorkoutRoutine, 'id' | 'createdAt' | 'updatedAt'>
@@ -426,19 +422,18 @@ function RoutineExercisePicker({
   onClose: () => void
 }) {
   const [query, setQuery] = useState('')
-  const [selectedSplit, setSelectedSplit] = useState<WorkoutSplit>('push')
   const [selectedIds, setSelectedIds] = useState<string[]>([])
 
   const trimmedQuery = query.trim().toLowerCase()
   const results = useMemo(() => {
-    if (!trimmedQuery) return exercisesBySplit(selectedSplit)
+    if (!trimmedQuery) return EXERCISES
     return EXERCISES.filter((exercise) => {
       const group = MUSCLE_GROUPS.find((item) => item.id === exercise.muscleGroup)
       return `${exercise.name} ${exercise.equipment} ${group?.label ?? ''}`
         .toLowerCase()
         .includes(trimmedQuery)
     })
-  }, [selectedSplit, trimmedQuery])
+  }, [trimmedQuery])
 
   const toggleExercise = (exerciseId: string) => {
     if (existingExerciseIds.has(exerciseId)) return
@@ -455,8 +450,6 @@ function RoutineExercisePicker({
     if (ids.length === 0) return
     onAdd(ids)
   }
-
-  const selectedSplitMeta = workoutSplitById(selectedSplit)
 
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
@@ -499,42 +492,9 @@ function RoutineExercisePicker({
         </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4 sm:px-6">
-          {!trimmedQuery && (
-            <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
-              {WORKOUT_SPLITS.map((split) => {
-                const isSelected = selectedSplit === split.id
-                return (
-                  <button
-                    key={split.id}
-                    type="button"
-                    onClick={() => {
-                      tapSoft()
-                      setSelectedSplit(split.id)
-                    }}
-                    aria-pressed={isSelected}
-                    className={`press flex min-h-16 flex-col items-start justify-center rounded-2xl border px-3 py-2.5 text-left transition-colors ${
-                      isSelected
-                        ? 'border-accent bg-accent-dim text-accent'
-                        : 'border-border bg-tile text-text hover:border-accent/40'
-                    }`}
-                  >
-                    <span className="text-xs font-bold sm:text-sm">{split.label}</span>
-                    <span
-                      className={`mt-0.5 text-[10px] leading-tight ${
-                        isSelected ? 'text-accent/80' : 'text-muted'
-                      }`}
-                    >
-                      {split.description}
-                    </span>
-                  </button>
-                )
-              })}
-            </div>
-          )}
-
           <div className="mb-3 flex items-center justify-between gap-3">
             <h3 className="font-semibold text-text">
-              {trimmedQuery ? 'Search Results' : selectedSplitMeta.label}
+              {trimmedQuery ? 'Search Results' : 'All Exercises'}
             </h3>
             <span className="shrink-0 text-xs text-muted">{results.length} exercises</span>
           </div>
