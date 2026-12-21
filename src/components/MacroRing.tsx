@@ -6,9 +6,9 @@ import type { ReactNode } from 'react'
  * Shared by Diets (plan rings) and Progress (macro distribution).
  */
 export function MacroRing({
-  p, c, f, size = 96, stroke = 10, children,
+  p, c, f, size = 96, stroke = 10, trackColor = 'var(--color-border)', children,
 }: {
-  p: number; c: number; f: number; size?: number; stroke?: number; children?: ReactNode
+  p: number; c: number; f: number; size?: number; stroke?: number; trackColor?: string; children?: ReactNode
 }) {
   const r = (size - stroke) / 2
   const circ = 2 * Math.PI * r
@@ -22,7 +22,7 @@ export function MacroRing({
   return (
     <div className="relative shrink-0" style={{ width: size, height: size }}>
       <svg width={size} height={size} className="-rotate-90">
-        <circle cx={size / 2} cy={size / 2} r={r} stroke="var(--color-border)" strokeWidth={stroke} fill="none" />
+        <circle cx={size / 2} cy={size / 2} r={r} stroke={trackColor} strokeWidth={stroke} fill="none" />
         {segs.map((s, i) => {
           const len = Math.max(0, circ * s.frac - gap)
           const dash = `${len} ${circ - len}`
