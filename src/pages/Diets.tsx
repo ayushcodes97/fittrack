@@ -145,15 +145,11 @@ function MatchPill({
 
 function DietHeroCard({
   diet,
-  match,
-  hasTargets,
   inMyDiets,
   onOpen,
   onToggle,
 }: {
   diet: DietPlan
-  match: number
-  hasTargets: boolean
   inMyDiets: boolean
   onOpen: (d: DietPlan) => void
   onToggle: (id: string) => void
@@ -203,11 +199,7 @@ function DietHeroCard({
 
       <div className="relative grid gap-6 md:grid-cols-[minmax(0,1fr)_auto] md:items-center">
         <div className="min-w-0">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-black/35 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.16em] text-white/90 ring-1 ring-white/20 backdrop-blur-md">
-            <Sparkles size={12} /> {hasTargets ? `Your best match · ${match}%` : 'Featured plan'}
-          </span>
-
-          <h2 className="mt-3 font-sans text-[30px] font-extrabold leading-tight tracking-tight sm:text-4xl">
+          <h2 className="font-sans text-[30px] font-extrabold leading-tight tracking-tight sm:text-4xl">
             {diet.name}
           </h2>
 
@@ -475,8 +467,6 @@ export default function Diets() {
       {hero && (
         <DietHeroCard
           diet={hero.diet}
-          match={hero.match}
-          hasTargets={hasTargets}
           inMyDiets={myDietIds.includes(hero.diet.id)}
           onOpen={setOpen}
           onToggle={toggleDiet}

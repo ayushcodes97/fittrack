@@ -47,6 +47,8 @@ interface PersistedState {
   recipes: Recipe[]
   customFoods: Food[]
   myDietIds: string[]
+  /** Dates (ISO yyyy-mm-dd) the user marked as a healthy day */
+  healthStreakDates: string[]
   /** Daily step counts — date (ISO) → steps. Filled manually on web, from
    *  Health Connect / HealthKit once wrapped as a mobile app. */
   steps: Record<string, number>
@@ -66,6 +68,7 @@ function defaultState(): PersistedState {
     recipes: [],
     customFoods: [],
     myDietIds: [],
+    healthStreakDates: [],
     steps: {},
     measurements: [],
   }
@@ -79,6 +82,13 @@ function normalizeSteps(raw: unknown): Record<string, number> {
     if (/^\d{4}-\d{2}-\d{2}$/.test(date) && Number.isFinite(n) && n >= 0) out[date] = Math.round(n)
   }
   return out
+}
+
+function normalizeDateList(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return []
+  return Array.from(
+    new Set(raw.filter((date): date is string => typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date))),
+  ).sort()
 }
 
 /** Keep only plain object entries from a persisted array field. */
@@ -142,6 +152,7 @@ function loadState(): PersistedState {
       myDietIds: Array.isArray(parsed.myDietIds)
         ? parsed.myDietIds.filter((id): id is string => typeof id === 'string')
         : [],
+      healthStreakDates: normalizeDateList(parsed.healthStreakDates),
       steps: normalizeSteps(parsed.steps),
       measurements: objectItems(parsed.measurements, []),
     }
@@ -165,6 +176,7 @@ interface AppContextValue {
   recipes: Recipe[]
   customFoods: Food[]
   myDietIds: string[]
+  healthStreakDates: string[]
   steps: Record<string, number>
   measurements: BodyMeasurement[]
   addMealEntry: (date: string, mealType: MealType, foodId: string, servings: number) => void
@@ -186,6 +198,7 @@ interface AppContextValue {
   addCustomFood: (food: Food) => void
   deleteCustomFood: (id: string) => void
   toggleDiet: (id: string) => void
+  toggleHealthStreak: (date: string) => void
   setSteps: (date: string, count: number | ((prev: number) => number)) => void
   addMeasurement: (m: Omit<BodyMeasurement, 'id'>) => void
   deleteMeasurement: (id: string) => void
@@ -207,6 +220,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     recipes,
     customFoods,
     myDietIds,
+    healthStreakDates,
     steps,
     measurements,
   } = state
@@ -412,6 +426,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }))
   }, [])
 
+  const toggleHealthStreak = useCallback((date: string) => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return
+    setState((prev) => ({
+      ...prev,
+      healthStreakDates: prev.healthStreakDates.includes(date)
+        ? prev.healthStreakDates.filter((d) => d !== date)
+        : [...prev.healthStreakDates, date].sort(),
+    }))
+  }, [])
+
   const setSteps = useCallback((date: string, count: number | ((prev: number) => number)) => {
     setState((prev) => {
       const current = prev.steps[date] ?? 0
@@ -455,6 +479,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       recipes,
       customFoods,
       myDietIds,
+      healthStreakDates,
       steps,
       measurements,
       addMealEntry,
@@ -476,6 +501,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       addCustomFood,
       deleteCustomFood,
       toggleDiet,
+      toggleHealthStreak,
       setSteps,
       addMeasurement,
       deleteMeasurement,
@@ -492,6 +518,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       recipes,
       customFoods,
       myDietIds,
+      healthStreakDates,
       steps,
       measurements,
       addMealEntry,
@@ -513,6 +540,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       addCustomFood,
       deleteCustomFood,
       toggleDiet,
+      toggleHealthStreak,
       setSteps,
       addMeasurement,
       deleteMeasurement,

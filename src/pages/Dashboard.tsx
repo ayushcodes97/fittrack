@@ -7,6 +7,7 @@ import {
   BarChart3,
   Bike,
   BookOpen,
+  Check,
   ChevronRight,
   Dumbbell,
   Droplets,
@@ -36,13 +37,24 @@ import { Button, Card, EmptyState, ProgressBar, ProgressRing, Skeleton, StatCard
 import { FoodImage } from '../components/FoodImage'
 import { axisTick, chartTooltipStyle, gridStroke } from '../components/chartTheme'
 import { useApp } from '../store/AppContext'
-import { tapSoft } from '../utils/haptics'
+import { tapSoft, tapSuccess } from '../utils/haptics'
 import { MEAL_TYPES, type MealType } from '../types'
 import { fmtWeekday, isToday, lastNDays } from '../utils/date'
+import { healthStreak } from '../utils/streak'
 import { burnedOn, dayMacros, fmtNum, macroTargets, mealMacros, waterOn, waterProgressPct } from '../utils/nutrition'
 
 export default function Dashboard() {
-  const { profile, mealEntries, waterEntries, exercises, weights, workoutSessions, customFoods } = useApp()
+  const {
+    profile,
+    mealEntries,
+    waterEntries,
+    exercises,
+    weights,
+    workoutSessions,
+    customFoods,
+    healthStreakDates,
+    toggleHealthStreak,
+  } = useApp()
   const navigate = useNavigate()
   const [loading, setLoading] = useState(true)
 
@@ -52,6 +64,8 @@ export default function Dashboard() {
   }, [])
 
   const today = useMemo(() => lastNDays(1)[0], [])
+  const streak = healthStreak(healthStreakDates, today)
+  const loggedToday = healthStreakDates.includes(today)
   const targets = macroTargets(profile)
   const consumed = dayMacros(mealEntries, today, customFoods)
   const burned = burnedOn(exercises, today, workoutSessions)
@@ -119,6 +133,77 @@ export default function Dashboard() {
 
   return (
     <div className="space-y-5">
+      {/* Health streak */}
+      <section className="relative overflow-hidden rounded-[24px] border border-border bg-card p-4 shadow-sm sm:p-5">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-12 -top-16 h-44 w-44 rounded-full bg-orange-400/15 blur-3xl"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-16 left-24 h-32 w-32 rounded-full bg-accent/10 blur-3xl"
+        />
+        <div className="relative flex flex-wrap items-center gap-3 sm:gap-4">
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 text-white shadow-[0_10px_24px_-10px_rgba(249,115,22,0.9)]">
+            <Flame size={24} fill="currentColor" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+              <h2 className="font-sans text-base font-extrabold tracking-tight text-text">Health streak</h2>
+              <span className="text-xs font-bold text-accent">
+                {streak} {streak === 1 ? 'day' : 'days'}
+              </span>
+            </div>
+            <p className="mt-0.5 text-xs leading-relaxed text-muted">
+              {loggedToday
+                ? 'Today is logged. Keep it going tomorrow.'
+                : streak > 0
+                  ? 'Mark today healthy to extend your streak.'
+                  : 'Mark today healthy to start your first streak.'}
+            </p>
+          </div>
+          <div className="flex w-full items-center justify-between gap-3 sm:w-auto sm:justify-end">
+            <div aria-hidden="true" className="flex items-center gap-1.5">
+              {lastNDays(7).map((date) => {
+                const done = healthStreakDates.includes(date)
+                const isCurrent = date === today
+                return (
+                  <span
+                    key={date}
+                    className={`flex h-6 w-6 items-center justify-center rounded-full text-[9px] font-bold ${
+                      done
+                        ? 'bg-gradient-to-br from-amber-400 to-orange-500 text-white'
+                        : isCurrent
+                          ? 'border border-dashed border-accent text-accent'
+                          : 'bg-tile text-muted ring-1 ring-border'
+                    }`}
+                  >
+                    {fmtWeekday(date).slice(0, 1)}
+                  </span>
+                )
+              })}
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                void (loggedToday ? tapSoft() : tapSuccess())
+                toggleHealthStreak(today)
+              }}
+              aria-pressed={loggedToday}
+              title={loggedToday ? 'Tap to undo today’s healthy day' : 'Mark today as a healthy day'}
+              className={`press inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-4 text-xs font-bold transition-colors ${
+                loggedToday
+                  ? 'bg-accent-dim text-accent ring-1 ring-accent/25 hover:bg-accent/20'
+                  : 'bg-accent text-accent-ink shadow-sm hover:bg-accent/90'
+              }`}
+            >
+              {loggedToday ? <Check size={14} /> : <Plus size={14} />}
+              {loggedToday ? 'Logged today' : 'Log today'}
+            </button>
+          </div>
+        </div>
+      </section>
+
       {/* Quick actions */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-3 xl:grid-cols-5">
         {[
