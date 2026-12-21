@@ -4,18 +4,18 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  /* Clean light theme — off-white canvas, white cards, mint/teal accent */
+  /* Clean light theme — off-white canvas, white cards, teal green accent */
   --color-bg: #f3f6f1;
   --color-surface: #ffffff;
   --color-card: #ffffff;
   --color-tile: #f1f4ef;
   --color-tile-hover: #e9eee7;
-  --color-accent: #35C6A0;
-  --color-accent-dim: rgba(53, 198, 160, 0.12);
-  /* Dark ink keeps labels readable on the light mint/teal fill. */
+  --color-accent: #0F9D7A;
+  --color-accent-dim: rgba(15, 157, 122, 0.12);
+  /* Dark ink keeps labels readable on the teal green fill. */
   --color-accent-ink: #10231c;
   /* Secondary data series use the same active light-theme accent. */
-  --color-accent-alt: #35C6A0;
+  --color-accent-alt: #0F9D7A;
   --color-text: #16211b;
   --color-muted: #6f7d74;
   --color-border: #e4e9e2;

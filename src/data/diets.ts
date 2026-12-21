@@ -17,7 +17,7 @@ export const DIET_PLANS: DietPlan[] = [
     protein: 100,
     carbs: 200,
     fat: 78,
-    gradient: 'linear-gradient(135deg, #2ec4a6 0%, #1a9b7e 60%, #0e6f57 100%)',
+    gradient: 'linear-gradient(135deg, #0F9D7A 0%, #0B7F64 60%, #075B48 100%)',
     prep: [
       'Use extra-virgin olive oil as your main cooking fat — 2–3 tsp per meal, raw where possible.',
       'Fill half the plate with vegetables at lunch and dinner.',
