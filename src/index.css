@@ -220,10 +220,31 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   100% { opacity: 1; transform: scale(1); }
 }
 
+@keyframes ft-streak-flame {
+  0%, 100% { transform: translateY(0) rotate(-2deg) scale(1); }
+  25% { transform: translateY(-1.5px) rotate(2.5deg) scale(1.04, 0.98); }
+  50% { transform: translateY(-0.5px) rotate(-1.5deg) scale(0.98, 1.05); }
+  75% { transform: translateY(-1.5px) rotate(2deg) scale(1.03, 0.99); }
+}
+
+@keyframes ft-streak-glow {
+  0%, 100% { opacity: 0.35; transform: scale(0.96); }
+  50% { opacity: 0.75; transform: scale(1.14); }
+}
+
 .animate-fade-in { animation: ft-fade-in var(--dur-base) var(--ease-out) both; }
 .animate-modal-in { animation: ft-modal-in var(--dur-base) var(--ease-spring) both; }
 .animate-rise { animation: ft-rise var(--dur-slow) var(--ease-out) backwards; }
 .animate-streak-pop { animation: ft-streak-pop var(--dur-base) var(--ease-spring); }
+.animate-streak-flame {
+  animation: ft-streak-flame 2.4s ease-in-out infinite;
+  transform-origin: 50% 85%;
+  will-change: transform;
+}
+.animate-streak-glow {
+  animation: ft-streak-glow 2.4s ease-in-out infinite;
+  will-change: transform, opacity;
+}
 
 /* ---- Clean surfaces ---- */
 /* Cards: plain white on the off-white canvas, hairline border, whisper shadow. */

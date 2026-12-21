@@ -124,8 +124,12 @@ export default function Dashboard() {
         />
         <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center">
           <div className="flex min-w-0 flex-1 items-center gap-3 sm:gap-4">
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 text-white shadow-[0_10px_24px_-10px_rgba(249,115,22,0.9)]">
-              <Flame size={24} fill="currentColor" />
+            <span className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 text-white shadow-[0_10px_24px_-10px_rgba(249,115,22,0.9)]">
+              <span
+                aria-hidden="true"
+                className="animate-streak-glow pointer-events-none absolute inset-0 rounded-2xl bg-orange-400/60 blur-md"
+              />
+              <Flame size={24} fill="currentColor" className="animate-streak-flame relative" />
             </span>
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
