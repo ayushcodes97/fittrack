@@ -134,7 +134,10 @@ export default function Dashboard() {
   return (
     <div className="space-y-5">
       {/* Health streak */}
-      <section className="relative overflow-hidden rounded-[24px] border border-border bg-card p-4 shadow-sm sm:p-5">
+      <section
+        aria-label={`Health streak: ${streak} ${streak === 1 ? 'day' : 'days'}`}
+        className="relative overflow-hidden rounded-[24px] border border-border bg-card p-4 shadow-sm sm:p-5"
+      >
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -right-12 -top-16 h-44 w-44 rounded-full bg-orange-400/15 blur-3xl"
@@ -147,22 +150,13 @@ export default function Dashboard() {
           <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 text-white shadow-[0_10px_24px_-10px_rgba(249,115,22,0.9)]">
             <Flame size={24} fill="currentColor" />
           </span>
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-              <h2 className="font-sans text-base font-extrabold tracking-tight text-text">Health streak</h2>
-              <span className="text-xs font-bold text-accent">
-                {streak} {streak === 1 ? 'day' : 'days'}
-              </span>
-            </div>
-            <p className="mt-0.5 text-xs leading-relaxed text-muted">
-              {loggedToday
-                ? 'Today is logged. Keep it going tomorrow.'
-                : streak > 0
-                  ? 'Mark today healthy to extend your streak.'
-                  : 'Mark today healthy to start your first streak.'}
-            </p>
-          </div>
-          <div className="flex w-full items-center justify-between gap-3 sm:w-auto sm:justify-end">
+          <p className="flex items-baseline gap-1.5">
+            <span className="font-sans text-3xl font-extrabold leading-none tracking-tight text-text">{streak}</span>
+            <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-muted">
+              {streak === 1 ? 'day' : 'days'}
+            </span>
+          </p>
+          <div className="ml-auto flex w-full items-center justify-between gap-3 sm:w-auto sm:justify-end">
             <div aria-hidden="true" className="flex items-center gap-1.5">
               {lastNDays(7).map((date) => {
                 const done = healthStreakDates.includes(date)
