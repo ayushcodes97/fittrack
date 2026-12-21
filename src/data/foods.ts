@@ -1,6 +1,7 @@
 import type { Food } from '../types'
 import { EXTENDED_FOODS } from './foodsExtended'
 import { EXTENDED_FOODS_MASTER } from './foodsMaster'
+import { USDA_CATALOG_FOODS } from './foodsCatalog'
 
 /**
  * FITTRACK food database.
@@ -161,6 +162,9 @@ export const FOODS: Food[] = RAW.map(toFood)
 const extendedRegistry = new Map<string, Food>()
 for (const f of EXTENDED_FOODS) extendedRegistry.set(f.id, f)
 for (const f of EXTENDED_FOODS_MASTER) {
+  if (!extendedRegistry.has(f.id)) extendedRegistry.set(f.id, f)
+}
+for (const f of USDA_CATALOG_FOODS) {
   if (!extendedRegistry.has(f.id)) extendedRegistry.set(f.id, f)
 }
 

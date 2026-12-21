@@ -8,6 +8,7 @@ import { MEAL_TYPES, type Food, type MealType } from '../types'
 import { FOOD_CATEGORIES, FOODS, scaleMacros } from '../data/foods'
 import { EXTENDED_FOODS } from '../data/foodsExtended'
 import { EXTENDED_FOODS_MASTER, getMasterFoodCategories } from '../data/foodsMaster'
+import { USDA_CATALOG_CATEGORIES, USDA_CATALOG_FOODS } from '../data/foodsCatalog'
 import { fmtNum } from '../utils/nutrition'
 import { todayISO } from '../utils/date'
 import {
@@ -72,7 +73,7 @@ export default function FoodSearch() {
   }, [])
 
   const allFoods = useMemo(() => {
-    const merged = [...FOODS, ...EXTENDED_FOODS, ...EXTENDED_FOODS_MASTER, ...customFoods]
+    const merged = [...FOODS, ...EXTENDED_FOODS, ...EXTENDED_FOODS_MASTER, ...USDA_CATALOG_FOODS, ...customFoods]
     const seenIds = new Set<string>()
     const seenNames = new Set<string>()
     return merged.filter((f) => {
@@ -88,6 +89,7 @@ export default function FoodSearch() {
     const all = [
       ...FOOD_CATEGORIES,
       ...getMasterFoodCategories(),
+      ...USDA_CATALOG_CATEGORIES,
       ...customFoods.map((f) => f.category),
     ]
     const unique = Array.from(new Set(all))

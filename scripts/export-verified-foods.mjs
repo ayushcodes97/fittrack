@@ -26,6 +26,7 @@ try {
   const { FOODS_PER_100G } = await server.ssrLoadModule('/src/data/foods.ts')
   const { EXTENDED_FOODS_MASTER_PER_100G } = await server.ssrLoadModule('/src/data/foodsMaster.ts')
   const { EXTENDED_FOODS } = await server.ssrLoadModule('/src/data/foodsExtended.ts')
+  const { USDA_CATALOG_PER_100G } = await server.ssrLoadModule('/src/data/foodsCatalog.ts')
 
   const byName = new Map()
   const add = (food) => {
@@ -51,6 +52,7 @@ try {
   // Prefer the exact per-100g base and master catalogues.
   for (const food of FOODS_PER_100G) add(food)
   for (const food of EXTENDED_FOODS_MASTER_PER_100G) add(food)
+  for (const food of USDA_CATALOG_PER_100G) add(food)
 
   // Extended foods only expose per-serving values; convert any unique names back to per-100g.
   for (const food of EXTENDED_FOODS) {
