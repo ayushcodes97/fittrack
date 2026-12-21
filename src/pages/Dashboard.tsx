@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
   ArrowDownRight,
@@ -33,7 +33,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
-import { Button, Card, EmptyState, ProgressBar, ProgressRing, Skeleton, StatCard } from '../components/ui'
+import { Button, Card, EmptyState, ProgressBar, ProgressRing, StatCard } from '../components/ui'
 import { FoodImage } from '../components/FoodImage'
 import { axisTick, chartTooltipStyle, gridStroke } from '../components/chartTheme'
 import { useApp } from '../store/AppContext'
@@ -56,12 +56,6 @@ export default function Dashboard() {
     toggleHealthStreak,
   } = useApp()
   const navigate = useNavigate()
-  const [loading, setLoading] = useState(true)
-
-  useEffect(() => {
-    const t = setTimeout(() => setLoading(false), 600)
-    return () => clearTimeout(t)
-  }, [])
 
   const today = useMemo(() => lastNDays(1)[0], [])
   const streak = healthStreak(healthStreakDates, today)
@@ -116,28 +110,10 @@ export default function Dashboard() {
     return UtensilsCrossed
   }
 
-  if (loading) {
-    return (
-      <div className="space-y-5">
-        <Skeleton className="h-9 w-64" />
-        <Skeleton className="h-4 w-44" />
-        <div className="grid gap-5 lg:grid-cols-3">
-          <Skeleton className="h-72 lg:col-span-2" />
-          <Skeleton className="h-72" />
-          <Skeleton className="h-64 lg:col-span-2" />
-          <Skeleton className="h-64" />
-        </div>
-      </div>
-    )
-  }
-
   return (
     <div className="space-y-5">
       {/* Health streak */}
-      <section
-        aria-label={`Health streak: ${streak} ${streak === 1 ? 'day' : 'days'}`}
-        className="relative overflow-hidden rounded-[24px] border border-border bg-card p-4 shadow-sm sm:p-5"
-      >
+      <section className="relative overflow-hidden rounded-[24px] border border-border bg-card p-4 shadow-sm transition-shadow duration-300 hover:shadow-md sm:p-5">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -right-12 -top-16 h-44 w-44 rounded-full bg-orange-400/15 blur-3xl"
@@ -146,27 +122,41 @@ export default function Dashboard() {
           aria-hidden="true"
           className="pointer-events-none absolute -bottom-16 left-24 h-32 w-32 rounded-full bg-accent/10 blur-3xl"
         />
-        <div className="relative flex flex-wrap items-center gap-3 sm:gap-4">
-          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 text-white shadow-[0_10px_24px_-10px_rgba(249,115,22,0.9)]">
-            <Flame size={24} fill="currentColor" />
-          </span>
-          <p className="flex items-baseline gap-1.5">
-            <span className="font-sans text-3xl font-extrabold leading-none tracking-tight text-text">{streak}</span>
-            <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-muted">
-              {streak === 1 ? 'day' : 'days'}
+        <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center">
+          <div className="flex min-w-0 flex-1 items-center gap-3 sm:gap-4">
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 text-white shadow-[0_10px_24px_-10px_rgba(249,115,22,0.9)]">
+              <Flame size={24} fill="currentColor" />
             </span>
-          </p>
-          <div className="ml-auto flex w-full items-center justify-between gap-3 sm:w-auto sm:justify-end">
-            <div aria-hidden="true" className="flex items-center gap-1.5">
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                <h2 className="font-sans text-base font-extrabold tracking-tight text-text">Health streak</h2>
+                <span
+                  key={streak}
+                  className="animate-streak-pop inline-block text-xs font-bold tabular-nums text-accent"
+                >
+                  {streak} {streak === 1 ? 'day' : 'days'}
+                </span>
+              </div>
+              <p className="mt-0.5 text-xs leading-relaxed text-muted">
+                {loggedToday
+                  ? 'Today is logged. Keep it going tomorrow.'
+                  : streak > 0
+                    ? 'Mark today healthy to extend your streak.'
+                    : 'Mark today healthy to start your first streak.'}
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-2.5 sm:shrink-0 sm:justify-end sm:gap-3">
+            <div aria-hidden="true" className="flex items-center gap-1 sm:gap-1.5">
               {lastNDays(7).map((date) => {
                 const done = healthStreakDates.includes(date)
                 const isCurrent = date === today
                 return (
                   <span
                     key={date}
-                    className={`flex h-6 w-6 items-center justify-center rounded-full text-[9px] font-bold ${
+                    className={`flex h-5 w-5 items-center justify-center rounded-full text-[8px] font-bold transition-all duration-300 ease-out sm:h-6 sm:w-6 sm:text-[9px] ${
                       done
-                        ? 'bg-gradient-to-br from-amber-400 to-orange-500 text-white'
+                        ? 'scale-105 bg-gradient-to-br from-amber-400 to-orange-500 text-white shadow-[0_4px_10px_-4px_rgba(249,115,22,0.8)]'
                         : isCurrent
                           ? 'border border-dashed border-accent text-accent'
                           : 'bg-tile text-muted ring-1 ring-border'
@@ -185,7 +175,7 @@ export default function Dashboard() {
               }}
               aria-pressed={loggedToday}
               title={loggedToday ? 'Tap to undo today’s healthy day' : 'Mark today as a healthy day'}
-              className={`press inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-4 text-xs font-bold transition-colors ${
+              className={`press inline-flex h-9 shrink-0 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3 text-[11px] font-bold sm:h-10 sm:px-4 sm:text-xs ${
                 loggedToday
                   ? 'bg-accent-dim text-accent ring-1 ring-accent/25 hover:bg-accent/20'
                   : 'bg-accent text-accent-ink shadow-sm hover:bg-accent/90'
