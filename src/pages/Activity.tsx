@@ -18,11 +18,12 @@ const typeIcons: Record<ExerciseType, LucideIcon> = {
   cardio: Zap,
 }
 
-const typeImages: Partial<Record<ExerciseType, string>> = {
+const typeImages: Record<ExerciseType, string> = {
   strength: '/images/activity/strength.jpg',
   running: '/images/activity/running.jpg',
   walking: '/images/activity/walking.jpg',
   cycling: '/images/activity/cycling.jpg',
+  cardio: '/images/activity/cardio.jpg',
 }
 
 export default function Activity() {
