@@ -25,6 +25,8 @@ import { tapSoft } from '../utils/haptics'
 
 type Mode = 'servings' | 'grams'
 
+const PAGE_SIZE = 36
+
 export default function FoodSearch() {
   const { addMealEntry, addCustomFood, customFoods } = useApp()
   const [params] = useSearchParams()
@@ -33,6 +35,7 @@ export default function FoodSearch() {
 
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState('All')
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE)
   const [selected, setSelected] = useState<Food | null>(null)
   const [mode, setMode] = useState<Mode>('servings')
   const [servings, setServings] = useState(1)
@@ -104,6 +107,7 @@ export default function FoodSearch() {
       return matchesQuery && matchesCategory
     })
   }, [allFoods, query, category])
+  const visibleResults = results.slice(0, visibleCount)
 
   const openFood = (food: Food) => {
     setSelected(food)
@@ -253,13 +257,19 @@ export default function FoodSearch() {
         <input
           type="text"
           value={query}
-          onChange={(e) => setQuery(e.target.value)}
+          onChange={(e) => {
+            setQuery(e.target.value)
+            setVisibleCount(PAGE_SIZE)
+          }}
           placeholder="Search roti, dal, paneer, eggs, poha…"
           className="h-12 w-full rounded-2xl border border-border bg-tile pl-11 pr-11 text-sm text-text outline-none transition-all placeholder:text-muted focus:border-accent/60 focus:shadow-[0_0_0_3px_var(--color-accent-dim)]"
         />
         {query && (
           <button
-            onClick={() => setQuery('')}
+            onClick={() => {
+              setQuery('')
+              setVisibleCount(PAGE_SIZE)
+            }}
             className="absolute right-3 top-1/2 flex h-7 w-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-lg text-muted transition-colors hover:bg-tile hover:text-text"
             aria-label="Clear search"
           >
@@ -420,7 +430,10 @@ export default function FoodSearch() {
         {categories.map((cat) => (
           <button
             key={cat}
-            onClick={() => setCategory(cat)}
+            onClick={() => {
+              setCategory(cat)
+              setVisibleCount(PAGE_SIZE)
+            }}
             className={`press shrink-0 cursor-pointer rounded-full border px-4 py-2 text-xs font-bold transition-all duration-150 ${
               category === cat
                 ? 'border-accent bg-accent-dim text-accent'
@@ -446,6 +459,7 @@ export default function FoodSearch() {
                 onClick={() => {
                   setQuery('')
                   setCategory('All')
+                  setVisibleCount(PAGE_SIZE)
                   resetAi()
                 }}
               >
@@ -455,45 +469,60 @@ export default function FoodSearch() {
           />
         </Card>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {results.map((food) => (
-            <button
-              key={food.id}
-              onClick={() => {
-                void tapSoft()
-                openFood(food)
-              }}
-              className="press glass group cursor-pointer rounded-[20px] border border-border p-5 text-left transition-colors duration-150 hover:border-accent/50 hover:bg-tile active:scale-[0.98]"
-            >
-              <div className="mb-3 flex items-start justify-between gap-3">
-                <div>
-                  <h3 className="font-extrabold text-text">{food.name}</h3>
-                  <p className="mt-0.5 text-xs text-muted">{food.servingLabel}</p>
+        <>
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            {visibleResults.map((food) => (
+              <button
+                key={food.id}
+                onClick={() => {
+                  void tapSoft()
+                  openFood(food)
+                }}
+                className="press glass group cursor-pointer rounded-[20px] border border-border p-5 text-left transition-colors duration-150 hover:border-accent/50 hover:bg-tile active:scale-[0.98]"
+              >
+                <div className="mb-3 flex items-start justify-between gap-3">
+                  <div>
+                    <h3 className="font-extrabold text-text">{food.name}</h3>
+                    <p className="mt-0.5 text-xs text-muted">{food.servingLabel}</p>
+                  </div>
+                  <FoodImage
+                    foodId={food.id}
+                    alt={food.name}
+                    className="h-14 w-14 shrink-0 rounded-xl transition-transform group-hover:scale-105"
+                    iconSize={18}
+                  />
                 </div>
-                <FoodImage
-                  foodId={food.id}
-                  alt={food.name}
-                  className="h-14 w-14 shrink-0 rounded-xl transition-transform group-hover:scale-105"
-                  iconSize={18}
-                />
-              </div>
-              <p className="mb-3 text-lg font-extrabold text-text">
-                {fmtNum(food.calories)} <span className="text-xs font-medium text-muted">kcal / serving</span>
+                <p className="mb-3 text-lg font-extrabold text-text">
+                  {fmtNum(food.calories)} <span className="text-xs font-medium text-muted">kcal / serving</span>
+                </p>
+                <div className="flex gap-3 text-xs">
+                  <span className="rounded-lg bg-surface px-2.5 py-1 font-medium text-muted">
+                    P <span className="font-bold text-text">{fmtNum(food.protein)}g</span>
+                  </span>
+                  <span className="rounded-lg bg-surface px-2.5 py-1 font-medium text-muted">
+                    C <span className="font-bold text-text">{fmtNum(food.carbs)}g</span>
+                  </span>
+                  <span className="rounded-lg bg-surface px-2.5 py-1 font-medium text-muted">
+                    F <span className="font-bold text-text">{fmtNum(food.fat)}g</span>
+                  </span>
+                </div>
+              </button>
+            ))}
+          </div>
+          {results.length > visibleResults.length && (
+            <div className="mt-6 flex flex-col items-center gap-2">
+              <Button
+                variant="outline"
+                onClick={() => setVisibleCount((count) => count + PAGE_SIZE)}
+              >
+                Show more foods
+              </Button>
+              <p className="text-xs text-muted">
+                Showing {fmtNum(visibleResults.length)} of {fmtNum(results.length)} foods
               </p>
-              <div className="flex gap-3 text-xs">
-                <span className="rounded-lg bg-surface px-2.5 py-1 font-medium text-muted">
-                  P <span className="font-bold text-text">{fmtNum(food.protein)}g</span>
-                </span>
-                <span className="rounded-lg bg-surface px-2.5 py-1 font-medium text-muted">
-                  C <span className="font-bold text-text">{fmtNum(food.carbs)}g</span>
-                </span>
-                <span className="rounded-lg bg-surface px-2.5 py-1 font-medium text-muted">
-                  F <span className="font-bold text-text">{fmtNum(food.fat)}g</span>
-                </span>
-              </div>
-            </button>
-          ))}
-        </div>
+            </div>
+          )}
+        </>
       )}
 
       {/* Add-to-meal modal */}

@@ -18,6 +18,13 @@ const typeIcons: Record<ExerciseType, LucideIcon> = {
   cardio: Zap,
 }
 
+const typeImages: Partial<Record<ExerciseType, string>> = {
+  strength: '/images/activity/strength.jpg',
+  running: '/images/activity/running.jpg',
+  walking: '/images/activity/walking.jpg',
+  cycling: '/images/activity/cycling.jpg',
+}
+
 export default function Activity() {
   const { exercises, addExercise, deleteExercise, profile, steps, setSteps, workoutSessions } = useApp()
   const today = todayISO()
@@ -140,6 +147,7 @@ export default function Activity() {
       <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
         {EXERCISE_TYPES.map((t) => {
           const Icon = typeIcons[t.key]
+          const image = typeImages[t.key]
           return (
             <button
               key={t.key}
@@ -147,16 +155,64 @@ export default function Activity() {
                 void tapSoft()
                 setReportType(t.key)
               }}
-              className="press glass group cursor-pointer rounded-[20px] border border-border p-4 text-left transition-colors duration-150 hover:border-accent/50 hover:bg-tile active:scale-[0.98]"
+              className={`press group relative isolate flex h-44 cursor-pointer flex-col justify-end overflow-hidden rounded-[22px] border p-4 text-left active:scale-[0.98] ${
+                image
+                  ? 'border-white/10 text-white hover:border-white/30'
+                  : 'border-border bg-tile text-text hover:border-accent/50'
+              }`}
             >
-              <div className="mb-2.5 flex h-10 w-10 items-center justify-center rounded-xl bg-accent-dim text-accent transition-transform group-hover:scale-105">
-                <Icon size={18} />
+              {image ? (
+                <>
+                  <img
+                    src={image}
+                    alt=""
+                    loading="lazy"
+                    decoding="async"
+                    className="absolute inset-0 -z-20 h-full w-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-[1.06]"
+                    onError={(e) => {
+                      e.currentTarget.style.display = 'none'
+                    }}
+                  />
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-t from-black/90 via-black/40 to-black/10 transition-colors duration-300 group-hover:from-black/95"
+                  />
+                </>
+              ) : (
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -right-8 -top-10 h-32 w-32 rounded-full bg-accent/15"
+                />
+              )}
+
+              <div className="relative mb-auto flex w-full items-start justify-between gap-2">
+                <span
+                  className={`flex h-10 w-10 items-center justify-center rounded-xl transition-transform group-hover:scale-105 ${
+                    image
+                      ? 'bg-black/40 text-white ring-1 ring-white/20'
+                      : 'bg-accent-dim text-accent'
+                  }`}
+                >
+                  <Icon size={18} />
+                </span>
+                <span
+                  className={`inline-flex items-center gap-1 rounded-full px-2 py-1 text-[10px] font-bold opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100 ${
+                    image
+                      ? 'bg-black/45 text-white ring-1 ring-white/20'
+                      : 'bg-card text-accent ring-1 ring-border'
+                  }`}
+                >
+                  <Timer size={11} /> Report
+                </span>
               </div>
-              <p className="text-sm font-bold text-text">{t.label}</p>
-              <p className="mt-0.5 text-[11px] text-muted">{t.hint}</p>
-              <p className="mt-2 flex items-center gap-1 text-[11px] font-semibold text-accent opacity-0 transition-opacity group-hover:opacity-100">
-                <Timer size={11} /> View report
-              </p>
+              <div className="relative">
+                <p className={`text-[15px] font-extrabold leading-snug ${image ? 'text-white' : 'text-text'}`}>
+                  {t.label}
+                </p>
+                <p className={`mt-0.5 text-[11px] font-medium leading-snug ${image ? 'text-white/75' : 'text-muted'}`}>
+                  {t.hint}
+                </p>
+              </div>
             </button>
           )
         })}
