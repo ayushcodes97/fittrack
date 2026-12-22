@@ -152,7 +152,10 @@ export default function Dashboard() {
               <img
                 src="/images/actions/streak.jpg"
                 alt="Runner at sunrise"
-                loading="lazy"
+                width={320}
+                height={206}
+                loading="eager"
+                fetchPriority="high"
                 decoding="async"
                 className="h-full w-full object-cover object-[50%_45%]"
               />
@@ -225,7 +228,9 @@ export default function Dashboard() {
             <img
               src={image}
               alt=""
-              loading="lazy"
+              width={480}
+              height={300}
+              loading="eager"
               decoding="async"
               className={`absolute inset-0 -z-20 h-full w-full object-cover ${imagePos ?? 'object-center'} transition-transform duration-500 ease-out group-hover:scale-[1.06]`}
             />
@@ -233,7 +238,7 @@ export default function Dashboard() {
               aria-hidden="true"
               className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-t from-black/85 via-black/40 to-black/10 transition-colors duration-300 group-hover:from-black/80 group-hover:via-black/30"
             />
-            <span className="absolute left-2.5 top-2.5 flex h-8 w-8 items-center justify-center rounded-full bg-white/15 text-white ring-1 ring-white/25 backdrop-blur-sm sm:left-3 sm:top-3 sm:h-9 sm:w-9">
+            <span className="absolute left-2.5 top-2.5 flex h-8 w-8 items-center justify-center rounded-full bg-white/15 text-white ring-1 ring-white/25 sm:left-3 sm:top-3 sm:h-9 sm:w-9">
               <Icon size={16} />
             </span>
             <span className="relative flex items-center justify-between gap-1.5">
