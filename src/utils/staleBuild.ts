@@ -1,5 +1,7 @@
 const RELOAD_GUARD_KEY = 'fittrack-stale-build-reload'
 const RELOAD_GUARD_WINDOW_MS = 15000
+/** Never let a slow/in-progress service worker block the recovery reload. */
+const CLEANUP_TIMEOUT_MS = 1500
 
 /**
  * Shared in-flight recovery so the global `vite:preloadError` handler and the
@@ -46,6 +48,19 @@ async function runRecovery(): Promise<boolean> {
     return false
   }
 
+  // A brand-new deployment may still be installing its service worker when the
+  // old chunk fails. `unregister()` can wait for that install to settle, so
+  // cap the cleanup and reload anyway — a fresh page load is what matters.
+  await Promise.race([
+    cleanupStaleCachesAndWorker(),
+    new Promise<void>((resolve) => window.setTimeout(resolve, CLEANUP_TIMEOUT_MS)),
+  ])
+
+  window.location.reload()
+  return true
+}
+
+async function cleanupStaleCachesAndWorker(): Promise<void> {
   try {
     if ('serviceWorker' in navigator) {
       const registrations = await navigator.serviceWorker.getRegistrations()
@@ -63,7 +78,4 @@ async function runRecovery(): Promise<boolean> {
   } catch {
     // best effort
   }
-
-  window.location.reload()
-  return true
 }
