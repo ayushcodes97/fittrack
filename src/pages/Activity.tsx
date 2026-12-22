@@ -9,6 +9,7 @@ import { fmtDateLabel, fmtWeekday, isToday, lastNDays, todayISO } from '../utils
 import { burnedOn, estimateBurn, fmtNum } from '../utils/nutrition'
 import { deviceStepsAvailable, getStepsFromDevice, stepsToKcal, stepsToKm } from '../utils/steps'
 import { tapSoft } from '../utils/haptics'
+import { EXERCISE_IMAGES } from '../utils/exerciseImages'
 
 const typeIcons: Record<ExerciseType, LucideIcon> = {
   strength: Dumbbell,
@@ -16,14 +17,6 @@ const typeIcons: Record<ExerciseType, LucideIcon> = {
   walking: Footprints,
   cycling: Bike,
   cardio: Zap,
-}
-
-const typeImages: Record<ExerciseType, string> = {
-  strength: '/images/activity/strength.jpg',
-  running: '/images/activity/running.jpg',
-  walking: '/images/activity/walking.jpg',
-  cycling: '/images/activity/cycling.jpg',
-  cardio: '/images/activity/cardio.jpg',
 }
 
 export default function Activity() {
@@ -148,7 +141,7 @@ export default function Activity() {
       <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
         {EXERCISE_TYPES.map((t) => {
           const Icon = typeIcons[t.key]
-          const image = typeImages[t.key]
+          const image = EXERCISE_IMAGES[t.key]
           return (
             <button
               key={t.key}
@@ -354,14 +347,19 @@ export default function Activity() {
           ) : (
             <ul className="max-h-[26rem] space-y-2 overflow-y-auto pr-1">
               {sorted.map((ex: ExerciseEntry) => {
-                const Icon = typeIcons[ex.type]
                 return (
                   <li
                     key={ex.id}
                     className="group flex items-center gap-3 rounded-xl border border-border bg-tile px-3.5 py-3 transition-colors hover:bg-tile"
                   >
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent-dim text-accent">
-                      <Icon size={17} />
+                    <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-xl bg-card ring-1 ring-border">
+                      <img
+                        src={EXERCISE_IMAGES[ex.type]}
+                        alt=""
+                        loading="lazy"
+                        decoding="async"
+                        className="h-full w-full object-cover object-[40%_50%]"
+                      />
                     </div>
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-semibold text-text">{ex.name}</p>
@@ -392,22 +390,31 @@ export default function Activity() {
           {/* Type */}
           <div>
             <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">Exercise type</p>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
               {EXERCISE_TYPES.map((t) => {
-                const Icon = typeIcons[t.key]
                 return (
                   <button
                     key={t.key}
+                    type="button"
                     onClick={() => {
                       setType(t.key)
                       setName(t.label)
                     }}
-                    className={`flex cursor-pointer flex-col items-center gap-1.5 rounded-xl border px-2 py-3 text-[11px] font-semibold transition-all ${
+                    aria-pressed={type === t.key}
+                    className={`press flex cursor-pointer items-center gap-2.5 rounded-xl border px-2.5 py-2.5 text-left text-xs font-semibold transition-all last:col-span-2 sm:last:col-span-1 ${
                       type === t.key ? 'border-accent bg-accent-dim text-accent' : 'border-border bg-tile text-muted hover:text-text'
                     }`}
                   >
-                    <Icon size={16} />
-                    {t.label}
+                    <span className="relative h-9 w-9 shrink-0 overflow-hidden rounded-lg bg-card ring-1 ring-border">
+                      <img
+                        src={EXERCISE_IMAGES[t.key]}
+                        alt=""
+                        loading="lazy"
+                        decoding="async"
+                        className="h-full w-full object-cover object-[40%_50%]"
+                      />
+                    </span>
+                    <span className="min-w-0 leading-tight">{t.label}</span>
                   </button>
                 )
               })}
@@ -545,7 +552,14 @@ export default function Activity() {
               ) : (
                 <ul className="max-h-44 space-y-1.5 overflow-y-auto pr-1">
                   {report.sessions.slice(0, 8).map((e) => (
-                    <li key={e.id} className="flex items-center gap-3 rounded-xl bg-tile px-3 py-2 text-xs">
+                    <li key={e.id} className="flex items-center gap-2.5 rounded-xl bg-tile px-3 py-2 text-xs">
+                      <img
+                        src={EXERCISE_IMAGES[report.meta.key]}
+                        alt=""
+                        loading="lazy"
+                        decoding="async"
+                        className="h-7 w-7 shrink-0 rounded-lg object-cover object-[40%_50%]"
+                      />
                       <span className="min-w-0 flex-1 truncate font-semibold text-text">{e.name}</span>
                       <span className="shrink-0 text-muted">{fmtDateLabel(e.date)}</span>
                       <span className="shrink-0 font-semibold tabular-nums text-muted">{e.duration} min</span>

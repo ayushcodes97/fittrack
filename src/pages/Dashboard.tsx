@@ -10,7 +10,6 @@ import {
   Check,
   ChevronRight,
   Dumbbell,
-  Footprints,
   Flame,
   GlassWater,
   Layout as LayoutIcon,
@@ -42,6 +41,7 @@ import { MEAL_TYPES, type MealType } from '../types'
 import { fmtWeekday, isToday, lastNDays } from '../utils/date'
 import { healthStreak } from '../utils/streak'
 import { burnedOn, dayMacros, fmtNum, macroTargets, mealMacros, waterOn, waterProgressPct } from '../utils/nutrition'
+import { EXERCISE_IMAGES } from '../utils/exerciseImages'
 
 export default function Dashboard() {
   const {
@@ -195,27 +195,59 @@ export default function Dashboard() {
       {/* Quick actions */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-3 xl:grid-cols-5">
         {[
+          { to: '/scan', label: 'Scan Food', icon: ScanLine, image: '/images/scan/scan-food.jpg', imagePos: 'object-center' },
+          { to: '/barcode', label: 'Barcode', icon: LayoutIcon, image: '/images/scan/barcode-scan.jpg', imagePos: 'object-[38%_45%]' },
           { to: '/search', label: 'Add Food', icon: Plus },
           { to: '/stats', label: 'Stats & Charts', icon: BarChart3 },
-          { to: '/scan', label: 'Scan Food', icon: ScanLine },
-          { to: '/barcode', label: 'Barcode', icon: LayoutIcon },
           { to: '/workout', label: 'Workout', icon: Dumbbell },
           { to: '/measurements', label: 'Measurements', icon: ScaleIcon },
           { to: '/recipes', label: 'Recipes', icon: BookOpen },
           { to: '/water', label: 'Log Water', icon: GlassWater },
           { to: '/weight', label: 'Log Weight', icon: ScaleIcon },
-        ].map(({ to, label, icon: Icon }) => (
+        ].map(({ to, label, icon: Icon, image, imagePos }) => (
           <Link
             key={to}
             to={to}
             onClick={() => void tapSoft()}
-            className="press glass group flex items-center gap-3 rounded-[20px] border border-border px-3.5 py-3 transition-colors duration-150 hover:border-accent/30 hover:bg-tile active:scale-[0.98]"
+            className={`press glass group relative isolate flex items-center overflow-hidden rounded-[20px] border transition-all duration-200 active:scale-[0.98] ${
+              image
+                ? 'border-white/10 px-3 py-3 text-white hover:border-white/30 hover:shadow-lg'
+                : 'gap-3 border-border px-3.5 py-3 hover:border-accent/30 hover:bg-tile'
+            }`}
           >
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent-dim text-accent">
-              <Icon size={18} />
+            {image && (
+              <>
+                <img
+                  src={image}
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                  className={`absolute inset-0 -z-20 h-full w-full object-cover ${imagePos ?? 'object-center'} transition-transform duration-500 ease-out group-hover:scale-[1.06]`}
+                />
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-r from-black/90 via-black/60 to-black/20"
+                />
+              </>
+            )}
+            <span
+              className={`flex shrink-0 items-center justify-center rounded-full ${
+                image
+                  ? 'mr-2.5 h-9 w-9 bg-white/15 text-white ring-1 ring-white/25'
+                  : 'h-10 w-10 bg-accent-dim text-accent'
+              }`}
+            >
+              <Icon size={image ? 17 : 18} />
             </span>
-            <span className="min-w-0 flex-1 truncate text-sm font-semibold text-text">{label}</span>
-            <ChevronRight size={15} className="shrink-0 text-muted transition-transform group-hover:translate-x-0.5" />
+            <span className={`min-w-0 flex-1 truncate text-sm font-semibold ${image ? 'text-white' : 'text-text'}`}>
+              {label}
+            </span>
+            <ChevronRight
+              size={15}
+              className={`shrink-0 transition-transform group-hover:translate-x-0.5 ${
+                image ? 'text-white/85' : 'text-muted'
+              }`}
+            />
           </Link>
         ))}
       </div>
@@ -363,13 +395,16 @@ export default function Dashboard() {
           ) : (
             <div className="space-y-2.5">
               {todaysExercises.map((ex) => {
-                const icon =
-                  ex.type === 'running' || ex.type === 'walking' ? Footprints : ex.type === 'cycling' ? Bike : Dumbbell
-                const Icon = icon
                 return (
                   <div key={ex.id} className="flex items-center gap-3 rounded-xl bg-tile p-3">
-                    <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-accent-dim text-accent">
-                      <Icon size={16} />
+                    <div className="relative h-9 w-9 shrink-0 overflow-hidden rounded-lg bg-card ring-1 ring-border">
+                      <img
+                        src={EXERCISE_IMAGES[ex.type]}
+                        alt=""
+                        loading="lazy"
+                        decoding="async"
+                        className="h-full w-full object-cover object-[40%_50%]"
+                      />
                     </div>
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-semibold text-text">{ex.name}</p>
