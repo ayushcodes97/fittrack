@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { IScannerControls } from '@zxing/browser'
 import type { DecodeHintType } from '@zxing/library'
-import { Camera, Check, Loader2, Plus, ScanBarcode, Search } from 'lucide-react'
+import { Camera, Check, Loader2, Plus, Search } from 'lucide-react'
 import { Button, Card, Input, PageHeader } from '../components/ui'
 import { NutritionNotice, ScanLabels, ScanMacroGrid, ServingEditor } from '../components/ScanMeta'
 import { useApp, uid } from '../store/AppContext'
@@ -271,46 +271,7 @@ export default function Barcode() {
           )}
         </div>
 
-        {!cameraOn && !starting && (
-          <div className="relative isolate mb-4 flex min-h-[200px] flex-col justify-end overflow-hidden rounded-2xl border border-border bg-black p-5 sm:min-h-[220px] sm:p-6">
-            <img
-              src="/images/scan/barcode-scan.jpg"
-              alt=""
-              loading="eager"
-              decoding="async"
-              className="absolute inset-0 -z-20 h-full w-full object-cover object-[42%_45%] sm:object-[60%_42%]"
-            />
-            <div
-              aria-hidden="true"
-              className="absolute inset-0 -z-10 bg-gradient-to-t from-black/90 via-black/55 to-black/15 sm:hidden"
-            />
-            <div
-              aria-hidden="true"
-              className="absolute inset-0 -z-10 hidden bg-gradient-to-r from-black/95 via-black/70 to-black/10 sm:block"
-            />
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute right-5 top-5 h-16 w-16 opacity-90 sm:right-12 sm:top-1/2 sm:h-20 sm:w-20 sm:-translate-y-1/2"
-            >
-              <span className="absolute left-0 top-0 h-5 w-5 rounded-tl-lg border-l-2 border-t-2 border-white/90" />
-              <span className="absolute right-0 top-0 h-5 w-5 rounded-tr-lg border-r-2 border-t-2 border-white/90" />
-              <span className="absolute bottom-0 left-0 h-5 w-5 rounded-bl-lg border-b-2 border-l-2 border-white/90" />
-              <span className="absolute bottom-0 right-0 h-5 w-5 rounded-br-lg border-b-2 border-r-2 border-white/90" />
-              <span className="animate-pulse absolute inset-x-2 top-1/2 h-0.5 -translate-y-1/2 rounded-full bg-emerald-300 shadow-[0_0_14px_2px_rgba(52,211,153,0.85)]" />
-            </div>
-            <div className="relative max-w-md">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-[11px] font-bold text-white ring-1 ring-white/25">
-                <ScanBarcode size={13} /> Barcode scanner
-              </span>
-              <h2 className="mt-2 text-xl font-extrabold tracking-tight text-white sm:text-2xl">Scan a barcode</h2>
-              <p className="mt-1 text-xs leading-relaxed text-white/80 sm:text-sm">
-                Point your camera at a packaged food barcode for instant nutrition facts.
-              </p>
-            </div>
-          </div>
-        )}
-
-        <div className={`grid gap-2 ${cameraOn ? 'sm:grid-cols-2' : ''}`}>
+        <div className="grid gap-2 sm:grid-cols-2">
           <Button
             type="button"
             className="w-full"

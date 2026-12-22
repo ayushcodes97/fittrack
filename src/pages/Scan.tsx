@@ -171,50 +171,18 @@ export default function Scan() {
       {/* Scan area */}
       <Card className="mb-5">
         {!preview ? (
-          <div className="overflow-hidden rounded-2xl border border-border bg-tile">
-            <div className="relative isolate flex min-h-[210px] flex-col justify-end overflow-hidden p-5 sm:min-h-[240px] sm:p-6">
-              <img
-                src="/images/scan/scan-food.jpg"
-                alt=""
-                loading="eager"
-                decoding="async"
-                className="absolute inset-0 -z-20 h-full w-full object-cover object-center"
-              />
-              <div
-                aria-hidden="true"
-                className="absolute inset-0 -z-10 bg-gradient-to-t from-black/90 via-black/55 to-black/15 sm:hidden"
-              />
-              <div
-                aria-hidden="true"
-                className="absolute inset-0 -z-10 hidden bg-gradient-to-r from-black/95 via-black/65 to-black/5 sm:block"
-              />
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute right-5 top-5 h-16 w-16 opacity-90 sm:right-10 sm:top-1/2 sm:h-20 sm:w-20 sm:-translate-y-1/2"
-              >
-                <span className="absolute left-0 top-0 h-5 w-5 rounded-tl-lg border-l-2 border-t-2 border-white/90" />
-                <span className="absolute right-0 top-0 h-5 w-5 rounded-tr-lg border-r-2 border-t-2 border-white/90" />
-                <span className="absolute bottom-0 left-0 h-5 w-5 rounded-bl-lg border-b-2 border-l-2 border-white/90" />
-                <span className="absolute bottom-0 right-0 h-5 w-5 rounded-br-lg border-b-2 border-r-2 border-white/90" />
-                <span className="animate-pulse absolute inset-x-2 top-1/2 h-0.5 -translate-y-1/2 rounded-full bg-emerald-300 shadow-[0_0_14px_2px_rgba(52,211,153,0.85)]" />
-              </div>
-              <div className="relative max-w-md">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-[11px] font-bold text-white ring-1 ring-white/25">
-                  <Camera size={12} /> AI food scanner
-                </span>
-                <h2 className="mt-2 text-xl font-extrabold tracking-tight text-white sm:text-2xl">
-                  Take a photo of your food
-                </h2>
-                <p className="mt-1 text-xs leading-relaxed text-white/80 sm:text-sm">
-                  Snap your plate and FITTRACK identifies the dish and estimates calories and macros.
-                </p>
-              </div>
+          <div className="flex flex-col items-center gap-3 rounded-2xl border-2 border-dashed border-border bg-tile px-6 py-10">
+            <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-accent-dim text-accent">
+              <Camera size={28} />
             </div>
-            <div className="flex flex-col gap-2 p-4 sm:flex-row">
+            <div className="text-center">
+              <p className="font-bold text-text">Take a photo of your food</p>
+            </div>
+            <div className="mt-2 flex w-full flex-col gap-2 sm:flex-row sm:justify-center">
               <Button
                 type="button"
                 onClick={() => fileRef.current?.click()}
-                className="w-full sm:flex-1"
+                className="w-full sm:w-auto"
               >
                 <Camera size={16} /> Take photo
               </Button>
@@ -222,7 +190,7 @@ export default function Scan() {
                 type="button"
                 variant="outline"
                 onClick={() => galleryRef.current?.click()}
-                className="w-full sm:flex-1"
+                className="w-full sm:w-auto"
               >
                 <Images size={16} /> Choose from gallery
               </Button>
