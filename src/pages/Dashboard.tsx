@@ -11,7 +11,6 @@ import {
   ChevronRight,
   Dumbbell,
   Flame,
-  GlassWater,
   Layout as LayoutIcon,
   Plus,
   Salad,
@@ -122,7 +121,7 @@ export default function Dashboard() {
           aria-hidden="true"
           className="pointer-events-none absolute -bottom-16 left-24 h-32 w-32 rounded-full bg-accent/10 blur-3xl"
         />
-        <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center">
+        <div className="relative flex flex-col gap-4 lg:flex-row lg:items-center">
           <div className="flex min-w-0 flex-1 items-center gap-3 sm:gap-4">
             <span className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 text-white shadow-[0_10px_24px_-10px_rgba(249,115,22,0.9)]">
               <span
@@ -149,8 +148,21 @@ export default function Dashboard() {
                     : 'Mark today healthy to start your first streak.'}
               </p>
             </div>
+            <div className="relative h-14 w-16 shrink-0 overflow-hidden rounded-2xl ring-1 ring-border sm:h-16 sm:w-20 lg:h-[68px] lg:w-24">
+              <img
+                src="/images/actions/streak.jpg"
+                alt="Runner at sunrise"
+                loading="lazy"
+                decoding="async"
+                className="h-full w-full object-cover object-[50%_45%]"
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/25 via-transparent to-transparent"
+              />
+            </div>
           </div>
-          <div className="flex flex-wrap items-center justify-between gap-2.5 sm:shrink-0 sm:justify-end sm:gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-2.5 lg:shrink-0 lg:justify-end lg:gap-3">
             <div aria-hidden="true" className="flex items-center gap-1 sm:gap-1.5">
               {lastNDays(7).map((date) => {
                 const done = healthStreakDates.includes(date)
@@ -193,61 +205,46 @@ export default function Dashboard() {
       </section>
 
       {/* Quick actions */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-3 xl:grid-cols-5">
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3">
         {[
           { to: '/scan', label: 'Scan Food', icon: ScanLine, image: '/images/scan/scan-food.jpg', imagePos: 'object-center' },
           { to: '/barcode', label: 'Barcode', icon: LayoutIcon, image: '/images/scan/barcode-scan.jpg', imagePos: 'object-[38%_45%]' },
-          { to: '/search', label: 'Add Food', icon: Plus },
-          { to: '/stats', label: 'Stats & Charts', icon: BarChart3 },
-          { to: '/workout', label: 'Workout', icon: Dumbbell },
-          { to: '/measurements', label: 'Measurements', icon: ScaleIcon },
-          { to: '/recipes', label: 'Recipes', icon: BookOpen },
-          { to: '/water', label: 'Log Water', icon: GlassWater },
-          { to: '/weight', label: 'Log Weight', icon: ScaleIcon },
+          { to: '/search', label: 'Add Food', icon: Plus, image: '/images/actions/add-food.jpg', imagePos: 'object-center' },
+          { to: '/stats', label: 'Stats & Charts', icon: BarChart3, image: '/images/actions/stats.jpg', imagePos: 'object-center' },
+          { to: '/workout', label: 'Workout', icon: Dumbbell, image: '/images/actions/workout.jpg', imagePos: 'object-center' },
+          { to: '/measurements', label: 'Measurements', icon: ScaleIcon, image: '/images/actions/measurements.jpg', imagePos: 'object-center' },
+          { to: '/recipes', label: 'Recipes', icon: BookOpen, image: '/images/actions/recipes.jpg', imagePos: 'object-center' },
+          { to: '/weight', label: 'Log Weight', icon: ScaleIcon, image: '/images/actions/weight.jpg', imagePos: 'object-center' },
         ].map(({ to, label, icon: Icon, image, imagePos }) => (
           <Link
             key={to}
             to={to}
             onClick={() => void tapSoft()}
-            className={`press glass group relative isolate flex items-center overflow-hidden rounded-[20px] border transition-all duration-200 active:scale-[0.98] ${
-              image
-                ? 'border-white/10 px-3 py-3 text-white hover:border-white/30 hover:shadow-lg'
-                : 'gap-3 border-border px-3.5 py-3 hover:border-accent/30 hover:bg-tile'
-            }`}
+            className="press glass group relative isolate flex min-h-[96px] flex-col justify-end overflow-hidden rounded-[20px] border border-white/10 p-3 text-white transition-all duration-200 hover:border-white/30 hover:shadow-lg active:scale-[0.98] sm:min-h-[108px] sm:p-3.5"
           >
-            {image && (
-              <>
-                <img
-                  src={image}
-                  alt=""
-                  loading="lazy"
-                  decoding="async"
-                  className={`absolute inset-0 -z-20 h-full w-full object-cover ${imagePos ?? 'object-center'} transition-transform duration-500 ease-out group-hover:scale-[1.06]`}
-                />
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-r from-black/90 via-black/60 to-black/20"
-                />
-              </>
-            )}
-            <span
-              className={`flex shrink-0 items-center justify-center rounded-full ${
-                image
-                  ? 'mr-2.5 h-9 w-9 bg-white/15 text-white ring-1 ring-white/25'
-                  : 'h-10 w-10 bg-accent-dim text-accent'
-              }`}
-            >
-              <Icon size={image ? 17 : 18} />
-            </span>
-            <span className={`min-w-0 flex-1 truncate text-sm font-semibold ${image ? 'text-white' : 'text-text'}`}>
-              {label}
-            </span>
-            <ChevronRight
-              size={15}
-              className={`shrink-0 transition-transform group-hover:translate-x-0.5 ${
-                image ? 'text-white/85' : 'text-muted'
-              }`}
+            <img
+              src={image}
+              alt=""
+              loading="lazy"
+              decoding="async"
+              className={`absolute inset-0 -z-20 h-full w-full object-cover ${imagePos ?? 'object-center'} transition-transform duration-500 ease-out group-hover:scale-[1.06]`}
             />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-t from-black/85 via-black/40 to-black/10 transition-colors duration-300 group-hover:from-black/80 group-hover:via-black/30"
+            />
+            <span className="absolute left-2.5 top-2.5 flex h-8 w-8 items-center justify-center rounded-full bg-white/15 text-white ring-1 ring-white/25 backdrop-blur-sm sm:left-3 sm:top-3 sm:h-9 sm:w-9">
+              <Icon size={16} />
+            </span>
+            <span className="relative flex items-center justify-between gap-1.5">
+              <span className="min-w-0 text-[13px] font-semibold leading-tight tracking-tight [text-shadow:0_1px_8px_rgba(0,0,0,0.55)] sm:text-sm">
+                {label}
+              </span>
+              <ChevronRight
+                size={15}
+                className="hidden shrink-0 text-white/85 transition-transform group-hover:translate-x-0.5 lg:block"
+              />
+            </span>
           </Link>
         ))}
       </div>
