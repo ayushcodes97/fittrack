@@ -217,7 +217,7 @@ export default function Dashboard() {
           { to: '/workout', label: 'Workout', icon: Dumbbell, image: '/images/actions/workout.jpg', imagePos: 'object-center' },
           { to: '/measurements', label: 'Measurements', icon: ScaleIcon, image: '/images/actions/measurements.jpg', imagePos: 'object-center' },
           { to: '/recipes', label: 'Recipes', icon: BookOpen, image: '/images/actions/recipes.jpg', imagePos: 'object-center' },
-          { to: '/weight', label: 'Log Weight', icon: ScaleIcon, image: '/images/actions/weight.jpg', imagePos: 'object-[50%_58%]' },
+          { to: '/weight', label: 'Log Weight', icon: ScaleIcon, image: '/images/actions/weight.jpg', imagePos: 'object-center' },
         ].map(({ to, label, icon: Icon, image, imagePos }) => (
           <Link
             key={to}
