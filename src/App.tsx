@@ -1,25 +1,49 @@
-import { lazy, Suspense, useEffect } from 'react'
+import { lazy, Suspense, useEffect, type ComponentType } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import Layout from './components/Layout'
+import { recoverFromStaleBuild } from './utils/staleBuild'
 
-const Dashboard = lazy(() => import('./pages/Dashboard'))
-const Diary = lazy(() => import('./pages/Diary'))
-const Diets = lazy(() => import('./pages/Diets'))
-const FoodSearch = lazy(() => import('./pages/FoodSearch'))
-const Scan = lazy(() => import('./pages/Scan'))
-const Progress = lazy(() => import('./pages/Progress'))
-const Stats = lazy(() => import('./pages/Stats'))
-const Water = lazy(() => import('./pages/Water'))
-const Activity = lazy(() => import('./pages/Activity'))
-const Weight = lazy(() => import('./pages/Weight'))
-const Profile = lazy(() => import('./pages/Profile'))
-const Settings = lazy(() => import('./pages/Settings'))
-const SettingsNotifications = lazy(() => import('./pages/SettingsNotifications'))
-const SettingsAppearance = lazy(() => import('./pages/SettingsAppearance'))
-const Workout = lazy(() => import('./pages/Workout'))
-const Barcode = lazy(() => import('./pages/Barcode'))
-const BodyMeasurements = lazy(() => import('./pages/BodyMeasurements'))
-const Recipes = lazy(() => import('./pages/Recipes'))
+type PageModule = { default: ComponentType }
+
+/**
+ * Lazy route loader that self-heals when a tab was left open across a new
+ * deployment and its old chunk file has been replaced.
+ */
+function lazyPage(load: () => Promise<PageModule>) {
+  return lazy(async () => {
+    try {
+      const page = await load()
+      // Guard against a swallowed preload error resolving with no module.
+      if (!page?.default) throw new Error('Failed to load page module')
+      return page
+    } catch (error) {
+      if (await recoverFromStaleBuild()) {
+        // Keep the Suspense fallback on screen while the page reloads.
+        return new Promise<PageModule>(() => {})
+      }
+      throw error
+    }
+  })
+}
+
+const Dashboard = lazyPage(() => import('./pages/Dashboard'))
+const Diary = lazyPage(() => import('./pages/Diary'))
+const Diets = lazyPage(() => import('./pages/Diets'))
+const FoodSearch = lazyPage(() => import('./pages/FoodSearch'))
+const Scan = lazyPage(() => import('./pages/Scan'))
+const Progress = lazyPage(() => import('./pages/Progress'))
+const Stats = lazyPage(() => import('./pages/Stats'))
+const Water = lazyPage(() => import('./pages/Water'))
+const Activity = lazyPage(() => import('./pages/Activity'))
+const Weight = lazyPage(() => import('./pages/Weight'))
+const Profile = lazyPage(() => import('./pages/Profile'))
+const Settings = lazyPage(() => import('./pages/Settings'))
+const SettingsNotifications = lazyPage(() => import('./pages/SettingsNotifications'))
+const SettingsAppearance = lazyPage(() => import('./pages/SettingsAppearance'))
+const Workout = lazyPage(() => import('./pages/Workout'))
+const Barcode = lazyPage(() => import('./pages/Barcode'))
+const BodyMeasurements = lazyPage(() => import('./pages/BodyMeasurements'))
+const Recipes = lazyPage(() => import('./pages/Recipes'))
 import { applyTheme, getThemeMode, onThemeChange } from './utils/theme'
 
 /**

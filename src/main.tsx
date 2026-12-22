@@ -6,6 +6,16 @@ import './index.css'
 import App from './App'
 import ErrorBoundary from './components/ErrorBoundary'
 import { AppProvider } from './store/AppContext'
+import { recoverFromStaleBuild } from './utils/staleBuild'
+
+// Catch chunk preload failures from a stale build before React renders them.
+// Do NOT preventDefault(): Vite turns a prevented preload error into a
+// resolved `undefined` module, which makes React.lazy throw a confusing
+// "reading 'default'" error. Letting the import reject lets `lazyPage` catch
+// it and hold the Suspense fallback while the app reloads.
+window.addEventListener('vite:preloadError', () => {
+  void recoverFromStaleBuild()
+})
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

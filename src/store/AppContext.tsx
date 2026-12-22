@@ -113,8 +113,16 @@ function loadState(): PersistedState {
     // nested settings may be missing or partial in older saves
     profile.notifications = { ...base.profile.notifications, ...(parsed.profile?.notifications ?? {}) }
     // ensure new profile fields exist
+    if (typeof profile.name !== 'string') profile.name = base.profile.name
     if (typeof profile.email !== 'string') profile.email = ''
     if (typeof profile.avatar !== 'string') profile.avatar = ''
+    if (profile.gender !== 'male' && profile.gender !== 'female' && profile.gender !== 'other') {
+      profile.gender = base.profile.gender
+    }
+    if (profile.goal !== 'lose' && profile.goal !== 'maintain' && profile.goal !== 'gain') {
+      profile.goal = base.profile.goal
+    }
+    if (profile.units !== 'metric' && profile.units !== 'imperial') profile.units = base.profile.units
     if (typeof profile.carbsTarget !== 'number') profile.carbsTarget = 0
     if (typeof profile.fatTarget !== 'number') profile.fatTarget = 0
     if (typeof profile.fiberTarget !== 'number') profile.fiberTarget = 0
