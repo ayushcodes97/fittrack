@@ -19,6 +19,7 @@ import { fmtNum } from '../utils/nutrition'
 import { todayISO } from '../utils/date'
 import {
   ApiError,
+  combinePlateItems,
   getScanStatus,
   parsePositiveInput,
   readImageFile,
@@ -44,6 +45,7 @@ export default function Scan() {
   const [aiStatus, setAiStatus] = useState<AiStatus>('loading')
   const [quantityInput, setQuantityInput] = useState('1')
   const [servingGramsInput, setServingGramsInput] = useState('')
+  const [itemGramsInputs, setItemGramsInputs] = useState<string[]>([])
 
   const checkStatus = async () => {
     setAiStatus('loading')
@@ -69,16 +71,47 @@ export default function Scan() {
     }
   }, [])
 
+  const thaliItems = result?.items && result.items.length > 1 ? result.items : null
+  const thaliMode = Boolean(thaliItems)
+
   const quantity = parsePositiveInput(quantityInput)
   const servingGrams = parsePositiveInput(servingGramsInput)
-  const inputsValid = quantity !== null && servingGrams !== null
-  const macros = result && inputsValid ? verifiedScaledMacros(result.per100g, quantity, servingGrams) : null
-  const canLog = Boolean(result?.nutritionAvailable && inputsValid)
+  const parsedItemGrams = thaliItems
+    ? thaliItems.map((_, index) => parsePositiveInput(itemGramsInputs[index] ?? ''))
+    : []
+  const itemGramsValid =
+    !thaliMode || (parsedItemGrams.length === thaliItems?.length && parsedItemGrams.every((g) => g !== null))
+
+  // For a thali/mixed plate, combine the verified components using the current
+  // per-item gram portions; otherwise use the single result's per-100g values.
+  const combined = thaliItems && itemGramsValid
+    ? combinePlateItems(thaliItems, parsedItemGrams.map((g) => g ?? 0))
+    : null
+  const effectivePer100g = combined ? combined.per100g : result?.per100g ?? null
+  const effectiveServingGrams = combined ? combined.totalGrams : servingGrams
+  const effectiveNutritionAvailable = combined
+    ? combined.nutritionAvailable
+    : Boolean(result?.nutritionAvailable)
+  const inputsValid = thaliMode
+    ? itemGramsValid && quantity !== null
+    : quantity !== null && servingGrams !== null
+  const macros =
+    result && inputsValid && effectivePer100g && effectiveServingGrams
+      ? verifiedScaledMacros(effectivePer100g, quantity ?? 0, effectiveServingGrams)
+      : null
+  const canLog = Boolean(
+    effectiveNutritionAvailable &&
+      inputsValid &&
+      effectivePer100g &&
+      effectiveServingGrams &&
+      effectiveServingGrams > 0,
+  )
 
   const pickFile = async (file: File | undefined) => {
     if (!file) return
     setError(null)
     setResult(null)
+    setItemGramsInputs([])
     setAdded(false)
     setSaved(false)
     try {
@@ -102,6 +135,7 @@ export default function Scan() {
       setResult(res)
       setQuantityInput('1')
       setServingGramsInput(String(Math.round(res.servingGrams) || 100))
+      setItemGramsInputs((res.items ?? []).map((item) => String(Math.round(item.servingGrams) || 100)))
     } catch (e) {
       if (e instanceof ApiError) {
         if (e.code === 'AI_NOT_CONFIGURED') setAiStatus('not-configured')
@@ -122,20 +156,29 @@ export default function Scan() {
     setError(null)
     setQuantityInput('1')
     setServingGramsInput('')
+    setItemGramsInputs([])
     if (fileRef.current) fileRef.current.value = ''
     if (galleryRef.current) galleryRef.current.value = ''
   }
 
   const addScanned = () => {
-    if (!result || !result.nutritionAvailable || quantity === null || servingGrams === null) return
-    const serving = Math.round(servingGrams * 10) / 10
-    const perServing = scalePer100g(result.per100g, serving)
+    if (
+      !result ||
+      !effectiveNutritionAvailable ||
+      quantity === null ||
+      !effectivePer100g ||
+      !effectiveServingGrams ||
+      effectiveServingGrams <= 0
+    )
+      return
+    const serving = Math.round(effectiveServingGrams * 10) / 10
+    const perServing = scalePer100g(effectivePer100g, serving)
     const id = `scan-${uid()}`
     addCustomFood({
       id,
       name: result.name,
       category: 'Scanned',
-      servingLabel: `1 serving (${fmtNum(serving, 1)} g)`,
+      servingLabel: thaliMode ? `1 thali (${fmtNum(serving, 1)} g)` : `1 serving (${fmtNum(serving, 1)} g)`,
       servingGrams: serving,
       calories: Math.round(perServing.calories ?? 0),
       protein: perServing.protein ?? 0,
@@ -147,14 +190,14 @@ export default function Scan() {
   }
 
   const saveToDatabase = () => {
-    if (!result || !result.nutritionAvailable) return
-    const { calories, protein, carbs, fat } = result.per100g
+    if (!result || !effectiveNutritionAvailable || !effectivePer100g) return
+    const { calories, protein, carbs, fat } = effectivePer100g
     if (calories === null || protein === null || carbs === null || fat === null) return
     addCustomFood({
       id: `scan-${uid()}`,
       name: result.name,
       category: 'Scanned',
-      servingLabel: '100 g',
+      servingLabel: thaliMode ? '100 g (thali mix)' : '100 g',
       servingGrams: 100,
       calories: Math.round(calories),
       protein: Math.round(protein * 10) / 10,
@@ -211,11 +254,11 @@ export default function Scan() {
             <Button className="w-full" onClick={analyze} disabled={scanning || !pending || aiStatus !== 'ready'}>
               {scanning ? (
                 <>
-                  <Loader2 size={16} className="animate-spin" /> Identifying food &amp; portion…
+                  <Loader2 size={16} className="animate-spin" /> Identifying items &amp; portions…
                 </>
               ) : (
                 <>
-                  <ChefHat size={16} /> Identify food &amp; portion
+                  <ChefHat size={16} /> Identify food &amp; portions
                 </>
               )}
             </Button>
@@ -300,30 +343,124 @@ export default function Scan() {
 
           <NutritionNotice result={result} />
 
-          <ServingEditor
-            quantity={quantityInput}
-            servingGrams={servingGramsInput}
-            onQuantityChange={setQuantityInput}
-            onServingGramsChange={setServingGramsInput}
-            servingHint={
-              result.estimateKind === 'portion'
-                ? `Estimated portion: ${fmtNum(Math.round(result.servingGrams))} g`
-                : `Serving: ${result.servingLabel}`
-            }
-          />
+          {thaliItems && (
+            <div className="mt-4">
+              <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">
+                Detected items ({thaliItems.length})
+              </p>
+              <div className="space-y-2">
+                {thaliItems.map((item, index) => {
+                  const itemGrams = parsedItemGrams[index]
+                  const itemMacros =
+                    item.nutritionAvailable && itemGrams
+                      ? scalePer100g(item.per100g, itemGrams)
+                      : null
+                  return (
+                    <div
+                      key={`${item.name}-${index}`}
+                      className="flex items-center gap-2.5 rounded-xl border border-border bg-tile px-3 py-2.5"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-semibold text-text">{item.name}</p>
+                        {itemMacros ? (
+                          <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[11px] text-muted">
+                            <span className="font-semibold text-text">
+                              {fmtNum(Math.round(itemMacros.calories ?? 0))} kcal
+                            </span>
+                            <span>P {fmtNum(itemMacros.protein ?? 0, 1)}g</span>
+                            <span>· C {fmtNum(itemMacros.carbs ?? 0, 1)}g</span>
+                            <span>· F {fmtNum(itemMacros.fat ?? 0, 1)}g</span>
+                          </p>
+                        ) : (
+                          <p className="mt-0.5 text-[11px] font-medium text-danger">
+                            No verified nutrition · excluded from totals
+                          </p>
+                        )}
+                      </div>
+                      <label className="flex shrink-0 items-center gap-1.5">
+                        <input
+                          type="text"
+                          inputMode="decimal"
+                          value={itemGramsInputs[index] ?? ''}
+                          onChange={(e) =>
+                            setItemGramsInputs((prev) => {
+                              const next = [...prev]
+                              next[index] = e.target.value
+                              return next
+                            })
+                          }
+                          aria-label={`Grams for ${item.name}`}
+                          placeholder="0"
+                          className="h-10 w-[4.5rem] rounded-lg border border-border bg-surface px-2 text-center font-mono text-sm font-semibold tabular-nums text-text outline-none transition-colors focus:border-accent/60"
+                        />
+                        <span className="text-xs font-medium text-muted">g</span>
+                      </label>
+                    </div>
+                  )
+                })}
+              </div>
+              {!itemGramsValid && (
+                <p className="mt-2 text-xs font-medium text-danger">
+                  Enter grams greater than 0 for each item.
+                </p>
+              )}
+            </div>
+          )}
+
+          {thaliMode ? (
+            <div className="mt-4">
+              <label className="flex max-w-[11rem] flex-col gap-1.5">
+                <span className="text-xs font-semibold uppercase tracking-wide text-muted">
+                  Quantity (thali / plates)
+                </span>
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  value={quantityInput}
+                  onChange={(e) => setQuantityInput(e.target.value)}
+                  aria-label="Quantity"
+                  placeholder="1"
+                  className="h-11 w-full rounded-xl border border-border bg-tile px-3.5 text-sm text-text outline-none transition-colors focus:border-accent/60"
+                />
+              </label>
+              <p className="mt-1.5 text-[11px] text-muted">
+                {combined && combined.totalGrams > 0
+                  ? `Estimated plate: ${fmtNum(Math.round(combined.totalGrams), 1)} g from ${combined.verifiedCount} verified item${combined.verifiedCount === 1 ? '' : 's'}`
+                  : 'Estimated plate: —'}
+              </p>
+            </div>
+          ) : (
+            <ServingEditor
+              quantity={quantityInput}
+              servingGrams={servingGramsInput}
+              onQuantityChange={setQuantityInput}
+              onServingGramsChange={setServingGramsInput}
+              servingHint={
+                result.estimateKind === 'portion'
+                  ? `Estimated portion: ${fmtNum(Math.round(result.servingGrams))} g`
+                  : `Serving: ${result.servingLabel}`
+              }
+            />
+          )}
 
           {macros && (
             <ScanMacroGrid
               macros={macros}
               caption={
                 inputsValid
-                  ? `${fmtNum(quantity ?? 0, 2)} × ${fmtNum(servingGrams ?? 0, 1)} g = ${fmtNum(macros.totalGrams, 1)} g total`
+                  ? thaliMode
+                    ? `${fmtNum(quantity ?? 0, 2)} × ${fmtNum(Math.round(effectiveServingGrams ?? 0), 1)} g plate = ${fmtNum(macros.totalGrams, 1)} g total`
+                    : `${fmtNum(quantity ?? 0, 2)} × ${fmtNum(servingGrams ?? 0, 1)} g = ${fmtNum(macros.totalGrams, 1)} g total`
                   : undefined
               }
             />
           )}
           {!inputsValid && (
-            <p className="mt-2 text-xs font-medium text-danger">Enter a quantity and serving size greater than 0.</p>
+            <p className="mt-2 text-xs font-medium text-danger">
+              {thaliMode
+                ? 'Enter a quantity greater than 0 and valid grams for each item.'
+                : 'Enter a quantity and serving size greater than 0.'}
+            </p>
           )}
 
           {/* meal picker */}
@@ -356,7 +493,7 @@ export default function Scan() {
                 </>
               )}
             </Button>
-            <Button variant="outline" onClick={saveToDatabase} disabled={!result.nutritionAvailable || saved}>
+            <Button variant="outline" onClick={saveToDatabase} disabled={!effectiveNutritionAvailable || saved}>
               {saved ? <>Saved!</> : <>Save 100 g to database</>}
             </Button>
           </div>

@@ -1,4 +1,4 @@
-import type { NutritionPer100g, ScanFoodResult } from '../types'
+import type { NutritionDataLabel, NutritionPer100g, ScanFoodItem, ScanFoodResult } from '../types'
 
 /**
  * Food scanning client.
@@ -99,6 +99,10 @@ const positiveNumber = (value: unknown): number | null =>
 
 /** Defensive normalization of server scan responses (no invented values). */
 export function normalizeResult(raw: unknown): ScanFoodResult {
+  return normalizeScanResult(raw, true)
+}
+
+function normalizeScanResult(raw: unknown, includeItems: boolean): ScanFoodResult {
   if (!raw || typeof raw !== 'object') {
     throw new ApiError('The server returned an incomplete scan result. Please try again.', 'BAD_RESPONSE')
   }
@@ -119,16 +123,32 @@ export function normalizeResult(raw: unknown): ScanFoodResult {
   const coreComplete =
     per100g.calories !== null && per100g.protein !== null && per100g.carbs !== null && per100g.fat !== null
   const anyValue = Object.values(per100g).some((value) => value !== null)
-  const nutritionAvailable = coreComplete
-  const dataLabel: ScanFoodResult['dataLabel'] = nutritionAvailable
-    ? 'verified'
-    : anyValue
-      ? 'incomplete'
-      : 'unavailable'
-
   const confidenceRaw = typeof data.confidence === 'number' && Number.isFinite(data.confidence) ? data.confidence : 0
   const estimateKind =
     data.estimateKind === 'portion' || data.estimateKind === 'serving' ? data.estimateKind : undefined
+
+  let items: ScanFoodItem[] | undefined
+  if (includeItems && Array.isArray(data.items)) {
+    const parsedItems: ScanFoodItem[] = []
+    for (const entry of data.items.slice(0, 12)) {
+      try {
+        parsedItems.push(normalizeScanResult(entry, false))
+      } catch {
+        // Skip malformed components instead of failing the whole scan.
+      }
+    }
+    if (parsedItems.length > 0) items = parsedItems
+  }
+
+  // A multi-item meal is only fully verified when every detected component is.
+  const itemsAllVerified = !items || items.every((item) => item.nutritionAvailable)
+  const nutritionAvailable = coreComplete && itemsAllVerified
+  const anyValueAnywhere = anyValue || Boolean(items?.some((item) => item.dataLabel !== 'unavailable'))
+  const dataLabel: NutritionDataLabel = nutritionAvailable
+    ? 'verified'
+    : anyValueAnywhere
+      ? 'incomplete'
+      : 'unavailable'
 
   return {
     name: data.name.trim(),
@@ -144,7 +164,76 @@ export function normalizeResult(raw: unknown): ScanFoodResult {
     estimateKind,
     estimatedGrams: positiveNumber(data.estimatedGrams) ?? undefined,
     note: typeof data.note === 'string' && data.note.trim() ? data.note.trim() : undefined,
+    ...(items ? { items } : {}),
   }
+}
+
+export interface CombinedPlateNutrition {
+  per100g: NutritionPer100g
+  /** Total grams of verified items currently included in the totals. */
+  totalGrams: number
+  verifiedCount: number
+  allVerified: boolean
+  nutritionAvailable: boolean
+  dataLabel: NutritionDataLabel
+}
+
+/**
+ * Combine the verified per-100g nutrition of thali components using their
+ * current gram portions, then convert back to a per-100g "plate mix".
+ * Unverified components are excluded and force the result to incomplete.
+ */
+export function combinePlateItems(
+  items: ScanFoodItem[],
+  grams: number[],
+): CombinedPlateNutrition {
+  const totals = { calories: 0, protein: 0, carbs: 0, fat: 0 }
+  const extras = { fiber: 0, sugar: 0 }
+  const extrasComplete = { fiber: true, sugar: true }
+  let totalGrams = 0
+  let verifiedCount = 0
+  for (let i = 0; i < items.length; i++) {
+    const item = items[i]
+    const g = grams[i]
+    if (!item.nutritionAvailable || !Number.isFinite(g) || g <= 0) continue
+    const factor = g / 100
+    verifiedCount += 1
+    totalGrams += g
+    totals.calories += (item.per100g.calories ?? 0) * factor
+    totals.protein += (item.per100g.protein ?? 0) * factor
+    totals.carbs += (item.per100g.carbs ?? 0) * factor
+    totals.fat += (item.per100g.fat ?? 0) * factor
+    for (const key of ['fiber', 'sugar'] as const) {
+      if (item.per100g[key] === null) extrasComplete[key] = false
+      else extras[key] += item.per100g[key]! * factor
+    }
+  }
+  const round2 = (n: number) => Math.round(n * 100) / 100
+  const per100g: NutritionPer100g = {
+    calories: null,
+    protein: null,
+    carbs: null,
+    fat: null,
+    fiber: null,
+    sugar: null,
+  }
+  if (totalGrams > 0) {
+    const per100Factor = 100 / totalGrams
+    per100g.calories = round2(totals.calories * per100Factor)
+    per100g.protein = round2(totals.protein * per100Factor)
+    per100g.carbs = round2(totals.carbs * per100Factor)
+    per100g.fat = round2(totals.fat * per100Factor)
+    per100g.fiber = extrasComplete.fiber ? round2(extras.fiber * per100Factor) : null
+    per100g.sugar = extrasComplete.sugar ? round2(extras.sugar * per100Factor) : null
+  }
+  const allVerified = items.length > 0 && verifiedCount === items.length
+  const nutritionAvailable = allVerified && totalGrams > 0
+  const dataLabel: NutritionDataLabel = nutritionAvailable
+    ? 'verified'
+    : verifiedCount > 0
+      ? 'incomplete'
+      : 'unavailable'
+  return { per100g, totalGrams, verifiedCount, allVerified, nutritionAvailable, dataLabel }
 }
 
 /** True when AI identification is available. */

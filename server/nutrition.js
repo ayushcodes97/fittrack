@@ -533,6 +533,138 @@ export function createNutritionService({ localFoods = [] } = {}) {
     )
   }
 
+  function emptyPer100g() {
+    return { calories: null, protein: null, carbs: null, fat: null, fiber: null, sugar: null }
+  }
+
+  function unavailableItem(item) {
+    return buildResult({
+      name: item.name,
+      servingLabel: `Estimated portion (${item.portionGrams} g)`,
+      servingGrams: item.portionGrams,
+      per100g: emptyPer100g(),
+      confidence: item.confidence,
+      estimateKind: 'portion',
+      estimatedGrams: item.portionGrams,
+    })
+  }
+
+  /**
+   * Resolve a multi-component meal (e.g. an Indian thali) where the vision
+   * model identified each dish and its visible portion separately.
+   * Each component is matched against verified nutrition data; the combined
+   * result is the gram-weighted total of the verified components. If any
+   * component can't be verified the combined result is marked incomplete and
+   * is not loggable, so unverified macros are never invented or silently lost.
+   */
+  async function resolveIdentifiedFoods(rawItems, options = {}) {
+    const items = []
+    const seen = new Set()
+    for (const raw of Array.isArray(rawItems) ? rawItems : []) {
+      if (!raw || typeof raw !== 'object') continue
+      const itemName = String(raw.name ?? '').trim()
+      if (!itemName) continue
+      const key = normalizeName(itemName)
+      if (!key || seen.has(key)) continue
+      seen.add(key)
+      const grams = Math.round(
+        Math.max(5, Math.min(5000, positiveNumber(raw.portionGrams) ?? 100)),
+      )
+      items.push({
+        name: itemName.slice(0, 120),
+        portionGrams: grams,
+        confidence: clamp01(raw.confidence),
+      })
+      if (items.length >= 8) break
+    }
+    if (items.length === 0) {
+      throw new HttpError(422, 'FOOD_NOT_RECOGNIZED', 'Could not identify any food items. Please try again.')
+    }
+
+    const resolvedItems = await Promise.all(
+      items.map(async (item) => {
+        try {
+          return await resolveIdentifiedFood(
+            { name: item.name, portionGrams: item.portionGrams, confidence: item.confidence },
+            'portion',
+          )
+        } catch {
+          return unavailableItem(item)
+        }
+      }),
+    )
+
+    const verifiedItems = resolvedItems.filter((item) => item.nutritionAvailable)
+    const totalPlateGrams = resolvedItems.reduce((sum, item) => sum + item.servingGrams, 0)
+    const totalVerifiedGrams = verifiedItems.reduce((sum, item) => sum + item.servingGrams, 0)
+    const allVerified = verifiedItems.length === resolvedItems.length && verifiedItems.length > 0
+
+    // Gram-weighted totals of the verified components, then converted back to
+    // a per-100g "plate mix" so the existing serving editor scales correctly.
+    const combinedPer100g = emptyPer100g()
+    if (totalVerifiedGrams > 0) {
+      const totals = { calories: 0, protein: 0, carbs: 0, fat: 0 }
+      const extras = { fiber: 0, sugar: 0 }
+      const extrasComplete = { fiber: true, sugar: true }
+      for (const item of verifiedItems) {
+        const factor = item.servingGrams / 100
+        for (const key of CORE_KEYS) totals[key] += item.per100g[key] * factor
+        for (const key of ['fiber', 'sugar']) {
+          if (item.per100g[key] === null) extrasComplete[key] = false
+          else extras[key] += item.per100g[key] * factor
+        }
+      }
+      const per100Factor = 100 / totalVerifiedGrams
+      for (const key of CORE_KEYS) combinedPer100g[key] = round2(totals[key] * per100Factor)
+      for (const key of ['fiber', 'sugar']) {
+        combinedPer100g[key] = extrasComplete[key] ? round2(extras[key] * per100Factor) : null
+      }
+    }
+
+    const per100Complete = CORE_KEYS.every((key) => combinedPer100g[key] !== null)
+    const nutritionAvailable = allVerified && per100Complete
+    const dataLabel = nutritionAvailable ? 'verified' : verifiedItems.length > 0 ? 'incomplete' : 'unavailable'
+    const servingGrams = totalVerifiedGrams > 0 ? totalVerifiedGrams : totalPlateGrams
+    const totalConfidenceGrams = items.reduce((sum, item) => sum + item.portionGrams, 0)
+    const confidence =
+      Math.round(
+        (resolvedItems.reduce((sum, item, index) => sum + item.confidence * items[index].portionGrams, 0) /
+          Math.max(1, totalConfidenceGrams)) *
+          100,
+      ) / 100
+
+    const rawName = String(options?.name ?? '').trim()
+    const primaryIsItemName =
+      rawName && resolvedItems.some((item) => normalizeName(item.name) === normalizeName(rawName))
+    const name = !rawName || primaryIsItemName ? 'Thali / mixed plate' : rawName.slice(0, 120)
+
+    const noteParts = []
+    const baseNote = typeof options?.note === 'string' && options.note.trim() ? options.note.trim() : ''
+    if (baseNote) noteParts.push(/[.!?]$/.test(baseNote) ? baseNote : `${baseNote}.`)
+    const missingNames = resolvedItems
+      .filter((item) => !item.nutritionAvailable)
+      .map((item) => item.name)
+    if (missingNames.length > 0) {
+      noteParts.push(
+        `No verified nutrition found for ${missingNames.join(', ')}; those items are not included in the totals.`,
+      )
+    }
+
+    return {
+      name,
+      servingLabel: `Estimated thali (${servingGrams} g)`,
+      servingGrams,
+      per100g: combinedPer100g,
+      nutritionAvailable,
+      dataLabel,
+      confidence: clamp01(confidence),
+      estimateKind: 'portion',
+      estimatedGrams: totalPlateGrams,
+      ...(noteParts.length > 0 ? { note: noteParts.join(' ').slice(0, 500) } : {}),
+      items: resolvedItems,
+    }
+  }
+
   return {
     lookupBarcode,
     lookupByName: async (name) => {
@@ -547,5 +679,6 @@ export function createNutritionService({ localFoods = [] } = {}) {
       )
     },
     resolveIdentifiedFood,
+    resolveIdentifiedFoods,
   }
 }

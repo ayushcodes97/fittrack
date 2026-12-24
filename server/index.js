@@ -324,7 +324,7 @@ const localFoods = [
     "fiber": 0,
     "sugar": 4.7,
     "servingGrams": 150,
-    "keywords": ["dahi", "yogurt", "Indian yogurt"]
+    "keywords": ["dahi", "yogurt", "Indian yogurt", "raita", "cucumber raita", "onion raita"]
   },
   {
     "id": "butter-milk",
@@ -558,7 +558,13 @@ app.post('/api/scan', async (req, res) => {
       }
 
       const identified = await identifyFoodFromImage(base64, mimeType);
-      const result = await nutritionService.resolveIdentifiedFood(identified, 'portion');
+      const result =
+        Array.isArray(identified.items) && identified.items.length > 1
+          ? await nutritionService.resolveIdentifiedFoods(identified.items, {
+              name: identified.name,
+              note: identified.note,
+            })
+          : await nutritionService.resolveIdentifiedFood(identified, 'portion');
       return res.json(result);
     }
 

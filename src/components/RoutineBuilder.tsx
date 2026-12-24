@@ -17,6 +17,7 @@ import {
   exerciseById,
   workoutSplitForMuscleGroup,
 } from '../data/exercises'
+import { ExerciseThumb } from './ExerciseThumb'
 import { uid } from '../store/AppContext'
 import { tapSoft } from '../utils/haptics'
 import { clampNumber, sanitizeNumericInput } from '../utils/numericInput'
@@ -288,8 +289,16 @@ export default function RoutineBuilder({
                   className="min-w-0 rounded-2xl border border-border bg-surface p-4 sm:p-5"
                 >
                   <div className="flex items-start gap-2.5">
-                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-accent-dim text-xs font-bold text-accent">
-                      {exerciseIndex + 1}
+                    <span className="relative shrink-0">
+                      <ExerciseThumb
+                        muscleGroup={exercise.muscleGroup}
+                        exerciseId={exercise.exerciseId}
+                        name={exercise.exerciseName}
+                        className="h-10 w-10 rounded-xl"
+                      />
+                      <span className="absolute -left-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-accent text-[10px] font-bold text-accent-ink ring-2 ring-surface">
+                        {exerciseIndex + 1}
+                      </span>
                     </span>
                     <div className="min-w-0 flex-1">
                       <h3 className="break-words font-semibold leading-tight text-text">
@@ -533,6 +542,12 @@ function RoutineExercisePicker({
                     >
                       <Check size={13} strokeWidth={3} />
                     </span>
+                    <ExerciseThumb
+                      muscleGroup={exercise.muscleGroup}
+                      exerciseId={exercise.id}
+                      name={exercise.name}
+                      className="h-9 w-9 rounded-lg"
+                    />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-medium text-text">
                         {exercise.name}

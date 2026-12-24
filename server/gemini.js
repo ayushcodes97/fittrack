@@ -16,13 +16,14 @@ const REQUEST_TIMEOUT_MS = 12_000
 const TOTAL_BUDGET_MS = 50_000
 
 const VISION_PROMPT = `You are a food recognition assistant for a nutrition tracking app.
-Look at the food photo and:
-1. Identify the single most prominent food or drink in English.
-2. Estimate the visible portion weight in grams.
-3. Give an identification confidence score from 0 to 1.
+Look at the food photo and identify every distinct food or drink item visible.
+- For a thali, combo plate or meal with separate dishes (e.g. roti/chapati, dal, rice, sabzi/curry, curd/raita, salad, papad, pickle, sweet), list each distinct component as a separate entry in "items" with its own English name, estimated visible portion weight in grams, and confidence from 0 to 1.
+- Do not split a single mixed dish into its ingredients: one curry or sabzi is one item. Only separate foods that are clearly distinct dishes/components on the plate.
+- Keep dish names short and specific in English, using common Indian dish names where appropriate (e.g. "Roti", "Dal Tadka", "Steamed Rice", "Mixed Veg Sabzi", "Curd", "Cucumber Salad", "Papad", "Gulab Jamun").
+- Return at most 8 items, ordered from largest to smallest portion. A single dish should return one item.
+- "name" and "portionGrams" must describe the main/primary food (for a multi-item thali, use the dish name such as "Veg Thali" and the total plate weight). "items" must contain the full breakdown including the main item.
 Do NOT provide calories, protein, carbs, fat or any nutrition values — nutrition is resolved later from verified databases.
-If multiple foods are visible, identify the main one and mention the others briefly in the note.
-If the image does not contain food or drink, return name "Unknown food", portionGrams 0 and confidence 0.
+If the image does not contain food or drink, return name "Unknown food", portionGrams 0, confidence 0 and an empty items list.
 Respond strictly as JSON matching the provided schema.`
 
 const NAME_PROMPT = `You are a food recognition assistant for a nutrition tracking app.
@@ -37,12 +38,25 @@ Respond strictly as JSON matching the provided schema.`
 const VISION_SCHEMA = {
   type: 'OBJECT',
   properties: {
-    name: { type: 'STRING', description: 'Primary food or drink name in English' },
-    portionGrams: { type: 'NUMBER', description: 'Estimated visible portion weight in grams' },
+    name: { type: 'STRING', description: 'Primary food, dish or meal name in English' },
+    portionGrams: { type: 'NUMBER', description: 'Estimated visible portion weight in grams (total plate weight for a multi-item meal)' },
     confidence: { type: 'NUMBER', description: '0 to 1 identification confidence' },
+    items: {
+      type: 'ARRAY',
+      description: 'Each distinct food component visible, largest portion first (max 8). Single dish = one item.',
+      items: {
+        type: 'OBJECT',
+        properties: {
+          name: { type: 'STRING', description: 'Component food/dish name in English' },
+          portionGrams: { type: 'NUMBER', description: 'Estimated visible portion weight of this component in grams' },
+          confidence: { type: 'NUMBER', description: '0 to 1 identification confidence for this component' },
+        },
+        required: ['name', 'portionGrams', 'confidence'],
+      },
+    },
     note: { type: 'STRING', description: 'Optional one-line clarification' },
   },
-  required: ['name', 'portionGrams', 'confidence'],
+  required: ['name', 'portionGrams', 'confidence', 'items'],
 }
 
 const NAME_SCHEMA = {
@@ -210,6 +224,34 @@ function unknownFood(name) {
   return !name || /^unknown(\s+food)?$/i.test(name)
 }
 
+const MAX_VISION_ITEMS = 8
+
+function clampGrams(value) {
+  const grams = Number(value)
+  if (!Number.isFinite(grams) || grams <= 0) return null
+  return Math.round(Math.max(5, Math.min(5000, grams)))
+}
+
+/** Normalize the per-component breakdown from the vision model (max 8, deduped). */
+function normalizeVisionItems(rawItems) {
+  if (!Array.isArray(rawItems)) return []
+  const seen = new Set()
+  const items = []
+  for (const raw of rawItems) {
+    if (!raw || typeof raw !== 'object') continue
+    const itemName = String(raw.name ?? '').trim()
+    const confidence = clampConfidence(raw.confidence)
+    const grams = clampGrams(raw.portionGrams)
+    if (unknownFood(itemName) || confidence <= 0.05 || grams === null) continue
+    const key = itemName.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
+    if (!key || seen.has(key)) continue
+    seen.add(key)
+    items.push({ name: itemName.slice(0, 120), portionGrams: grams, confidence })
+    if (items.length >= MAX_VISION_ITEMS) break
+  }
+  return items
+}
+
 export async function identifyFoodFromImage(base64, mimeType) {
   const apiKey = requireApiKey()
   const text = await callGemini(
@@ -220,22 +262,41 @@ export async function identifyFoodFromImage(base64, mimeType) {
   const parsed = parseJsonText(text)
   const name = String(parsed?.name ?? '').trim()
   const confidence = clampConfidence(parsed?.confidence)
-  if (unknownFood(name) || confidence <= 0.05) {
-    throw new HttpError(
-      422,
-      'FOOD_NOT_RECOGNIZED',
-      'Could not recognize a food in that photo. Try a brighter, closer photo of one dish.',
-    )
+  const items = normalizeVisionItems(parsed?.items)
+
+  if (items.length === 0) {
+    if (unknownFood(name) || confidence <= 0.05) {
+      throw new HttpError(
+        422,
+        'FOOD_NOT_RECOGNIZED',
+        'Could not recognize a food in that photo. Try a brighter, closer photo of the dish.',
+      )
+    }
+    const grams = clampGrams(parsed?.portionGrams)
+    if (grams === null) {
+      throw new HttpError(422, 'PORTION_NOT_ESTIMATED', 'Could not estimate the portion size in that photo. Try a clearer photo.')
+    }
+    items.push({ name: name.slice(0, 120), portionGrams: grams, confidence })
   }
-  const grams = Number(parsed?.portionGrams)
-  if (!Number.isFinite(grams) || grams <= 0) {
-    throw new HttpError(422, 'PORTION_NOT_ESTIMATED', 'Could not estimate the portion size in that photo. Try a clearer photo.')
-  }
+
+  // Older/mock responses may omit `items`; keep a single primary entry either way.
+  const primaryName =
+    !unknownFood(name) && confidence > 0.05 ? name.slice(0, 120) : items[0].name
+  const primaryConfidence =
+    !unknownFood(name) && confidence > 0.05
+      ? confidence
+      : Math.round((items.reduce((sum, item) => sum + item.confidence, 0) / items.length) * 100) / 100
+  const totalGrams = Math.min(
+    10000,
+    items.reduce((sum, item) => sum + item.portionGrams, 0),
+  )
+
   return {
-    name: name.slice(0, 120),
-    portionGrams: Math.round(Math.max(5, Math.min(5000, grams))),
-    confidence,
+    name: primaryName,
+    portionGrams: totalGrams,
+    confidence: primaryConfidence,
     note: cleanNote(parsed?.note),
+    items,
   }
 }
 

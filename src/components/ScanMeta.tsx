@@ -52,6 +52,8 @@ export function NutritionNotice({ result }: { result: ScanFoodResult }) {
   )
     .filter(([key]) => result.per100g[key] === null)
     .map(([, label]) => label)
+  const unverifiedItems =
+    result.items?.filter((item) => !item.nutritionAvailable).map((item) => item.name) ?? []
 
   return (
     <div className="mt-3 flex items-start gap-2 rounded-xl border border-danger/30 bg-danger/5 px-3 py-2.5">
@@ -61,9 +63,13 @@ export function NutritionNotice({ result }: { result: ScanFoodResult }) {
           {result.dataLabel === 'unavailable' ? 'No nutrition information available' : 'Nutrition information is incomplete'}
         </p>
         <p className="mt-0.5 text-xs text-muted">
-          {result.dataLabel === 'unavailable'
-            ? 'There are no calorie or macro values for this item.'
-            : `Missing ${missing.join(', ')} per 100 g.`}{' '}
+          {unverifiedItems.length > 0
+            ? `No verified nutrition found for ${unverifiedItems.join(', ')}.`
+            : result.dataLabel === 'unavailable'
+              ? 'There are no calorie or macro values for this item.'
+              : missing.length > 0
+                ? `Missing ${missing.join(', ')} per 100 g.`
+                : 'Some nutrition values are missing.'}{' '}
           Missing values are not estimated, so this item can&apos;t be logged or saved.
         </p>
       </div>

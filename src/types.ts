@@ -147,14 +147,9 @@ export interface NutritionPer100g {
 /** How complete/trustworthy the nutrition data for a scan result is. */
 export type NutritionDataLabel = 'verified' | 'incomplete' | 'unavailable'
 
-/**
- * Result returned by the server's food scanner:
- * AI identifies the food + portion, nutrition is resolved from verified data.
- */
-export interface ScanFoodResult {
+/** One detected component of a meal (e.g. a single dish on a thali plate). */
+export interface ScanFoodItem {
   name: string
-  brand?: string
-  barcode?: string
   servingLabel: string
   servingGrams: number
   per100g: NutritionPer100g
@@ -167,6 +162,17 @@ export interface ScanFoodResult {
   estimatedGrams?: number
   /** short note, e.g. how it was identified */
   note?: string
+}
+
+/**
+ * Result returned by the server's food scanner:
+ * AI identifies the food + portion, nutrition is resolved from verified data.
+ */
+export interface ScanFoodResult extends ScanFoodItem {
+  brand?: string
+  barcode?: string
+  /** Per-dish breakdown when the photo showed multiple items (e.g. a thali). */
+  items?: ScanFoodItem[]
 }
 
 export interface MealTypeMeta {
